@@ -681,8 +681,8 @@ def write_measures_dax() -> None:
 
 def write_semantic_model(schema: dict[str, dict]) -> None:
     root = OUT / f"{NAME}.SemanticModel"
-    if root.exists():
-        shutil.rmtree(root)
+    if (root / "definition").exists():   # rewrite the TMDL; keep what Desktop adds (diagramLayout.json, .pbi)
+        shutil.rmtree(root / "definition")
     (root / "definition" / "tables").mkdir(parents=True)
     (root / "definition.pbism").write_text(json.dumps({"version": "4.0", "settings": {}}, indent=2), encoding="utf-8")
     (root / "definition" / "database.tmdl").write_text("database\n\tcompatibilityLevel: 1567\n", encoding="utf-8")

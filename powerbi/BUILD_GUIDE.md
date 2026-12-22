@@ -1,13 +1,13 @@
 # Power BI build guide
 
-Most of the dashboard is ready before you open Power BI Desktop:
+The dashboard is generated from code (`python/powerbi_project.py`) and opens ready to use:
 - the data: 16 CSVs in `data/processed/`, aggregated, with no borrower-level data;
 - a star schema with 16 relationships;
 - 55 DAX measures in `measures.dax`;
 - a validated color theme in `theme.json`;
-- an attempted Power BI project, `SBA_Credit_Risk.pbip`.
+- the Power BI project, `SBA_Credit_Risk.pbip`, with all four report pages.
 
-What is left is visual layout, which needs your hands: about 2–4 hours. Every number to check against is listed in Part D.
+What is left: open it, click Refresh, apply the theme, check the numbers in Part D and take the screenshots (Part E). Parts B and C also describe how to rebuild everything by hand.
 
 > **Chart rules used throughout:**
 > - The visual title states the finding.
@@ -65,7 +65,7 @@ The report folder uses Power BI's PBIR format: a `definition` folder of small JS
 
 ## Part C — Build the pages (canvas 1280 × 720)
 
-**Pages 1, 2 and 3 are already in the report file**, written by `python/powerbi_project.py --pages 1 2 3` from the tables below. Open the project, click **Refresh**, apply the theme (Part A, step 5) and check the pages against Part D. Page 4 is written the same way. Close the project in Power BI Desktop before the script runs again, or Desktop overwrites the files when it saves.
+**All four pages are in the report file**, written by `python/powerbi_project.py --pages 1 2 3 4` from the tables below. Open the project, click **Refresh**, apply the theme (Part A, step 5) and check the pages against Part D. Close the project in Power BI Desktop before the script runs again, or Desktop overwrites the files when it saves.
 
 Put the slicers in one row at the top of each page. All charts on a page respond to the same slicers.
 
@@ -113,6 +113,8 @@ No slicers on this page. Layout in the file: charts 1 and 2 in the top row; char
 | 3 | Card | `[Validation Status]` | Shows "228 of 228 checks pass" |
 | 4 | Text box | Definitions: 36-month window, observed/expected, the ranking rule (1,000 loans and 20 expected), gross ≠ loss | Source: SBA 7(a) FOIA data as of 2026-09-30 |
 | 5 | Line chart | X: `WindowSensitivity[WindowMonths]` (categorical); Y: `[Window Rate]`; Legend: `DimSector[Sector]`, filtered to Transportation and warehousing and Wholesale trade | "Transportation stays first at every observation window" (moved here from page 2) |
+
+No slicers on this page. Layout in the file: the population funnel (1) and the date conventions (2, FY2010 onward) in the top row; the window chart (5) bottom left; the validation card (3) and the definitions (4) bottom right.
 
 ---
 

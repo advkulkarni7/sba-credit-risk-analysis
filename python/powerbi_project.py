@@ -295,13 +295,14 @@ def _slicer(table: str, column: str, label: str, pos: tuple, single: bool = Fals
     return {"type": "slicer", "pos": pos, "roles": {"Values": [("Column", table, column, label)]}, "objects": objects}
 
 
-def _card(measure: str, label: str, pos: tuple, units: float | None = None, decimals: int | None = None) -> dict:
-    labels = {"fontSize": _lit(28.0)}   # the default value size leaves no room for the label underneath
+def _card(measure: str, label: str, pos: tuple, units: float | None = None, decimals: int | None = None,
+          table: str = "LoanRisk", font: float = 28.0) -> dict:
+    labels = {"fontSize": _lit(font)}   # the default value size leaves no room for the label underneath
     if units is not None:
         labels["labelDisplayUnits"] = _lit(float(units))   # 1 = none, 1e6 = millions, 1e9 = billions
     if decimals is not None:
         labels["labelPrecision"] = _lit(decimals)
-    return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", "LoanRisk", measure, label)]},
+    return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", table, measure, label)]},
             "objects": {"labels": [{"properties": labels}],
                         "categoryLabels": [{"properties": {"fontSize": _lit(10.0)}}]}}
 
@@ -354,17 +355,18 @@ def _line(category: tuple, measures: list[tuple[str, str | None]], title: str, p
 
 
 def _columns(kind: str, category: tuple, measures: list[tuple[str, str | None]], title: str, pos: tuple,
-             table: str = "LoanRisk", series: tuple | None = None, labels: bool = False) -> dict:
+             table: str = "LoanRisk", series: tuple | None = None, labels: bool = False, legend: bool = True,
+             margin: int | None = None, filters: tuple = ()) -> dict:
     """Clustered or stacked column/bar chart; kind is the Power BI visual type. Sorted by the category."""
     roles = {"Category": [("Column", *category, None)], "Y": [("Measure", table, m, label) for m, label in measures]}
     if series:
         roles["Series"] = [("Column", *series, None)]
-    objects = _axes()
-    objects["legend"] = [{"properties": {"show": _lit(True), "position": _lit("Top"), "showTitle": _lit(False)}}]
+    objects = _axes(margin)
+    objects["legend"] = [{"properties": {"show": _lit(legend), "position": _lit("Top"), "showTitle": _lit(False)}}]
     if labels:
         objects["labels"] = [{"properties": {"show": _lit(True)}}]
     return {"type": kind, "pos": pos, "title": title, "roles": roles,
-            "sort": ("Column", category[0], category[1], 1), "objects": objects, "filters": []}
+            "sort": ("Column", category[0], category[1], 1), "objects": objects, "filters": list(filters)}
 
 
 def _textbox(paragraphs: list[tuple[str, str]], pos: tuple) -> dict:
@@ -409,6 +411,15 @@ def _measure_cmp(measure: str, value: int, kind: int = 0, table: str = "LoanRisk
             "filter": {"Version": 2, "From": [{"Name": "m", "Entity": table, "Type": 0}],
                        "Where": [{"Condition": {"Comparison": {
                            "ComparisonKind": kind, "Left": _ref("Measure", table, measure, source="m"),
+                           "Right": {"Literal": {"Value": f"{value}L"}}}}}]}}
+
+
+def _column_cmp(table: str, column: str, value: int, kind: int = 2) -> dict:
+    """Visual filter: a whole-number column compared with a value ('Advanced'). kind 2 is >=."""
+    return {"type": "Advanced", "expression": _ref("Column", table, column),
+            "filter": {"Version": 2, "From": [{"Name": "c", "Entity": table, "Type": 0}],
+                       "Where": [{"Condition": {"Comparison": {
+                           "ComparisonKind": kind, "Left": _ref("Column", table, column, source="c"),
                            "Right": {"Literal": {"Value": f"{value}L"}}}}}]}}
 
 
@@ -462,6 +473,20 @@ RECOMMENDATIONS = [
     ("Restaurants hold the largest pool of charged-off dollars ($133.5M), but 85% of it is what similar loans "
      "would have lost.", "body"),
     ("From the decision memo, reports/memo.md. Associations, not causes.", "note"),
+]
+
+DEFINITIONS = [
+    ("Definitions", "heading"),
+    ("36-month charge-off: an SBA charge-off recorded within 36 months of first disbursement. Every loan gets "
+     "the same follow-up, so older and newer cohorts compare fairly.", "body"),
+    ("Observed ÷ expected (O/E): charge-offs divided by those expected if each loan behaved like loans with the "
+     "same funding year, size band and loan type. 1.00 means the same as similar loans.", "body"),
+    ("Dollar O/E: the same comparison for gross dollars charged off, using each peer group's dollars charged off "
+     "per approved dollar.", "body"),
+    ("Ranking rule: only sectors with at least 1,000 loans and 20 expected charge-offs are ranked.", "body"),
+    ("Gross charged off is the balance at charge-off, guaranteed and unguaranteed portions together. It is not "
+     "a realized loss.", "body"),
+    ("Source: SBA 7(a) FOIA data as of 2026-09-30; 490,984 loans first disbursed FY2014–FY2023.", "note"),
 ]
 
 PAGE_VISUALS = {
@@ -529,6 +554,20 @@ PAGE_VISUALS = {
                  [("Rate 36m", "36-month rate"), ("Benchmark Rate", "Similar loans")],
                  "Franchise loans look average but run 42% above their benchmark", (430, 360, 410, 352)),
         _textbox(RECOMMENDATIONS, (850, 360, 413, 352)),
+    ],
+    4: [
+        _columns("clusteredBarChart", ("Audit", "Decision"), [("Record Count", "Records removed")],
+                 "From 949,395 records to 490,984 eligible loans", (10, 10, 620, 350), table="Audit",
+                 legend=False, labels=True, margin=45,
+                 filters=(_in("Audit", "Decision", ["16 Eligible"], invert=True),)),
+        _line(("DateConventions", "FundingFY"),
+              [("Share Dated First of Month", "Dated the 1st"), ("Share Dated Month-end", "Dated the last day")],
+              "Disbursement dates were recorded three different ways", (640, 10, 623, 350), table="DateConventions",
+              categorical=True, filters=(_column_cmp("DateConventions", "FundingFY", 2010),)),
+        {**WINDOW_CHART, "pos": (10, 370, 500, 342)},
+        _card("Validation Status", "Automated validation checks (reports/validation.md)", (520, 370, 743, 96),
+              table="ValidationSummary", font=24.0),
+        _textbox(DEFINITIONS, (520, 474, 743, 238)),
     ],
 }
 

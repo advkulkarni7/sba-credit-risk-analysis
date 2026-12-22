@@ -1,0 +1,98 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "fa9e7fa4c7f24cb5a97e",
+  "position": {
+    "x": 520,
+    "y": 474,
+    "z": 5000,
+    "height": 238,
+    "width": 743,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Definitions",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "14pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "36-month charge-off: an SBA charge-off recorded within 36 months of first disbursement. Every loan gets the same follow-up, so older and newer cohorts compare fairly.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Observed ÷ expected (O/E): charge-offs divided by those expected if each loan behaved like loans with the same funding year, size band and loan type. 1.00 means the same as similar loans.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Dollar O/E: the same comparison for gross dollars charged off, using each peer group's dollars charged off per approved dollar.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Ranking rule: only sectors with at least 1,000 loans and 20 expected charge-offs are ranked.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Gross charged off is the balance at charge-off, guaranteed and unguaranteed portions together. It is not a realized loss.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Source: SBA 7(a) FOIA data as of 2026-09-30; 490,984 loans first disbursed FY2014–FY2023.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#666666"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

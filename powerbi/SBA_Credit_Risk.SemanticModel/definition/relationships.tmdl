@@ -61,3 +61,19 @@ relationship SubsectorRisk_Facility_DimLoanType
 relationship WindowSensitivity_Sector_DimSector
 	fromColumn: WindowSensitivity.Sector
 	toColumn: DimSector.Sector
+
+relationship StateRisk_FundingFY_DimFiscalYear
+	fromColumn: StateRisk.FundingFY
+	toColumn: DimFiscalYear.FundingFY
+
+relationship StateRisk_SectorCode_DimSector
+	fromColumn: StateRisk.SectorCode
+	toColumn: DimSector.SectorCode
+
+relationship StateRisk_SizeOrder_DimSizeBand
+	fromColumn: StateRisk.SizeOrder
+	toColumn: DimSizeBand.SizeOrder
+
+relationship StateRisk_Facility_DimLoanType
+	fromColumn: StateRisk.Facility
+	toColumn: DimLoanType.Facility

@@ -2,7 +2,7 @@
   "name": "SBA Credit Risk",
   "dataColors": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
   "background": "#ffffff",
-  "foreground": "#191919",
+  "foreground": "#1f2937",
   "tableAccent": "#257de0",
   "good": "#0aac23",
   "neutral": "#efefef",
@@ -12,26 +12,50 @@
   "minimum": "#257de0",
   "null": "#c2c2c2",
   "textClasses": {
-    "callout": { "fontSize": 28, "fontFace": "Segoe UI Semibold", "color": "#191919" },
-    "title": { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#191919" },
-    "header": { "fontSize": 11, "fontFace": "Segoe UI Semibold", "color": "#191919" },
-    "label": { "fontSize": 10, "fontFace": "Segoe UI", "color": "#666666" }
+    "callout": { "fontSize": 24, "fontFace": "Segoe UI Semibold", "color": "#111827" },
+    "title": { "fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#1f2937" },
+    "header": { "fontSize": 11, "fontFace": "Segoe UI Semibold", "color": "#1f2937" },
+    "label": { "fontSize": 9, "fontFace": "Segoe UI", "color": "#4b5563" }
   },
   "visualStyles": {
     "*": {
       "*": {
         "background": [{ "show": true, "color": { "solid": { "color": "#ffffff" } }, "transparency": 0 }],
-        "border": [{ "show": true, "color": { "solid": { "color": "#e7e7e7" } }, "radius": 4 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#e2e6ec" } }, "radius": 8, "width": 1 }],
         "dropShadow": [{ "show": false }],
-        "title": [{ "show": true, "fontColor": { "solid": { "color": "#191919" } }, "fontSize": 12, "alignment": "left" }],
-        "categoryAxis": [{ "gridlineShow": false, "labelColor": { "solid": { "color": "#666666" } } }],
-        "valueAxis": [{ "gridlineShow": true, "gridlineColor": { "solid": { "color": "#e7e7e7" } }, "gridlineStyle": "solid", "labelColor": { "solid": { "color": "#666666" } } }],
-        "legend": [{ "labelColor": { "solid": { "color": "#666666" } } }]
+        "title": [{ "fontColor": { "solid": { "color": "#1f2937" } }, "fontSize": 12, "fontFamily": "Segoe UI Semibold", "alignment": "left", "titleWrap": true }],
+        "categoryAxis": [{ "gridlineShow": false, "labelColor": { "solid": { "color": "#4b5563" } }, "fontSize": 9 }],
+        "valueAxis": [{ "gridlineShow": true, "gridlineColor": { "solid": { "color": "#eceff3" } }, "gridlineStyle": "solid", "labelColor": { "solid": { "color": "#6b7280" } }, "fontSize": 9 }],
+        "legend": [{ "labelColor": { "solid": { "color": "#4b5563" } }, "fontSize": 9 }]
       }
     },
     "page": {
       "*": {
-        "background": [{ "color": { "solid": { "color": "#f9f9f9" } }, "transparency": 0 }]
+        "background": [{ "color": { "solid": { "color": "#f3f5f8" } }, "transparency": 0 }],
+        "outspace": [{ "color": { "solid": { "color": "#e9edf2" } }, "transparency": 0 }]
+      }
+    },
+    "slicer": {
+      "*": {
+        "header": [{ "fontColor": { "solid": { "color": "#6b7280" } }, "textSize": 9 }]
+      }
+    },
+    "card": {
+      "*": {
+        "labels": [{ "color": { "solid": { "color": "#111827" } }, "fontFamily": "Segoe UI Semibold" }],
+        "categoryLabels": [{ "color": { "solid": { "color": "#6b7280" } }, "fontSize": 10 }]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#374151" } }, "bold": true }],
+        "grid": [{ "gridHorizontalColor": { "solid": { "color": "#eceff3" } } }]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "columnHeaders": [{ "fontColor": { "solid": { "color": "#374151" } }, "bold": true }],
+        "grid": [{ "gridHorizontalColor": { "solid": { "color": "#eceff3" } } }]
       }
     }
   }

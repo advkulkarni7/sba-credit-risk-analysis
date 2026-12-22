@@ -3,9 +3,9 @@
   "name": "f799ce3a14db4a7a41fc",
   "position": {
     "x": 850,
-    "y": 360,
+    "y": 388,
     "z": 5000,
-    "height": 352,
+    "height": 324,
     "width": 413,
     "tabOrder": 5000
   },
@@ -22,7 +22,8 @@
                     "value": "Recommendations",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "14pt"
+                      "fontSize": "14pt",
+                      "color": "#111827"
                     }
                   }
                 ]
@@ -32,7 +33,8 @@
                   {
                     "value": "1. Frequency review: transportation, starting with trucking. It charges off 41% more often than similar loans, in every funding year. Trucking holds 210 of the 290 excess charge-offs, and the rest of the sector is also elevated (1.50 times similar loans).",
                     "textStyle": {
-                      "fontSize": "11pt"
+                      "fontSize": "11pt",
+                      "color": "#1f2937"
                     }
                   }
                 ]
@@ -42,7 +44,8 @@
                   {
                     "value": "2. Balance review: construction. It lost 13.8% of charged-off dollars on 6.8% of approved dollars, 40% more than similar loans would have lost.",
                     "textStyle": {
-                      "fontSize": "11pt"
+                      "fontSize": "11pt",
+                      "color": "#1f2937"
                     }
                   }
                 ]
@@ -52,7 +55,8 @@
                   {
                     "value": "Restaurants hold the largest pool of charged-off dollars ($133.5M), but 85% of it is what similar loans would have lost.",
                     "textStyle": {
-                      "fontSize": "11pt"
+                      "fontSize": "11pt",
+                      "color": "#1f2937"
                     }
                   }
                 ]
@@ -69,6 +73,21 @@
                 ]
               }
             ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
           }
         }
       ]

@@ -2,37 +2,18 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "411b491237d100c57ed3",
   "position": {
-    "x": 642,
-    "y": 460,
+    "x": 644,
+    "y": 182,
     "z": 11000,
-    "height": 252,
-    "width": 306,
+    "height": 24,
+    "width": 302,
     "tabOrder": 11000
   },
   "visual": {
-    "visualType": "lineChart",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Category": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "DimFiscalYear"
-                    }
-                  },
-                  "Property": "FYLabel"
-                }
-              },
-              "queryRef": "DimFiscalYear.FYLabel",
-              "nativeQueryRef": "FYLabel",
-              "active": true
-            }
-          ]
-        },
-        "Y": {
+        "Values": {
           "projections": [
             {
               "field": {
@@ -42,95 +23,52 @@
                       "Entity": "LoanRisk"
                     }
                   },
-                  "Property": "Rate 36m"
+                  "Property": "Rate Context"
                 }
               },
-              "queryRef": "LoanRisk.Rate 36m",
-              "nativeQueryRef": "Rate 36m",
-              "displayName": "36-month rate"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "LoanRisk"
-                    }
-                  },
-                  "Property": "Status-only Rate"
-                }
-              },
-              "queryRef": "LoanRisk.Status-only Rate",
-              "nativeQueryRef": "Status-only Rate",
-              "displayName": "Current status"
+              "queryRef": "LoanRisk.Rate Context",
+              "nativeQueryRef": "Rate Context"
             }
           ]
         }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "DimFiscalYear"
-                  }
-                },
-                "Property": "FYLabel"
-              }
-            },
-            "direction": "Ascending"
-          }
-        ],
-        "isDefaultSort": false
       }
     },
     "objects": {
-      "categoryAxis": [
+      "labels": [
         {
           "properties": {
-            "showAxisTitle": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "10D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#4b5563'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
                 }
               }
             }
           }
         }
       ],
-      "valueAxis": [
-        {
-          "properties": {
-            "showAxisTitle": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "legend": [
+      "categoryLabels": [
         {
           "properties": {
             "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Top'"
-                }
-              }
-            },
-            "showTitle": {
               "expr": {
                 "Literal": {
                   "Value": "false"
@@ -148,21 +86,33 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
-            "text": {
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "'With equal follow-up, FY2023 is the worst cohort'"
+                  "Value": "false"
                 }
               }
-            },
-            "titleWrap": {
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }

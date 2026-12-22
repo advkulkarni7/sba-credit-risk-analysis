@@ -3,9 +3,9 @@
   "name": "8e222f3032355130b85b",
   "position": {
     "x": 520,
-    "y": 370,
+    "y": 388,
     "z": 4000,
-    "height": 96,
+    "height": 90,
     "width": 743,
     "tabOrder": 4000
   },
@@ -55,6 +55,21 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

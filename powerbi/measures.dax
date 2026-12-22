@@ -192,6 +192,38 @@ IF ( SELECTEDVALUE ( DimSector[Sector] ) = "Transportation and warehousing", "#2
 Dollars Highlight Color =
 IF ( SELECTEDVALUE ( DimSector[Sector] ) = "Construction", "#257de0", "#c9ced3" )
 
+// Caption under the loans card: the funding years in the current selection.
+Loans Context =
+VAR FirstYear = MIN ( DimFiscalYear[FundingFY] )
+VAR LastYear = MAX ( DimFiscalYear[FundingFY] )
+RETURN
+    IF (
+        LastYear <> FirstYear,
+        "First funded FY" & FirstYear & "–FY" & LastYear,
+        "First funded in FY" & FirstYear
+    )
+
+// Caption under the approved card: the average approved amount.
+Approved Context =
+IF ( [Loans] > 0, "Average loan " & FORMAT ( DIVIDE ( [Approved], [Loans] ) / 1000, "$#,0" ) & "K", "" )
+
+// Caption under the rate card: the rate of the first and last funding years in the selection.
+Rate Context =
+VAR FirstYear = MIN ( DimFiscalYear[FundingFY] )
+VAR LastYear = MAX ( DimFiscalYear[FundingFY] )
+VAR FirstRate = CALCULATE ( [Rate 36m], DimFiscalYear[FundingFY] = FirstYear )
+VAR LastRate = CALCULATE ( [Rate 36m], DimFiscalYear[FundingFY] = LastYear )
+RETURN
+    IF (
+        LastYear <> FirstYear,
+        "FY" & FirstYear & " " & FORMAT ( FirstRate, "0.00%" ) & "  →  FY" & LastYear & " " & FORMAT ( LastRate, "0.00%" ),
+        ""
+    )
+
+// Caption under the gross card: gross charged off per approved dollar.
+Gross Context =
+IF ( [Approved] > 0, FORMAT ( [Gross to Approved], "0.00%" ) & " of approved dollars", "" )
+
 // ===== Home table: CohortCurve =====
 
 // Share of the selected loans charged off by this month of loan life; put MonthsSinceFunding on the axis.
@@ -309,6 +341,66 @@ DIVIDE ( SUM ( DateConventions[MonthEnd] ), SUM ( DateConventions[DatedRecords] 
 // Format: #,0    Display folder: Data quality
 Record Count =
 SUM ( Audit[Records] )
+
+// ===== Home table: StateRisk =====
+
+// Loans in the state.
+// Format: #,0    Display folder: Geography
+State Loans =
+SUM ( StateRisk[LoanCount] )
+
+// 36-month charge-offs.
+// Format: #,0    Display folder: Geography
+State Charge-offs =
+SUM ( StateRisk[Events36] )
+
+// 36-month charge-off rate.
+// Format: 0.00%    Display folder: Geography
+State Rate 36m =
+DIVIDE ( [State Charge-offs], [State Loans] )
+
+// Charge-offs expected if each loan behaved like loans with the same funding year, size band, loan type and sector.
+// Format: #,0.0    Display folder: Geography
+State Expected =
+SUM ( StateRisk[ExpectedGeo36] )
+
+// 1.00 = as often as similar loans in the same sector; 1.50 = 50% more often.
+// Format: 0.00    Display folder: Geography
+State Observed to Expected =
+DIVIDE ( [State Charge-offs], [State Expected] )
+
+// Observed minus expected 36-month charge-offs.
+// Format: #,0    Display folder: Geography
+State Excess =
+[State Charge-offs] - [State Expected]
+
+// Lower bound of the exact 95% Poisson interval for the state's observed to expected.
+// Format: 0.00    Display folder: Geography
+State Lower =
+VAR o = [State Charge-offs]
+VAR e = [State Expected]
+RETURN
+    IF ( e > 0, IF ( o > 0, DIVIDE ( CHISQ.INV ( 0.025, 2 * o ) / 2, e ), 0 ) )
+
+// Upper bound of the exact 95% Poisson interval for the state's observed to expected.
+// Format: 0.00    Display folder: Geography
+State Upper =
+VAR o = [State Charge-offs]
+VAR e = [State Expected]
+RETURN
+    IF ( e > 0, DIVIDE ( CHISQ.INV ( 0.975, 2 * ( o + 1 ) ) / 2, e ) )
+
+// Column color for the state ranking: red when the 95% interval is above 1, blue when it is below 1, gray when the state cannot be told apart from similar loans.
+State Highlight Color =
+VAR Lower = [State Lower]
+VAR Upper = [State Upper]
+RETURN
+    SWITCH (
+        TRUE (),
+        NOT ISBLANK ( Lower ) && Lower > 1, "#ec4647",
+        NOT ISBLANK ( Upper ) && Upper < 1, "#257de0",
+        "#c9ced3"
+    )
 
 // ===== Home table: ValidationSummary =====
 

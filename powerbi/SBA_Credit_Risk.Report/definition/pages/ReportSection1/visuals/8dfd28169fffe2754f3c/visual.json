@@ -3,9 +3,9 @@
   "name": "8dfd28169fffe2754f3c",
   "position": {
     "x": 327,
-    "y": 8,
+    "y": 60,
     "z": 2000,
-    "height": 52,
+    "height": 46,
     "width": 302,
     "tabOrder": 2000
   },
@@ -43,6 +43,21 @@
               "expr": {
                 "Literal": {
                   "Value": "'Dropdown'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

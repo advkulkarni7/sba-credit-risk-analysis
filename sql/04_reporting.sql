@@ -90,6 +90,26 @@ JOIN loan_expected AS e ON e.loan_id = l.loan_id
 LEFT JOIN ref_subsector AS n ON n.subsector_code = l.subsector_code
 GROUP BY l.fy, l.sector_code, l.sector, l.subsector_code, n.subsector, l.band, l.band_label, l.facility;
 
+-- State drill-down for the geography page: project state x funding FY x sector x size band x loan
+-- type. ExpectedGeo36 uses the geography benchmark (funding FY x size band x loan type x sector), so
+-- a state's ratio is not driven by its industry mix (findings section 8).
+DROP TABLE IF EXISTS StateRisk;
+CREATE TABLE StateRisk AS
+SELECT
+    l.state                      AS State,
+    l.fy                         AS FundingFY,
+    l.sector_code                AS SectorCode,
+    l.band                       AS SizeOrder,
+    l.facility                   AS Facility,
+    COUNT(*)                     AS LoanCount,
+    SUM(l.co36)                  AS Events36,
+    SUM(e.exp_geography)         AS ExpectedGeo36,
+    SUM(l.amount_cents) / 100.0  AS ApprovedUSD,
+    SUM(l.gross36_cents) / 100.0 AS Gross36USD
+FROM loans AS l
+JOIN loan_expected AS e ON e.loan_id = l.loan_id
+GROUP BY l.state, l.fy, l.sector_code, l.band, l.facility;
+
 -- Monthly cumulative cohort curves: share of each cohort charged off by month m of loan life.
 -- Each funding year runs to the month every one of its loans has reached by the
 -- 2026-09-30 snapshot: (2026 - FY) x 12 months, from 144 for FY2014 down to 36 for FY2023.

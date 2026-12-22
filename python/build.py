@@ -37,6 +37,7 @@ EXPORTS = [  # table, file, sort order (fixed so that rebuilds produce identical
     ("ProgramGroups", "program_groups.csv", "GroupOrder, AllRecords DESC, ProcessingMethod"),
     ("LoanRisk", "loan_risk.csv", "FundingFY, SectorCode, SizeOrder, Facility, FranchiseTag, ProgramGroup"),
     ("SubsectorRisk", "subsector_risk.csv", "FundingFY, SectorCode, SubsectorCode, SizeOrder, Facility"),
+    ("StateRisk", "state_risk.csv", "State, FundingFY, SectorCode, SizeOrder, Facility"),
     ("CohortCurve", "cohort_curve.csv", "FundingFY, SectorCode, SizeOrder, Facility, MonthsSinceFunding"),
     ("DateConventions", "date_conventions.csv", "FundingFY"),
     ("DimFiscalYear", "dim_fiscal_year.csv", "FundingFY"),

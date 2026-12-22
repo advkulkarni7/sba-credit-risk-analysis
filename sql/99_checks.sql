@@ -408,6 +408,17 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
         (SELECT expected_gross FROM lr), 0.01
     UNION ALL SELECT 'R40', 'Reporting tables', 'SubsectorRisk: expected gross charged off within 36 months (USD)', 917295439.61,
         (SELECT SUM(ExpectedGross36USD) FROM SubsectorRisk), 0.01
+    -- State table for the geography page; ratios match the analysis query q10_states
+    UNION ALL SELECT 'R41', 'Reporting tables', 'StateRisk: loans', 490984, (SELECT SUM(LoanCount) FROM StateRisk), 0
+    UNION ALL SELECT 'R42', 'Reporting tables', 'StateRisk: 36-month charge-offs', 8775, (SELECT SUM(Events36) FROM StateRisk), 0
+    UNION ALL SELECT 'R43', 'Reporting tables', 'StateRisk: expected charge-offs under the geography benchmark, equal to actual', 8775,
+        (SELECT SUM(ExpectedGeo36) FROM StateRisk), 0.000001
+    UNION ALL SELECT 'R44', 'Reporting tables', 'StateRisk: Massachusetts observed / expected with the industry control', 0.716,
+        (SELECT 1.0 * SUM(Events36) / SUM(ExpectedGeo36) FROM StateRisk WHERE State = 'MA'), 0.0005
+    UNION ALL SELECT 'R45', 'Reporting tables', 'StateRisk: Florida observed / expected with the industry control', 1.569,
+        (SELECT 1.0 * SUM(Events36) / SUM(ExpectedGeo36) FROM StateRisk WHERE State = 'FL'), 0.0005
+    UNION ALL SELECT 'R46', 'Reporting tables', 'StateRisk: California observed / expected with the industry control', 1.413,
+        (SELECT 1.0 * SUM(Events36) / SUM(ExpectedGeo36) FROM StateRisk WHERE State = 'CA'), 0.0005
     -- Power BI star schema: every fact key has exactly one dimension row
     UNION ALL SELECT 'P01', 'Power BI model', 'LoanRisk rows whose keys are missing from a dimension table', 0,
         (SELECT COUNT(*) FROM LoanRisk
@@ -423,6 +434,13 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
              OR SectorCode NOT IN (SELECT SectorCode FROM DimSector)
              OR SizeOrder NOT IN (SELECT SizeOrder FROM DimSizeBand)
              OR Facility NOT IN (SELECT Facility FROM DimLoanType)), 0
+    UNION ALL SELECT 'P08', 'Power BI model', 'StateRisk rows whose keys are missing from a dimension table', 0,
+        (SELECT COUNT(*) FROM StateRisk
+          WHERE FundingFY NOT IN (SELECT FundingFY FROM DimFiscalYear)
+             OR SectorCode NOT IN (SELECT SectorCode FROM DimSector)
+             OR SizeOrder NOT IN (SELECT SizeOrder FROM DimSizeBand)
+             OR Facility NOT IN (SELECT Facility FROM DimLoanType)
+             OR State IS NULL), 0
     UNION ALL SELECT 'P03', 'Power BI model', 'SubsectorRisk rows whose keys are missing from a dimension table', 0,
         (SELECT COUNT(*) FROM SubsectorRisk
           WHERE SubsectorCode NOT IN (SELECT SubsectorCode FROM DimSubsector)

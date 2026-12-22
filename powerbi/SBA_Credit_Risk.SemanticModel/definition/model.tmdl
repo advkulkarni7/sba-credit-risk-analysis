@@ -19,3 +19,4 @@ ref table DimLoanType
 ref table DimProgramGroup
 ref table DimFranchise
 ref table DimSubsector
+ref table StateRisk

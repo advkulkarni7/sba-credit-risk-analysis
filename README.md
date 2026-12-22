@@ -56,20 +56,23 @@ flowchart LR
 The full write-ups, with tables and intervals, are [findings](reports/findings.md) and [robustness](reports/robustness.md).
 
 ## Dashboard
-The Power BI report has four pages: executive overview; credit risk and cohorts; loan type, size and program; methodology and data quality.
+The Power BI report has six pages: a home page with the four headline findings; executive overview; credit risk and cohorts; loan type, size and program; geography with an industry control; methodology and data quality. Each page has a header with buttons to the others.
 
-- `powerbi/` holds the model: 15 tables, a star schema, 55 DAX measures and a validated theme.
+- `powerbi/` holds the model: 16 tables in a star schema, 68 DAX measures and a validated theme built into the report.
+- The model and all six pages are generated from Python (`python/powerbi_project.py`) in Power BI's PBIR format and checked against Microsoft's published schemas.
 - [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md) gives the page-by-page build.
 
 <!-- After building the report, add the screenshots:
+![Home](images/dashboard_0_home.png)
 ![Executive overview](images/dashboard_1_overview.png)
 ![Credit risk and cohorts](images/dashboard_2_cohorts.png)
 ![Loan type, size and program](images/dashboard_3_drivers.png)
+![Geography](images/dashboard_5_geography.png)
 -->
 
 ## Data quality and validation
 - **Two independent implementations agree.** A Python profiler (`python/profile_raw.py`) and the SQL pipeline reproduce the same population, events and dollars to the cent. The dollar benchmark is computed in both SQL and pandas, and they agree to the cent.
-- **228 automated checks pass** (`reports/validation.md`). They cover source counts, every exclusion rule, totals, benchmarks (including expected dollars), rules that must hold (anniversary days, leap days, size-band boundaries) and the Power BI star schema.
+- **235 automated checks pass** (`reports/validation.md`). They cover source counts, every exclusion rule, totals, benchmarks (including expected dollars), rules that must hold (anniversary days, leap days, size-band boundaries) and the Power BI star schema.
 - **Issues the data dictionary does not mention**, each with a logged decision in [`docs/decision_log.md`](docs/decision_log.md):
   - `Program` is padded (`' 7A'`), so an untrimmed comparison matches no rows.
   - `LoanStatus` uses `P I F` instead of `PIF`.

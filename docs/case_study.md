@@ -11,7 +11,7 @@ A lender growing its small-business book needs to know where early losses concen
 949,395 SBA 7(a) loan records from the U.S. Small Business Administration's FOIA release (September 2026). After 16 documented screening rules, 490,984 loans first funded in FY2014–FY2023 remain, with $224.8B approved.
 
 ## What I did
-- **Built a reproducible pipeline** (Python → SQLite → SQL) and validated it with 228 automated checks and a second, independent Python implementation. The two agree to the cent.
+- **Built a reproducible pipeline** (Python → SQLite → SQL) and validated it with 235 automated checks and a second, independent Python implementation. The two agree to the cent.
 - **Measured early charge-offs over the same 36 months for every loan.** A simple status snapshot gets the trend backwards: it makes FY2014 loans look riskier than FY2023 loans, when FY2023 loans actually failed twice as fast.
 - **Compared every sector with loans of the same funding year, size and loan type** (observed ÷ expected), for both the number of charge-offs and the dollars charged off. This separates sector risk from loan mix.
 - **Re-tested the headline findings 58 ways:** different windows, without the pandemic years or duplicates, excluded or capped dollar amounts, different thresholds and benchmarks. All 58 results held.
@@ -23,7 +23,7 @@ A lender growing its small-business book needs to know where early losses concen
 - **Most of the apparent extra risk of revolving credit lines is associated with the SBA Express program and smaller loan sizes.** The gap shrinks from 1.09 to 0.38 points once like is compared with like.
 
 ## The deliverables
-- **Power BI dashboard:** star schema, 55 DAX measures, cohort curves and benchmark views.
+- **Power BI dashboard:** six pages generated from code; a star schema, 68 DAX measures, cohort curves, benchmark views and a state ranking with an industry control.
 - **Excel reconciliation workbook:** matches the pipeline on 20 of 20 figures.
 - **One-page decision memo** for a risk manager.
 - **Decision log:** every analytical choice, with its alternatives and limits.

@@ -2,37 +2,18 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "6f2af06aee321d019927",
   "position": {
-    "x": 957,
-    "y": 460,
+    "x": 961,
+    "y": 182,
     "z": 12000,
-    "height": 252,
-    "width": 306,
+    "height": 24,
+    "width": 302,
     "tabOrder": 12000
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "card",
     "query": {
       "queryState": {
-        "Category": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "DimProgramGroup"
-                    }
-                  },
-                  "Property": "ProgramGroup"
-                }
-              },
-              "queryRef": "DimProgramGroup.ProgramGroup",
-              "nativeQueryRef": "ProgramGroup",
-              "active": true
-            }
-          ]
-        },
-        "Y": {
+        "Values": {
           "projections": [
             {
               "field": {
@@ -42,69 +23,55 @@
                       "Entity": "LoanRisk"
                     }
                   },
-                  "Property": "Loans"
+                  "Property": "Gross Context"
                 }
               },
-              "queryRef": "LoanRisk.Loans",
-              "nativeQueryRef": "Loans"
+              "queryRef": "LoanRisk.Gross Context",
+              "nativeQueryRef": "Gross Context"
             }
           ]
         }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Measure": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "LoanRisk"
-                  }
-                },
-                "Property": "Loans"
-              }
-            },
-            "direction": "Descending"
-          }
-        ],
-        "isDefaultSort": false
       }
     },
     "objects": {
-      "categoryAxis": [
+      "labels": [
         {
           "properties": {
-            "showAxisTitle": {
+            "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "10D"
                 }
               }
             },
-            "maxMarginFactor": {
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#4b5563'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontFamily": {
               "expr": {
                 "Literal": {
-                  "Value": "50L"
+                  "Value": "'Segoe UI'"
                 }
               }
             }
           }
         }
       ],
-      "valueAxis": [
+      "categoryLabels": [
         {
           "properties": {
-            "showAxisTitle": {
+            "show": {
               "expr": {
                 "Literal": {
                   "Value": "false"
-                }
-              }
-            },
-            "labelDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1000D"
                 }
               }
             }
@@ -119,21 +86,33 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
-            "text": {
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "'SBA Express and Preferred Lenders make up 85% of loans'"
+                  "Value": "false"
                 }
               }
-            },
-            "titleWrap": {
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             }

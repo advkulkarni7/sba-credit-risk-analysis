@@ -192,6 +192,40 @@ table LoanRisk
 	measure 'Dollars Highlight Color' = IF ( SELECTEDVALUE ( DimSector[Sector] ) = "Construction", "#257de0", "#c9ced3" )
 		displayFolder: Formatting
 
+	/// Caption under the loans card: the funding years in the current selection.
+	measure 'Loans Context' =
+			VAR FirstYear = MIN ( DimFiscalYear[FundingFY] )
+			VAR LastYear = MAX ( DimFiscalYear[FundingFY] )
+			RETURN
+			    IF (
+			        LastYear <> FirstYear,
+			        "First funded FY" & FirstYear & "–FY" & LastYear,
+			        "First funded in FY" & FirstYear
+			    )
+		displayFolder: Context
+
+	/// Caption under the approved card: the average approved amount.
+	measure 'Approved Context' = IF ( [Loans] > 0, "Average loan " & FORMAT ( DIVIDE ( [Approved], [Loans] ) / 1000, "$#,0" ) & "K", "" )
+		displayFolder: Context
+
+	/// Caption under the rate card: the rate of the first and last funding years in the selection.
+	measure 'Rate Context' =
+			VAR FirstYear = MIN ( DimFiscalYear[FundingFY] )
+			VAR LastYear = MAX ( DimFiscalYear[FundingFY] )
+			VAR FirstRate = CALCULATE ( [Rate 36m], DimFiscalYear[FundingFY] = FirstYear )
+			VAR LastRate = CALCULATE ( [Rate 36m], DimFiscalYear[FundingFY] = LastYear )
+			RETURN
+			    IF (
+			        LastYear <> FirstYear,
+			        "FY" & FirstYear & " " & FORMAT ( FirstRate, "0.00%" ) & "  →  FY" & LastYear & " " & FORMAT ( LastRate, "0.00%" ),
+			        ""
+			    )
+		displayFolder: Context
+
+	/// Caption under the gross card: gross charged off per approved dollar.
+	measure 'Gross Context' = IF ( [Approved] > 0, FORMAT ( [Gross to Approved], "0.00%" ) & " of approved dollars", "" )
+		displayFolder: Context
+
 	column FundingFY
 		dataType: int64
 		isHidden

@@ -208,8 +208,15 @@ R37,Reporting tables,Eligible loans whose subsector has no name,0,0,0,PASS
 R38,Reporting tables,SubsectorRisk rows without a subsector name,0,0,0,PASS
 R39,Reporting tables,"LoanRisk: expected gross charged off within 36 months (USD), equal to the actual total",917295439.61,917295439.61,0.01,PASS
 R40,Reporting tables,SubsectorRisk: expected gross charged off within 36 months (USD),917295439.61,917295439.61,0.01,PASS
+R41,Reporting tables,StateRisk: loans,490984,490984,0,PASS
+R42,Reporting tables,StateRisk: 36-month charge-offs,8775,8775,0,PASS
+R43,Reporting tables,"StateRisk: expected charge-offs under the geography benchmark, equal to actual",8775,8775.0,1e-06,PASS
+R44,Reporting tables,StateRisk: Massachusetts observed / expected with the industry control,0.716,0.7161156161880041,0.0005,PASS
+R45,Reporting tables,StateRisk: Florida observed / expected with the industry control,1.569,1.5687963109757332,0.0005,PASS
+R46,Reporting tables,StateRisk: California observed / expected with the industry control,1.413,1.4133461080863725,0.0005,PASS
 P01,Power BI model,LoanRisk rows whose keys are missing from a dimension table,0,0,0,PASS
 P02,Power BI model,CohortCurve rows whose keys are missing from a dimension table,0,0,0,PASS
+P08,Power BI model,StateRisk rows whose keys are missing from a dimension table,0,0,0,PASS
 P03,Power BI model,SubsectorRisk rows whose keys are missing from a dimension table,0,0,0,PASS
 P04,Power BI model,Duplicate keys across the dimension tables,0,0,0,PASS
 P05,Power BI model,DateConventions: records with a disbursement date on or before the snapshot,807916,807916,0,PASS

@@ -3,9 +3,9 @@
   "name": "250f5270d6102cb2b1f2",
   "position": {
     "x": 961,
-    "y": 8,
+    "y": 60,
     "z": 4000,
-    "height": 52,
+    "height": 46,
     "width": 302,
     "tabOrder": 4000
   },
@@ -43,6 +43,21 @@
               "expr": {
                 "Literal": {
                   "Value": "'Dropdown'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

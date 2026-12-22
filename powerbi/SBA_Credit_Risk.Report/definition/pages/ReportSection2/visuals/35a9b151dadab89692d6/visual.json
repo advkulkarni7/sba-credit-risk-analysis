@@ -3,9 +3,9 @@
   "name": "35a9b151dadab89692d6",
   "position": {
     "x": 820,
-    "y": 62,
+    "y": 114,
     "z": 5000,
-    "height": 410,
+    "height": 366,
     "width": 443,
     "tabOrder": 5000
   },
@@ -147,6 +147,13 @@
                   "Value": "45L"
                 }
               }
+            },
+            "preferredCategoryWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "16D"
+                }
+              }
             }
           }
         }
@@ -216,7 +223,32 @@
             "dataLabelText": {
               "expr": {
                 "Literal": {
-                  "Value": "'NameAndValue'"
+                  "Value": "'ValueAndName'"
+                }
+              }
+            },
+            "dataLabelColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#4b5563'"
+                    }
+                  }
+                }
+              }
+            },
+            "dataLabelHorizontalPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'right'"
+                }
+              }
+            },
+            "dataLabelVerticalPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'above'"
                 }
               }
             }
@@ -241,7 +273,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Transportation and wholesale trade charge off about 40% more than similar loans'"
+                  "Value": "'Transportation and wholesale trade: about 1.4× similar loans'"
                 }
               }
             },

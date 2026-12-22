@@ -3,12 +3,21 @@
   "themeCollection": {
     "baseTheme": {
       "name": "CY24SU10",
-      "type": "SharedResources",
       "reportVersionAtImport": {
         "visual": "2.13.0",
         "page": "2.1.0",
         "report": "3.3.0"
-      }
+      },
+      "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "SBA_Credit_Risk_theme.json",
+      "reportVersionAtImport": {
+        "visual": "2.13.0",
+        "page": "2.1.0",
+        "report": "3.3.0"
+      },
+      "type": "RegisteredResources"
     }
   },
   "resourcePackages": [
@@ -20,6 +29,17 @@
           "name": "CY24SU10",
           "path": "BaseThemes/CY24SU10.json",
           "type": "BaseTheme"
+        }
+      ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "SBA_Credit_Risk_theme.json",
+          "path": "SBA_Credit_Risk_theme.json",
+          "type": "CustomTheme"
         }
       ]
     }

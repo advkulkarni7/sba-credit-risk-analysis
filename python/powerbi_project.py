@@ -24,8 +24,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pandas as pd
@@ -786,6 +788,23 @@ def write_report(pages: list[int]) -> int:
     return written
 
 
+def open_in_desktop() -> list[int]:
+    """Process ids of Power BI Desktop windows that have this project open (Windows only).
+    Desktop never re-reads a project while it is open, so changes appear only after a reopen."""
+    if os.name != "nt":
+        return []
+    query = ("Get-CimInstance Win32_Process -Filter \"Name='PBIDesktop.exe'\" | "
+             "ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }")
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True,
+                             timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    target = str((OUT / f"{NAME}.pbip").resolve()).lower()
+    return [int(line.split("\t")[0]) for line in out.splitlines()
+            if "\t" in line and target in line.lower() and line.split("\t")[0].isdigit()]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate the Power BI model and report pages.")
     parser.add_argument("--pages", type=int, nargs="*", default=[], choices=sorted(PAGE_VISUALS),
@@ -800,6 +819,11 @@ def main() -> int:
     print(f"{len(TABLES)} tables, {len(RELATIONSHIPS)} relationships, {len(MEASURES)} measures; "
           f"wrote powerbi/measures.dax and the SemanticModel; report pages written: {args.pages or 'none'} "
           f"({written} visuals)")
+    running = open_in_desktop()
+    if running:
+        print(f"WARNING: Power BI Desktop (process {', '.join(map(str, running))}) has this project open and is "
+              "still showing the old version; it never re-reads the files while open. Close it and choose "
+              "'Don't save' (saving would overwrite these files), then open the .pbip again and click Refresh.")
     return 0
 
 

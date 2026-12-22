@@ -46,8 +46,8 @@
                 }
               },
               "queryRef": "LoanRisk.Rate 36m",
-              "nativeQueryRef": "36-month rate (equal follow-up)",
-              "displayName": "36-month rate (equal follow-up)"
+              "nativeQueryRef": "36-month rate",
+              "displayName": "36-month rate"
             },
             {
               "field": {
@@ -61,8 +61,8 @@
                 }
               },
               "queryRef": "LoanRisk.Status-only Rate",
-              "nativeQueryRef": "Status only (unequal follow-up)",
-              "displayName": "Status only (unequal follow-up)"
+              "nativeQueryRef": "Current status",
+              "displayName": "Current status"
             }
           ]
         }

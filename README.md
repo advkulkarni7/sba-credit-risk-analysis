@@ -58,7 +58,7 @@ The full write-ups, with tables and intervals, are [findings](reports/findings.m
 ## Dashboard
 The Power BI report has four pages: executive overview; credit risk and cohorts; loan type, size and program; methodology and data quality.
 
-- `powerbi/` holds the model: 15 tables, a star schema, 54 DAX measures and a validated theme.
+- `powerbi/` holds the model: 15 tables, a star schema, 55 DAX measures and a validated theme.
 - [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md) gives the page-by-page build.
 
 <!-- After building the report, add the screenshots:

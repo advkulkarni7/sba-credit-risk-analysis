@@ -1,0 +1,250 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "03c631b699f66c288cfb",
+  "position": {
+    "x": 660,
+    "y": 366,
+    "z": 8000,
+    "height": 346,
+    "width": 603,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimSubsector"
+                    }
+                  },
+                  "Property": "Subsector"
+                }
+              },
+              "queryRef": "DimSubsector.Subsector",
+              "nativeQueryRef": "Subsector",
+              "displayName": "Subsector",
+              "active": true
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Loans"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Loans",
+              "nativeQueryRef": "Loans",
+              "displayName": "Loans"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Rate 36m"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Rate 36m",
+              "nativeQueryRef": "Rate",
+              "displayName": "Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Observed to Expected"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Observed to Expected",
+              "nativeQueryRef": "O/E",
+              "displayName": "O/E"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Excess"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Excess",
+              "nativeQueryRef": "Excess",
+              "displayName": "Excess"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Gross"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Gross",
+              "nativeQueryRef": "Gross charged off",
+              "displayName": "Gross charged off"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Dollars Observed to Expected"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Dollars Observed to Expected",
+              "nativeQueryRef": "Dollar O/E",
+              "displayName": "Dollar O/E"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "SubsectorRisk"
+                  }
+                },
+                "Property": "Subsector Excess"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Table Title"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "Filterb1123c21d29ff7b0",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "SubsectorRisk"
+              }
+            },
+            "Property": "Subsector Loans"
+          }
+        },
+        "type": "Advanced",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "m",
+              "Entity": "SubsectorRisk",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "Comparison": {
+                  "ComparisonKind": 2,
+                  "Left": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "m"
+                        }
+                      },
+                      "Property": "Subsector Loans"
+                    }
+                  },
+                  "Right": {
+                    "Literal": {
+                      "Value": "200L"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "User"
+      }
+    ]
+  }
+}

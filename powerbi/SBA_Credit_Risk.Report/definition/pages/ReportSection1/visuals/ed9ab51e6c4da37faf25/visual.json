@@ -80,6 +80,13 @@
                   "Value": "false"
                 }
               }
+            },
+            "maxMarginFactor": {
+              "expr": {
+                "Literal": {
+                  "Value": "40L"
+                }
+              }
             }
           }
         }
@@ -246,7 +253,7 @@
           "Version": 2,
           "From": [
             {
-              "Name": "l",
+              "Name": "m",
               "Entity": "LoanRisk",
               "Type": 0
             }
@@ -260,7 +267,7 @@
                     "Measure": {
                       "Expression": {
                         "SourceRef": {
-                          "Source": "l"
+                          "Source": "m"
                         }
                       },
                       "Property": "Rankable"

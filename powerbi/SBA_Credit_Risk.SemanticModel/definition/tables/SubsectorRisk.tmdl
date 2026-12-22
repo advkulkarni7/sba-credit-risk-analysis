@@ -46,6 +46,27 @@ table SubsectorRisk
 		formatString: 0.00
 		displayFolder: Subsectors
 
+	/// Title for the subsector table: the subsector holding the largest share of the selected sector's excess charge-offs, so the title stays true when the sector slicer changes.
+	measure 'Subsector Table Title' =
+			VAR SectorName = SELECTEDVALUE ( DimSector[Sector] )
+			VAR TotalExcess = [Subsector Excess]
+			VAR TopRow =
+			    TOPN (
+			        1,
+			        FILTER ( VALUES ( DimSubsector[Subsector] ), NOT ISBLANK ( [Subsector Excess] ) ),
+			        [Subsector Excess], DESC
+			    )
+			VAR TopName = MAXX ( TopRow, DimSubsector[Subsector] )
+			VAR TopExcess = CALCULATE ( [Subsector Excess], TopRow )
+			RETURN
+			    IF (
+			        ISBLANK ( SectorName ) || NOT ( TotalExcess > 0 ),
+			        "Subsectors ranked by excess charge-offs",
+			        "Within " & LOWER ( SectorName ) & ", " & LOWER ( TopName ) & " holds "
+			            & FORMAT ( DIVIDE ( TopExcess, TotalExcess ), "0%" ) & " of the excess charge-offs"
+			    )
+		displayFolder: Subsectors
+
 	column FundingFY
 		dataType: int64
 		isHidden

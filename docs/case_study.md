@@ -23,7 +23,7 @@ A lender growing its small-business book needs to know where early losses concen
 - **Most of the apparent extra risk of revolving credit lines is associated with the SBA Express program and smaller loan sizes.** The gap shrinks from 1.09 to 0.38 points once like is compared with like.
 
 ## The deliverables
-- **Power BI dashboard:** star schema, 54 DAX measures, cohort curves and benchmark views.
+- **Power BI dashboard:** star schema, 55 DAX measures, cohort curves and benchmark views.
 - **Excel reconciliation workbook:** matches the pipeline on 20 of 20 figures.
 - **One-page decision memo** for a risk manager.
 - **Decision log:** every analytical choice, with its alternatives and limits.

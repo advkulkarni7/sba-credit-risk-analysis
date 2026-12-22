@@ -177,6 +177,26 @@ MEASURES = [
      "Gross charged off that similar loans would have lost (same funding year, size band and loan type)."),
     ("SubsectorRisk", "Subsector Dollars Observed to Expected", "DIVIDE ( [Subsector Gross], [Subsector Expected Gross] )",
      "0.00", "Subsectors", "Charged-off dollars relative to similar loans; 1.00 = the same."),
+    ("SubsectorRisk", "Subsector Table Title",
+     "VAR SectorName = SELECTEDVALUE ( DimSector[Sector] )\n"
+     "VAR TotalExcess = [Subsector Excess]\n"
+     "VAR TopRow =\n"
+     "    TOPN (\n"
+     "        1,\n"
+     "        FILTER ( VALUES ( DimSubsector[Subsector] ), NOT ISBLANK ( [Subsector Excess] ) ),\n"
+     "        [Subsector Excess], DESC\n"
+     "    )\n"
+     "VAR TopName = MAXX ( TopRow, DimSubsector[Subsector] )\n"
+     "VAR TopExcess = CALCULATE ( [Subsector Excess], TopRow )\n"
+     "RETURN\n"
+     "    IF (\n"
+     "        ISBLANK ( SectorName ) || NOT ( TotalExcess > 0 ),\n"
+     "        \"Subsectors ranked by excess charge-offs\",\n"
+     "        \"Within \" & LOWER ( SectorName ) & \", \" & LOWER ( TopName ) & \" holds \"\n"
+     "            & FORMAT ( DIVIDE ( TopExcess, TotalExcess ), \"0%\" ) & \" of the excess charge-offs\"\n"
+     "    )",
+     None, "Subsectors", "Title for the subsector table: the subsector holding the largest share of the selected "
+     "sector's excess charge-offs, so the title stays true when the sector slicer changes."),
     ("AdjustedRates", "Adjusted Rate",
      "IF (\n    HASONEVALUE ( AdjustedRates[Comparison] ) && HASONEVALUE ( AdjustedRates[LoanType] ),\n    SUM ( AdjustedRates[Rate36] )\n)",
      "0.00%", "Phase 5", "36-month rate for one comparison and loan type."),
@@ -231,64 +251,141 @@ def _ref(kind: str, table: str, name: str, source: str | None = None) -> dict:
     return {kind: {"Expression": {"SourceRef": {"Source": source} if source else {"Entity": table}}, "Property": name}}
 
 
-def _axis_titles_off() -> dict:
-    return {"categoryAxis": [{"properties": {"showAxisTitle": _lit(False)}}],
-            "valueAxis": [{"properties": {"showAxisTitle": _lit(False)}}]}
+def _quoted(text: str) -> str:
+    return "'" + str(text).replace("'", "''") + "'"
 
 
-def _slicer(table: str, column: str, label: str, pos: tuple) -> dict:
-    return {"type": "slicer", "pos": pos, "roles": {"Values": [("Column", table, column, label)]},
-            "objects": {"data": [{"properties": {"mode": _lit("Dropdown")}}]}}
+def _axes(margin: int | None = None, value_units: float | None = None, category: dict | None = None) -> dict:
+    """Axis titles off (the visual title says what is plotted). margin: the share of the visual's width
+    that category labels may use, so long sector names are not cut; value_units: 1e3 shows thousands."""
+    cat = {"showAxisTitle": _lit(False)}
+    if margin:
+        cat["maxMarginFactor"] = _lit(margin)
+    cat.update(category or {})
+    val = {"showAxisTitle": _lit(False)}
+    if value_units:
+        val["labelDisplayUnits"] = _lit(float(value_units))
+    return {"categoryAxis": [{"properties": cat}], "valueAxis": [{"properties": val}]}
+
+
+def _slicer(table: str, column: str, label: str, pos: tuple, single: bool = False, default: str | None = None) -> dict:
+    objects = {"data": [{"properties": {"mode": _lit("Dropdown")}}]}
+    if single:
+        objects["selection"] = [{"properties": {"singleSelect": _lit(True)}}]
+    if default is not None:   # the value selected when the report opens
+        objects["general"] = [{"properties": {"filter": {"filter": {
+            "Version": 2, "From": [{"Name": "d", "Entity": table, "Type": 0}],
+            "Where": [{"Condition": {"In": {"Expressions": [_ref("Column", table, column, source="d")],
+                                            "Values": [[{"Literal": {"Value": _quoted(default)}}]]}}}]}}}}]
+    return {"type": "slicer", "pos": pos, "roles": {"Values": [("Column", table, column, label)]}, "objects": objects}
 
 
 def _card(measure: str, label: str, pos: tuple, units: float | None = None, decimals: int | None = None) -> dict:
-    labels = {}
+    labels = {"fontSize": _lit(28.0)}   # the default value size leaves no room for the label underneath
     if units is not None:
         labels["labelDisplayUnits"] = _lit(float(units))   # 1 = none, 1e6 = millions, 1e9 = billions
     if decimals is not None:
         labels["labelPrecision"] = _lit(decimals)
     return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", "LoanRisk", measure, label)]},
-            "objects": {"labels": [{"properties": labels}]} if labels else {}}
+            "objects": {"labels": [{"properties": labels}],
+                        "categoryLabels": [{"properties": {"fontSize": _lit(10.0)}}]}}
+
+
+def _reference_line(value_expr: dict, label: str, index: int) -> dict:
+    """Analytics > Constant line on the value axis."""
+    return {"properties": {"show": _lit(True), "displayName": _lit(label), "value": {"expr": value_expr},
+                           "lineColor": {"solid": {"color": _lit(GRAY)}}, "style": _lit("dashed"),
+                           "dataLabelShow": _lit(True), "dataLabelText": _lit("NameAndValue")},
+            "selector": {"id": str(index)}}
 
 
 def _bar(category: tuple, measure: str, title: str, pos: tuple, color_measure: str | None = None,
-         tooltips: tuple = (), filters: tuple = (), reference: tuple | None = None) -> dict:
+         tooltips: tuple = (), filters: tuple = (), reference: tuple | None = None, constant: tuple | None = None,
+         margin: int | None = None, value_units: float | None = None) -> dict:
     roles = {"Category": [("Column", *category, None)], "Y": [("Measure", "LoanRisk", measure, None)]}
     if tooltips:
         roles["Tooltips"] = [("Measure", "LoanRisk", m, None) for m in tooltips]
-    objects = _axis_titles_off()
+    objects = _axes(margin, value_units)
     if color_measure:   # Bars > Color > fx > Field value
         objects["dataPoint"] = [{
             "properties": {"fill": {"solid": {"color": {"expr": _ref("Measure", "LoanRisk", color_measure)}}}},
             "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}]
-    if reference:       # Analytics > Constant line, value from a measure
-        ref_measure, label = reference
-        objects["y1AxisReferenceLine"] = [{
-            "properties": {"show": _lit(True), "displayName": _lit(label),
-                           "value": {"expr": _ref("Measure", "LoanRisk", ref_measure)},
-                           "lineColor": {"solid": {"color": _lit(GRAY)}}, "style": _lit("dashed"),
-                           "dataLabelShow": _lit(True), "dataLabelText": _lit("NameAndValue")},
-            "selector": {"id": "0"}}]
+    lines = []
+    if reference:       # value from a measure
+        lines.append(_reference_line(_ref("Measure", "LoanRisk", reference[0]), reference[1], len(lines)))
+    if constant:        # fixed value
+        lines.append(_reference_line({"Literal": {"Value": f"{float(constant[0])}D"}}, constant[1], len(lines)))
+    if lines:
+        objects["y1AxisReferenceLine"] = lines
     return {"type": "clusteredBarChart", "pos": pos, "title": title, "roles": roles,
             "sort": ("Measure", "LoanRisk", measure, 2), "objects": objects, "filters": list(filters)}
 
 
-def _line(category: tuple, measures: list[tuple[str, str]], title: str, pos: tuple) -> dict:
-    objects = _axis_titles_off()
+def _line(category: tuple, measures: list[tuple[str, str | None]], title: str, pos: tuple, table: str = "LoanRisk",
+          series: tuple | None = None, x_range: tuple | None = None, categorical: bool = False,
+          filters: tuple = ()) -> dict:
+    roles = {"Category": [("Column", *category, None)], "Y": [("Measure", table, m, label) for m, label in measures]}
+    if series:          # one line per value, named in the legend
+        roles["Series"] = [("Column", *series, None)]
+    axis = {}
+    if x_range:         # a continuous axis from start to end
+        axis = {"axisType": _lit("Scalar"), "start": _lit(float(x_range[0])), "end": _lit(float(x_range[1]))}
+    if categorical:     # evenly spaced categories, even for numbers
+        axis = {"axisType": _lit("Categorical")}
+    objects = _axes(category=axis)
     objects["legend"] = [{"properties": {"show": _lit(True), "position": _lit("Top")}}]
-    return {"type": "lineChart", "pos": pos, "title": title,
-            "roles": {"Category": [("Column", *category, None)],
-                      "Y": [("Measure", "LoanRisk", m, label) for m, label in measures]},
-            "sort": ("Column", category[0], category[1], 1), "objects": objects}
+    return {"type": "lineChart", "pos": pos, "title": title, "roles": roles,
+            "sort": ("Column", category[0], category[1], 1), "objects": objects, "filters": list(filters)}
 
 
-def _measure_is(measure: str, value: int) -> dict:
-    """Visual filter: a measure equals a whole number (filter type 'Advanced')."""
-    return {"type": "Advanced", "expression": _ref("Measure", "LoanRisk", measure),
-            "filter": {"Version": 2, "From": [{"Name": "l", "Entity": "LoanRisk", "Type": 0}],
+def _matrix(rows: tuple, columns: tuple, measure: str, title: str, pos: tuple, filters: tuple = (),
+            scale: tuple | None = None) -> dict:
+    """A matrix; scale = ((value, color) for min, center and max) shades the cell backgrounds."""
+    roles = {"Rows": [("Column", *rows, None)], "Columns": [("Column", *columns, None)],
+             "Values": [("Measure", "LoanRisk", measure, None)]}
+    objects = {"subTotals": [{"properties": {"rowSubtotals": _lit(False), "columnSubtotals": _lit(False)}}]}
+    if scale:
+        rule = {key: {"color": {"Literal": {"Value": _quoted(color)}}, "value": {"Literal": {"Value": f"{float(v)}D"}}}
+                for key, (v, color) in zip(("min", "mid", "max"), scale)}
+        rule["nullColoringStrategy"] = {"strategy": {"Literal": {"Value": "'asZero'"}}}
+        objects["values"] = [{
+            "properties": {"backColor": {"solid": {"color": {"expr": {"FillRule": {
+                "Input": _ref("Measure", "LoanRisk", measure), "FillRule": {"linearGradient3": rule}}}}}}},
+            "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": f"LoanRisk.{measure}"}}]
+    return {"type": "pivotTable", "pos": pos, "title": title, "roles": roles,
+            "sort": ("Measure", "LoanRisk", measure, 2), "objects": objects, "filters": list(filters)}
+
+
+def _table(columns: list[tuple], title: str, pos: tuple, sort: tuple, filters: tuple = (),
+           title_measure: tuple | None = None) -> dict:
+    spec = {"type": "tableEx", "pos": pos, "title": title, "roles": {"Values": list(columns)}, "sort": sort,
+            "objects": {"total": [{"properties": {"totals": _lit(False)}}]}, "filters": list(filters)}
+    if title_measure:   # title text from a measure, so it follows the slicers
+        spec["title_measure"] = title_measure
+    return spec
+
+
+def _measure_cmp(measure: str, value: int, kind: int = 0, table: str = "LoanRisk") -> dict:
+    """Visual filter: a measure compared with a whole number ('Advanced'). kind 0 is =, 2 is >=."""
+    return {"type": "Advanced", "expression": _ref("Measure", table, measure),
+            "filter": {"Version": 2, "From": [{"Name": "m", "Entity": table, "Type": 0}],
                        "Where": [{"Condition": {"Comparison": {
-                           "ComparisonKind": 0, "Left": _ref("Measure", "LoanRisk", measure, source="l"),
+                           "ComparisonKind": kind, "Left": _ref("Measure", table, measure, source="m"),
                            "Right": {"Literal": {"Value": f"{value}L"}}}}}]}}
+
+
+def _in(table: str, column: str, values: list[str], invert: bool = False) -> dict:
+    """Visual filter: a column is one of the values, or with invert is none of them ('Categorical')."""
+    condition = {"In": {"Expressions": [_ref("Column", table, column, source="d")],
+                        "Values": [[{"Literal": {"Value": _quoted(v)}}] for v in values]}}
+    if invert:
+        condition = {"Not": {"Expression": condition}}
+    result = {"type": "Categorical", "expression": _ref("Column", table, column),
+              "filter": {"Version": 2, "From": [{"Name": "d", "Entity": table, "Type": 0}],
+                         "Where": [{"Condition": condition}]}}
+    if invert:
+        result["objects"] = {"general": [{"properties": {"isInvertedSelectionMode": _lit(True)}}]}
+    return result
 
 
 def _top_n(table: str, column: str, measure: str, n: int) -> dict:
@@ -307,7 +404,10 @@ def _top_n(table: str, column: str, measure: str, n: int) -> dict:
                            "Table": {"SourceRef": {"Source": "subquery"}}}}}]}}
 
 
-# Page 1, Executive overview: BUILD_GUIDE.md part C, visuals 1-8 and the slicer row.
+SMALL_SECTORS = ["Utilities", "Mining, oil and gas", "Public administration", "Management of companies"]
+
+# BUILD_GUIDE.md part C. Page 1, Executive overview: visuals 1-8 and the slicer row.
+# Page 2, Credit risk and cohorts: visuals 1-5 and three slicers.
 PAGE_VISUALS = {
     1: [
         _slicer("DimSizeBand", "SizeBand", "Size band", (10, 8, 302, 52)),
@@ -320,18 +420,56 @@ PAGE_VISUALS = {
         _card("Gross Charge-offs", "Gross charged off (36 months)", (961, 68, 302, 88), units=1e6, decimals=2),
         _bar(("DimSector", "Sector"), "Rate 36m", "Transportation has the highest early charge-off rate",
              (10, 166, 622, 546), color_measure="Frequency Highlight Color",
-             filters=(_measure_is("Rankable", 1),), reference=("Portfolio Rate 36m", "Portfolio")),
+             filters=(_measure_cmp("Rankable", 1),), reference=("Portfolio Rate 36m", "Portfolio"), margin=40),
         _bar(("DimSector", "Sector"), "Gross Charge-offs", "Construction lost $126M, twice its share of lending",
              (642, 166, 621, 284), color_measure="Dollars Highlight Color",
              tooltips=("Share of Gross", "Share of Approvals", "Dollars Observed to Expected"),
-             filters=(_top_n("DimSector", "Sector", "Gross Charge-offs", 10),)),
-        _line(("DimFiscalYear", "FYLabel"), [("Rate 36m", "36-month rate (equal follow-up)"),
-                                             ("Status-only Rate", "Status only (unequal follow-up)")],
+             filters=(_top_n("DimSector", "Sector", "Gross Charge-offs", 10),), margin=40),
+        _line(("DimFiscalYear", "FYLabel"), [("Rate 36m", "36-month rate"), ("Status-only Rate", "Current status")],
               "With equal follow-up, FY2023 is the worst cohort", (642, 460, 306, 252)),
         _bar(("DimProgramGroup", "ProgramGroup"), "Loans", "SBA Express and Preferred Lenders make up 85% of loans",
-             (957, 460, 306, 252)),
+             (957, 460, 306, 252), margin=50, value_units=1e3),
+    ],
+    2: [
+        _slicer("DimSector", "Sector", "Sector (subsector table)", (10, 8, 410, 48), single=True,
+                default="Transportation and warehousing"),
+        _slicer("DimSizeBand", "SizeBand", "Size band", (435, 8, 410, 48)),
+        _slicer("DimLoanType", "Facility", "Loan type", (860, 8, 403, 48)),
+        _bar(("DimSector", "Sector"), "Observed to Expected",
+             "Transportation and wholesale trade charge off about 40% more than similar loans", (10, 62, 455, 296),
+             tooltips=("Observed to Expected Lower", "Observed to Expected Upper", "Charge-offs 36m",
+                       "Expected Charge-offs"),
+             filters=(_measure_cmp("Rankable", 1),), constant=(1.0, "Same as similar loans"), margin=40),
+        _line(("CohortCurve", "MonthsSinceFunding"), [("Cohort Cumulative Rate", None)],
+              "Loans funded in FY2023 charged off fastest in their first three years", (475, 62, 390, 296),
+              table="CohortCurve", series=("DimFiscalYear", "FYLabel"), x_range=(0, 60),
+              filters=(_in("DimFiscalYear", "FYLabel", ["FY2014", "FY2021", "FY2022", "FY2023"]),)),
+        _line(("WindowSensitivity", "WindowMonths"), [("Window Rate", None)],
+              "Transportation stays first at every observation window", (875, 62, 388, 296),
+              table="WindowSensitivity", series=("DimSector", "Sector"), categorical=True,
+              filters=(_in("DimSector", "Sector", ["Transportation and warehousing", "Wholesale trade"]),)),
+        _matrix(("DimSector", "Sector"), ("DimFiscalYear", "FYLabel"), "Observed to Expected",
+                "Transportation and wholesale trade exceed their benchmark in every year", (10, 366, 640, 346),
+                filters=(_in("DimSector", "Sector", SMALL_SECTORS, invert=True),),
+                scale=((0.4, "#257de0"), (1.0, "#efefef"), (1.6, "#ec4647"))),
+        _table([("Column", "DimSubsector", "Subsector", "Subsector"),
+                ("Measure", "SubsectorRisk", "Subsector Loans", "Loans"),
+                ("Measure", "SubsectorRisk", "Subsector Rate 36m", "Rate"),
+                ("Measure", "SubsectorRisk", "Subsector Observed to Expected", "O/E"),
+                ("Measure", "SubsectorRisk", "Subsector Excess", "Excess"),
+                ("Measure", "SubsectorRisk", "Subsector Gross", "Gross charged off"),
+                ("Measure", "SubsectorRisk", "Subsector Dollars Observed to Expected", "Dollar O/E")],
+               "Subsectors ranked by excess charge-offs", (660, 366, 603, 346),
+               sort=("Measure", "SubsectorRisk", "Subsector Excess", 2),
+               filters=(_measure_cmp("Subsector Loans", 200, kind=2, table="SubsectorRisk"),),
+               title_measure=("SubsectorRisk", "Subsector Table Title")),
     ],
 }
+
+# How a selection in one visual flows to another (page.json visualInteractions), by visual index.
+# On page 2 the sector slicer drives only the subsector table; the sector rankings, the matrix,
+# the cohort curves and the window chart always show every sector.
+PAGE_INTERACTIONS = {2: [(0, target, "NoFilter") for target in (3, 4, 5, 6)]}
 
 
 # PBIR (enhanced report format) schema versions; all published before this Power BI Desktop
@@ -348,9 +486,13 @@ PBIR = {
 BASE_THEME = "CY24SU10"   # a built-in Power BI base theme; its file ships in StaticResources
 
 
+def _visual_name(page: int, index: int) -> str:
+    return hashlib.md5(f"{NAME}-page{page}-visual{index}".encode()).hexdigest()[:20]
+
+
 def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
     """One visual.json in the PBIR format: fields are bound by role in query.queryState."""
-    name = hashlib.md5(f"{NAME}-page{page}-visual{index}".encode()).hexdigest()[:20]
+    name = _visual_name(page, index)
     x, y, width, height = spec["pos"]
     z = 1000 * (index + 1)
     query_state = {}
@@ -375,8 +517,10 @@ def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
     if spec.get("objects"):
         visual["objects"] = spec["objects"]
     if spec.get("title"):
+        text = ({"expr": _ref("Measure", *spec["title_measure"])} if spec.get("title_measure")
+                else _lit(spec["title"]))
         visual["visualContainerObjects"] = {"title": [{"properties": {
-            "show": _lit(True), "text": _lit(spec["title"]), "titleWrap": _lit(True)}}]}
+            "show": _lit(True), "text": text, "titleWrap": _lit(True)}}]}
     visual["drillFilterOtherVisuals"] = True
     doc = {"$schema": PBIR["visual"], "name": name,
            "position": {"x": x, "y": y, "z": z, "height": height, "width": width, "tabOrder": z},
@@ -384,7 +528,8 @@ def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
     if spec.get("filters"):
         doc["filterConfig"] = {"filters": [
             {"name": "Filter" + hashlib.md5(f"{name}-filter{i}".encode()).hexdigest()[:16],
-             "field": f["expression"], "type": f["type"], "filter": f["filter"], "howCreated": "User"}
+             "field": f["expression"], "type": f["type"], "filter": f["filter"], "howCreated": "User",
+             **({"objects": f["objects"]} if "objects" in f else {})}
             for i, f in enumerate(spec["filters"])]}
     return name, doc
 
@@ -482,6 +627,8 @@ def check_visuals(schema: dict[str, dict]) -> list[str]:
             used += [(kind, table, field) for fields in spec["roles"].values() for kind, table, field, _ in fields]
             if "sort" in spec:
                 used.append(spec["sort"][:3])
+            if "title_measure" in spec:
+                used.append(("Measure", *spec["title_measure"]))
     errors = []
     for kind, table, field in sorted(set(used)):
         if kind == "Measure" and home.get(field) != table:
@@ -624,6 +771,15 @@ def write_report(pages: list[int]) -> int:
             name, doc = _visual(page, i, spec)
             _write_json(visuals / name / "visual.json", doc)
             written += 1
+        page_json = definition / "pages" / page_names[page - 1] / "page.json"
+        page_doc = json.loads(page_json.read_text(encoding="utf-8"))
+        interactions = [{"source": _visual_name(page, s), "target": _visual_name(page, t), "type": kind}
+                        for s, t, kind in PAGE_INTERACTIONS.get(page, [])]
+        if interactions:
+            page_doc["visualInteractions"] = interactions
+        else:
+            page_doc.pop("visualInteractions", None)
+        _write_json(page_json, page_doc)
     if not (OUT / f"{NAME}.pbip").exists():
         _write_json(OUT / f"{NAME}.pbip", {"version": "1.0", "artifacts": [{"report": {"path": f"{NAME}.Report"}}],
                                            "settings": {"enableAutoRecovery": True}})

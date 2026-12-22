@@ -3,7 +3,7 @@
 Most of the dashboard is ready before you open Power BI Desktop:
 - the data: 16 CSVs in `data/processed/`, aggregated, with no borrower-level data;
 - a star schema with 16 relationships;
-- 54 DAX measures in `measures.dax`;
+- 55 DAX measures in `measures.dax`;
 - a validated color theme in `theme.json`;
 - an attempted Power BI project, `SBA_Credit_Risk.pbip`.
 
@@ -65,7 +65,7 @@ The report folder uses Power BI's PBIR format: a `definition` folder of small JS
 
 ## Part C — Build the pages (canvas 1280 × 720)
 
-**Page 1 is already in the report file**, written by `python/powerbi_project.py --pages 1` from the table below. Open the project, apply the theme (Part A, step 5) and check page 1 against Part D. Pages 2–4 are written the same way, one at a time, once page 1 is confirmed. Close the project in Power BI Desktop before the script runs again, or Desktop overwrites the files when it saves.
+**Pages 1 and 2 are already in the report file**, written by `python/powerbi_project.py --pages 1 2` from the tables below. Open the project, click **Refresh**, apply the theme (Part A, step 5) and check the pages against Part D. Pages 3 and 4 are written the same way, one at a time. Close the project in Power BI Desktop before the script runs again, or Desktop overwrites the files when it saves.
 
 Put the slicers in one row at the top of each page. All charts on a page respond to the same slicers.
 
@@ -73,7 +73,7 @@ Put the slicers in one row at the top of each page. All charts on a page respond
 | # | Visual | Fields | Title / settings |
 |---|---|---|---|
 | 1–4 | Card × 4 | `[Loans]` · `[Approved]` (display units: billions) · `[Rate 36m]` · `[Gross Charge-offs]` (display units: millions) | Labels: "Eligible loans", "Approved", "36-month charge-off rate", "Gross charged off (36 months)" |
-| 5 | Line chart | X: `DimFiscalYear[FYLabel]`; Y: `[Rate 36m]` and `[Status-only Rate]` | "With equal follow-up, FY2023 is the worst cohort". Data labels off; label only the FY2014 and FY2023 points, or rely on the tooltip |
+| 5 | Line chart | X: `DimFiscalYear[FYLabel]`; Y: `[Rate 36m]` and `[Status-only Rate]` | "With equal follow-up, FY2023 is the worst cohort". Legend names "36-month rate" and "Current status". Data labels off; the tooltip gives the values |
 | 6 | Bar chart | Y: `DimSector[Sector]`; X: `[Rate 36m]`. Visual filter: `[Rankable]` is 1; sort descending | "Transportation has the highest early charge-off rate". Bars > Color > fx > Field value > `[Frequency Highlight Color]`. Analytics: constant line from `[Portfolio Rate 36m]`, labeled "Portfolio" |
 | 7 | Bar chart | Y: `DimSector[Sector]`; X: `[Gross Charge-offs]`. Visual filter: Top N 10 by `[Gross Charge-offs]`. Tooltips: `[Share of Gross]`, `[Share of Approvals]`, `[Dollars Observed to Expected]` | "Construction lost $126M, twice its share of lending". Color fx: `[Dollars Highlight Color]` (construction blue, the rest gray). Data labels off; the values are in the tooltip |
 | 8 | Bar chart | Y: `DimProgramGroup[ProgramGroup]`; X: `[Loans]` | "SBA Express and Preferred Lenders make up 85% of loans" |
@@ -86,12 +86,14 @@ Layout in the file: slicers across the top, then the four cards; chart 6 fills t
 | # | Visual | Fields | Title / settings |
 |---|---|---|---|
 | 1 | Line chart | X: `CohortCurve[MonthsSinceFunding]` (continuous); Y: `[Cohort Cumulative Rate]`; Legend: `DimFiscalYear[FYLabel]` | "Loans funded in FY2023 charged off fastest in their first three years". Visual filter: FY2014, FY2021, FY2022 and FY2023, so at most four lines. X-axis 0–60 |
-| 2 | Bar chart | Y: `DimSector[Sector]`; X: `[Observed to Expected]`. Visual filter: `[Rankable]` is 1 | "Transportation and wholesale trade charge off about 40% more than similar loans". Analytics: constant line at 1.0, labeled "Same as similar loans"; error bars from `[Observed to Expected Lower]` and `[Observed to Expected Upper]` |
+| 2 | Bar chart | Y: `DimSector[Sector]`; X: `[Observed to Expected]`. Visual filter: `[Rankable]` is 1 | "Transportation and wholesale trade charge off about 40% more than similar loans". Analytics: constant line at 1.0, labeled "Same as similar loans". Tooltips: the 95% interval (`[Observed to Expected Lower]`, `[Observed to Expected Upper]`), charge-offs and expected. Error bars are not in the file; add them under Analytics > Error bars if wanted |
 | 3 | Matrix | Rows: `DimSector[Sector]`; Columns: `DimFiscalYear[FYLabel]`; Values: `[Observed to Expected]` | "Transportation and wholesale trade exceed their benchmark in every year". Cell background: diverging scale, minimum blue `#257de0`, center **1.0** gray `#efefef`, maximum red `#ec4647`. Filter out Utilities, Mining, Public administration and Management of companies (too small to rank) |
-| 4 | Table | `DimSubsector[Subsector]`, `[Subsector Loans]`, `[Subsector Rate 36m]`, `[Subsector Observed to Expected]`, `[Subsector Excess]`, `[Subsector Gross]`, `[Subsector Dollars Observed to Expected]`. Visual filter: `[Subsector Loans]` ≥ 200; sort by Excess, descending | "Within transportation, trucking holds 72% of the excess charge-offs" (it follows the sector slicer; with Construction selected, building construction shows dollars at 1.91 times similar loans) |
+| 4 | Table | `DimSubsector[Subsector]`, `[Subsector Loans]`, `[Subsector Rate 36m]`, `[Subsector Observed to Expected]`, `[Subsector Excess]`, `[Subsector Gross]`, `[Subsector Dollars Observed to Expected]`. Visual filter: `[Subsector Loans]` ≥ 200; sort by Excess, descending | Title from `[Subsector Table Title]`, so it stays true for any sector; by default "Within transportation and warehousing, truck transportation holds 72% of the excess charge-offs". With Construction selected, building construction shows dollars at 1.91 times similar loans |
 | 5 | Line chart | X: `WindowSensitivity[WindowMonths]` (categorical); Y: `[Window Rate]`; Legend: `DimSector[Sector]`, filtered to Transportation and warehousing and Wholesale trade | "Transportation stays first at every observation window" |
 
-Slicers: `DimSector[Sector]` (single select, default *Transportation and warehousing*), `DimSizeBand[SizeBand]` and `DimLoanType[Facility]`. Tooltip text for the ratio: "Observed ÷ expected. Expected = what loans with the same funding year, size band and loan type charged off. 1.0 = same as similar loans."
+Slicers, all dropdowns: `DimSector[Sector]` (single select, default *Transportation and warehousing*, headed "Sector (subsector table)"), `DimSizeBand[SizeBand]` and `DimLoanType[Facility]`. The sector slicer drives only chart 4: charts 1, 2, 3 and 5 have their interaction with it set to None (Format > Edit interactions), so they always show every sector.
+
+Layout in the file: slicers across the top; charts 2, 1 and 5 in the top row; the matrix (3) and the subsector table (4) in the bottom row. Tooltip text for the ratio: "Observed ÷ expected. Expected = what loans with the same funding year, size band and loan type charged off. 1.0 = same as similar loans."
 
 ### Page 3 — Loan type, size and program
 | # | Visual | Fields | Title / settings |

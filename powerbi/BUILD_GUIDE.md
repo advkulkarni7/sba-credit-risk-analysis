@@ -121,5 +121,5 @@ Slicers: `DimSector[Sector]` (single select, default *Transportation and warehou
 
 ## Part E — Screenshots and saving
 1. Turn off any slicer selections. Then, for each page, use **File > Export > Export to PDF** or the Windows Snipping Tool at full window size.
-2. Save the images as `images/dashboard_1_overview.png`, `images/dashboard_2_cohorts.png`, `images/dashboard_3_drivers.png` and `images/dashboard_4_methodology.png`. The README already links to them.
+2. Save the images as `images/dashboard_1_overview.png`, `images/dashboard_2_cohorts.png`, `images/dashboard_3_drivers.png` and `images/dashboard_4_methodology.png`. Then uncomment the screenshot block in the README's "Dashboard" section.
 3. **File > Save**. The `.pbip` folders are text and diff well in git. Optionally, **File > Save as** a `.pbix` too; it is small because the data is aggregated.

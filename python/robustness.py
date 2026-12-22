@@ -49,6 +49,7 @@ NO_DUPLICATES = "Drop exact duplicate rows (D-011)"
 EXCLUDE_FLAGGED = "Exclude 36-month charge-offs above approval (D-013)"
 CAP_FLAGGED = "Cap charge-offs at the approved amount (D-013)"
 LEAVE_OUT = "Dollar benchmark leaves the sector out of its own peer cells"
+FINER_SIZE = "Dollar benchmark uses 50 size groups (tenths of each size band)"
 
 
 def window_label(k: int) -> str:
@@ -243,18 +244,24 @@ def construction_dollar_tests(df: pd.DataFrame) -> pd.DataFrame:
     window_base = df[df.has48 == 1].copy()
     for k in WINDOWS:
         window_base[f"g{k}"] = np.where(window_base.chargeoff_month <= k, window_base.gross_cents, 0)
+    # Finer size control: each size band split into tenths of approved amount (50 size groups), so
+    # construction's excess cannot come from larger loans within a band.
+    tenth = df.groupby("band").amount_cents.transform(lambda s: pd.qcut(s.rank(method="first"), 10, labels=False))
+    finer = df.assign(size50=df.band * 10 + tenth)
+    cells = ("fy", "band", "facility")
     tests = [
-        (BASE, df, "gross36_cents", None),
-        (LEAVE_OUT, df, "gross36_cents", "sector"),
-        (EXCLUDE_FLAGGED, df.assign(g=np.where(flagged, 0, df.gross36_cents)), "g", None),
-        (CAP_FLAGGED, df.assign(g=np.where(flagged, df.amount_cents, df.gross36_cents)), "g", None),
-        (NO_PANDEMIC, df[~df.fy.isin([2020, 2021])], "gross36_cents", None),
-        (NO_DUPLICATES, df[df.duplicate_rank == 1], "gross36_cents", None),
-        *[(window_label(k), window_base, f"g{k}", None) for k in WINDOWS],
+        (BASE, df, "gross36_cents", None, cells),
+        (LEAVE_OUT, df, "gross36_cents", "sector", cells),
+        (FINER_SIZE, finer, "gross36_cents", None, ("fy", "size50", "facility")),
+        (EXCLUDE_FLAGGED, df.assign(g=np.where(flagged, 0, df.gross36_cents)), "g", None, cells),
+        (CAP_FLAGGED, df.assign(g=np.where(flagged, df.amount_cents, df.gross36_cents)), "g", None, cells),
+        (NO_PANDEMIC, df[~df.fy.isin([2020, 2021])], "gross36_cents", None, cells),
+        (NO_DUPLICATES, df[df.duplicate_rank == 1], "gross36_cents", None, cells),
+        *[(window_label(k), window_base, f"g{k}", None, cells) for k in WINDOWS],
     ]
     rows = []
-    for test, d, gross, leave_out in tests:
-        expected = peer_dollars(d, gross, leave_out=leave_out).to_numpy(float)
+    for test, d, gross, leave_out, cell_keys in tests:
+        expected = peer_dollars(d, gross, cells=cell_keys, leave_out=leave_out).to_numpy(float)
         total_gross, total_amount = float(d[gross].sum()), float(d.amount_cents.sum())
         groups = DOLLAR_GROUPS if test == BASE else {CONSTRUCTION: DOLLAR_GROUPS[CONSTRUCTION]}
         for label, (column, value) in groups.items():
@@ -272,8 +279,9 @@ def construction_dollar_tests(df: pd.DataFrame) -> pd.DataFrame:
 
 def construction_detail(df: pd.DataFrame) -> dict:
     """Base-case detail: by funding year, by subsector, the largest charge-offs, and frequency."""
-    c = df.assign(exp_g=peer_dollars(df, "gross36_cents"))
-    c = c[c.sector == CONSTRUCTION]
+    allc = df.assign(exp_g=peer_dollars(df, "gross36_cents"))
+    excess = allc.groupby("sector").gross36_cents.sum() - allc.groupby("sector").exp_g.sum()
+    c = allc[allc.sector == CONSTRUCTION]
     by_year = c.groupby("fy").agg(gross=("gross36_cents", "sum"), expected=("exp_g", "sum"))
     by_year["dollar_oe"] = by_year.gross / by_year.expected
     subs = (c.groupby(["subsector_code", "subsector"])
@@ -284,7 +292,8 @@ def construction_detail(df: pd.DataFrame) -> dict:
     charged = c.loc[c.gross36_cents > 0, "gross36_cents"].sort_values(ascending=False)
     return {"by_year": by_year, "subsectors": subs.sort_values("gross", ascending=False),
             "top10_usd": charged.head(10).sum() / 100, "top10_share": charged.head(10).sum() / charged.sum(),
-            "chargeoffs": len(charged), "frequency_oe": c.co36.sum() / c.exp_industry.sum()}
+            "chargeoffs": len(charged), "frequency_oe": c.co36.sum() / c.exp_industry.sum(),
+            "sector_excess": excess.sort_values(ascending=False) / 100}
 
 
 def robustness_matrix(df: pd.DataFrame, dollar_tests: pd.DataFrame) -> pd.DataFrame:
@@ -374,6 +383,7 @@ def robustness_matrix(df: pd.DataFrame, dollar_tests: pd.DataFrame) -> pd.DataFr
     frequency("Benchmark adds program group (FY × size × loan type × program)", df,
               bench=("fy", "band", "facility", "program_group"))
     construction(LEAVE_OUT, share=False)
+    construction(FINER_SIZE, share=False)
     frequency("FY2023 cohort only (recorded dates are true dates)", df[df.fy == 2023])
 
     deciles = pd.qcut(df.amount_cents.rank(method="first"), 10, labels=False)
@@ -566,6 +576,10 @@ off sooner.
 {ratio(shares.max())}, and its dollar O/E between {ratio(con.dollar_oe.min())} and {ratio(con.dollar_oe.max())}. The \
 weakest test is "{weakest}": {ratio(con.loc[weakest, 'dollar_oe'])} \
 ({ratio(con.loc[weakest, 'oe_low'])}–{ratio(con.loc[weakest, 'oe_high'])}).
+- **{detail['sector_excess'].index[0]} has the most excess charged-off dollars of any sector:** \
+{usd_m(detail['sector_excess'].iloc[0])} above what similar loans would have lost. Next are \
+{detail['sector_excess'].index[1].lower()} ({usd_m(detail['sector_excess'].iloc[1])}) and \
+{detail['sector_excess'].index[2].lower()} ({usd_m(detail['sector_excess'].iloc[2])}).
 - **The excess is in the size of charge-offs, not their number.** Construction loans charge off about as often as \
 similar loans (O/E {ratio(detail['frequency_oe'])}), but the balances charged off are larger: \
 {usd_m(cb.gross_usd)} against {usd_m(cb.expected_gross_usd)} expected, {usd_m(cb.gross_usd - cb.expected_gross_usd)} \

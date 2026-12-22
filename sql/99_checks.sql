@@ -461,6 +461,26 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
         (SELECT 100.0 * MonthEnd / DatedRecords FROM DateConventions WHERE FundingFY = 2018), 0.05
     UNION ALL SELECT 'P07', 'Power BI model', 'DateConventions: FY2015 share dated the 1st (%), as in the Phase 1 profile', 59.7,
         (SELECT 100.0 * FirstOfMonth / DatedRecords FROM DateConventions WHERE FundingFY = 2015), 0.05
+    -- Forecast population (decision D-021): loans funded FY2024-FY2026 that pass every rule but rule 07.
+    UNION ALL SELECT 'G01', 'Forecast population', 'Records whose decision differs with and without rule 07, other than rule-07 records', 0,
+        (SELECT COUNT(*) FROM screened
+          WHERE decision <> '07 Under 36 months of follow-up' AND decision <> decision_any_followup), 0
+    UNION ALL SELECT 'G02', 'Forecast population', 'Eligible plus recent loans minus records passing every rule but rule 07', 0,
+        (SELECT (SELECT COUNT(*) FROM loans) + (SELECT COUNT(*) FROM recent_loans)
+              - (SELECT COUNT(*) FROM screened WHERE decision_any_followup = '16 Eligible')), 0
+    UNION ALL SELECT 'G03', 'Forecast population', 'Recent loans funded outside FY2024-FY2026', 0,
+        (SELECT COUNT(*) FROM recent_loans WHERE fy NOT BETWEEN 2024 AND 2026), 0
+    UNION ALL SELECT 'G04', 'Forecast population', 'Recent loans whose months observed do not match their funding year (24-35, 12-23, 0-11)', 0,
+        (SELECT COUNT(*) FROM recent_loans
+          WHERE months_observed NOT BETWEEN 12 * (2026 - fy) AND 12 * (2026 - fy) + 11), 0
+    UNION ALL SELECT 'G05', 'Forecast population', 'Recent charge-offs after the snapshot or beyond the month in progress', 0,
+        (SELECT COUNT(*) FROM recent_loans
+          WHERE charged > '2026-09-30' OR chargeoff_month > months_observed + 1), 0
+    UNION ALL SELECT 'G06', 'Forecast population', 'Exact-duplicate groups split between eligible and recent loans', 0,
+        (SELECT COUNT(*) FROM (SELECT l.row_hash FROM loans AS l
+                               JOIN screened AS s ON s.row_hash = l.row_hash
+                              WHERE s.decision = '07 Under 36 months of follow-up' AND s.decision_any_followup = '16 Eligible'
+                              GROUP BY l.row_hash)), 0
 )
 SELECT
     check_id, area, description, expected, actual, tolerance,

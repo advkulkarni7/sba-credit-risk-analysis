@@ -222,6 +222,12 @@ P04,Power BI model,Duplicate keys across the dimension tables,0,0,0,PASS
 P05,Power BI model,DateConventions: records with a disbursement date on or before the snapshot,807916,807916,0,PASS
 P06,Power BI model,"DateConventions: FY2018 share dated month-end (%), as in the Phase 1 profile",94.6,94.64551937204749,0.05,PASS
 P07,Power BI model,"DateConventions: FY2015 share dated the 1st (%), as in the Phase 1 profile",59.7,59.73163253718914,0.05,PASS
+G01,Forecast population,"Records whose decision differs with and without rule 07, other than rule-07 records",0,0,0,PASS
+G02,Forecast population,Eligible plus recent loans minus records passing every rule but rule 07,0,0,0,PASS
+G03,Forecast population,Recent loans funded outside FY2024-FY2026,0,0,0,PASS
+G04,Forecast population,"Recent loans whose months observed do not match their funding year (24-35, 12-23, 0-11)",0,0,0,PASS
+G05,Forecast population,Recent charge-offs after the snapshot or beyond the month in progress,0,0,0,PASS
+G06,Forecast population,Exact-duplicate groups split between eligible and recent loans,0,0,0,PASS
 X02,Python profile vs SQL,Records whose first failed rule is 02,119685,119685,0,PASS
 X03,Python profile vs SQL,Records whose first failed rule is 03,21523,21523,0,PASS
 X04,Python profile vs SQL,Records whose first failed rule is 04,266,266,0,PASS

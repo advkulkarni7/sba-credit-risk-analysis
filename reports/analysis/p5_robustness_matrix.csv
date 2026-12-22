@@ -54,6 +54,7 @@ Ranking threshold 500 loans,F2 Transportation charges off more than similar loan
 Benchmark adds program group (FY × size × loan type × program),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.27%); transportation 3.27%, rank 1"
 Benchmark adds program group (FY × size × loan type × program),F2 Transportation charges off more than similar loans,Holds,O/E 1.51 (95% CI 1.42–1.61)
 Dollar benchmark leaves the sector out of its own peer cells,F8 Construction loses more dollars than similar loans,Holds,$126.4M charged off vs $87.7M expected; dollar O/E 1.44 (95% CI 1.26–1.63)
+Dollar benchmark uses 50 size groups (tenths of each size band),F8 Construction loses more dollars than similar loans,Holds,$126.4M charged off vs $92.5M expected; dollar O/E 1.37 (95% CI 1.20–1.55)
 FY2023 cohort only (recorded dates are true dates),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (6.25%); transportation 6.25%, rank 1"
 FY2023 cohort only (recorded dates are true dates),F2 Transportation charges off more than similar loans,Holds,O/E 1.58 (95% CI 1.37–1.81)
 Size measured in deciles instead of five bands,F5 Smaller loans charge off more often,Holds,"lowest decile 3.77%, highest decile 0.16%, Spearman ρ -0.94"

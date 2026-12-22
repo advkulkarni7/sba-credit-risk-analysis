@@ -1,9 +1,12 @@
 -- 02_cohorts.sql
 -- One row per eligible loan: funding cohort, segment fields, charge-off flags at 12, 24,
 -- 36 and 48 months (decision D-003) and data-quality flags (D-011, D-012, D-013).
+-- The same derivations also give `recent_loans`: loans funded FY2024-FY2026 that pass every
+-- rule except the 36-month follow-up (rule 07), with the months observed so far, for the
+-- forecast (decision D-021). Both tables come from one definition, so their fields match.
 
-DROP TABLE IF EXISTS loans;
-CREATE TABLE loans AS
+DROP TABLE IF EXISTS loans_all;
+CREATE TEMP TABLE loans_all AS
 WITH base AS (
     SELECT
         s.*,
@@ -42,7 +45,7 @@ WITH base AS (
                     CAST(STRFTIME('%d', DATE(charged, 'start of month', '+1 month', '-1 day')) AS INTEGER))
         END                                                                      AS on_month_anniversary
     FROM screened AS s
-    WHERE s.decision = '16 Eligible'
+    WHERE s.decision_any_followup = '16 Eligible'
 ),
 windows AS (
     SELECT
@@ -95,10 +98,46 @@ SELECT
     CASE WHEN w.charged IS NOT NULL AND w.charged <= w.end36 THEN w.gross_cents ELSE 0 END AS gross36_cents,
     (w.status = 'CHGOFF' AND w.gross_cents > w.amount_cents) AS flag_gross_above_approval,
     COUNT(*)     OVER (PARTITION BY w.row_hash)                     AS duplicate_group_size,
-    ROW_NUMBER() OVER (PARTITION BY w.row_hash ORDER BY w.loan_id)  AS duplicate_rank
+    ROW_NUMBER() OVER (PARTITION BY w.row_hash ORDER BY w.loan_id)  AS duplicate_rank,
+    -- exact duplicates share every field, so a duplicate group never spans the two populations
+    w.decision
 FROM windows AS w
 LEFT JOIN ref_sector        AS r ON r.sector_code = w.sector_code
 LEFT JOIN ref_program_group AS g ON g.processing_method = w.processing_method
 LEFT JOIN ref_size_band     AS z ON z.band = w.band;
 
+DROP TABLE IF EXISTS loans;
+CREATE TABLE loans AS
+SELECT
+    loan_id, src, rec, row_hash, approved, approval_fy, funded, fy,
+    funding_year, funding_month, paid, charged, status, amount_cents, guaranteed_cents, gross_cents,
+    guarantee_share, band, band_label, naics, subsector_code, sector_code, sector, processing_method,
+    program_group, facility, franchise, franchise_code, franchise_name, rate, rate_type, term_months,
+    term_category, jobs, state, county, borrower_state, business_type, business_age, collateral,
+    sold_secondary, lender_location, bank_name, bank_fdic, bank_ncua, disbursement_day, date_era, anchor,
+    end12, end24, end36, end48, co12, co24, co36, co48,
+    has48, chargeoff_month, gross36_cents, flag_gross_above_approval, duplicate_group_size, duplicate_rank
+FROM loans_all
+WHERE decision = '16 Eligible';
+
 CREATE UNIQUE INDEX ix_loans_loan_id ON loans (loan_id);
+
+-- Loans funded after FY2023, observed for fewer than 36 months. Charge-off flags would cover
+-- incomplete windows, so they are left out; chargeoff_month and months_observed carry the
+-- follow-up instead (whole months from first disbursement to the 2026-09-30 snapshot, with the
+-- same day-of-month rule as chargeoff_month).
+DROP TABLE IF EXISTS recent_loans;
+CREATE TABLE recent_loans AS
+SELECT
+    loan_id, fy, funded, funding_year, funding_month, approved, approval_fy, paid, charged, status,
+    amount_cents, guaranteed_cents, gross_cents, guarantee_share, band, band_label, naics, subsector_code,
+    sector_code, sector, processing_method, program_group, facility, franchise, rate, rate_type,
+    term_months, term_category, jobs, state, business_type, business_age, collateral, bank_fdic, bank_ncua,
+    chargeoff_month, duplicate_rank,
+    (2026 * 12 + 9) - (funding_year * 12 + funding_month)
+      - (30 < MIN(CAST(SUBSTR(funded, 9, 2) AS INTEGER), 30)) AS months_observed
+FROM loans_all
+WHERE decision = '07 Under 36 months of follow-up';
+
+CREATE UNIQUE INDEX ix_recent_loans_loan_id ON recent_loans (loan_id);
+DROP TABLE loans_all;

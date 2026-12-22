@@ -11,11 +11,11 @@ A credit-risk analysis of **949,395 SBA 7(a) loan records**. It covers **490,984
 | | Finding | Evidence |
 |---|---|---|
 | 1 | **Transportation charges off 41% more often than similar loans.** Trucking holds most of the excess. | 3.27% within 36 months vs 1.79% for the portfolio. Observed ÷ expected 1.41 (95% CI 1.32–1.50), above benchmark in all 10 funding years. Trucking holds 210 of the 290 excess charge-offs, and the rest of the sector is also elevated (1.50). Trucking's FY2023 cohort charged off at 7.0%. |
-| 2 | **Construction loses twice its share of lending**, more than its loan mix predicts. | 13.8% of the $917.3M charged off within 36 months, on 6.8% of approved dollars. It lost 1.40 times what similar loans would have (95% CI 1.22–1.58), in every funding year. Restaurants are the largest pool ($133.5M), but 85% of that is what similar loans would have lost. |
+| 2 | **Construction has the most excess charged-off dollars of any sector.** Its loans fail about as often as similar loans, but the balances are larger. | $36.0M above what similar loans would have lost: $126.4M charged off within 36 months against $90.4M expected (1.40 times, 95% CI 1.22–1.58), above benchmark in every funding year. That is 13.8% of the $917.3M charged off, on 6.8% of approved dollars. Restaurants are the largest pool ($133.5M), but 85% of that is what similar loans would have lost. |
 | 3 | **Recent loans are failing faster, which a status snapshot hides.** | Over the same 36 months, FY2023 loans charged off twice as often as FY2014 loans (2.96% vs 1.48%). Judged by current status, FY2014 looks worse. |
 | 4 | **"Revolving lines are riskier" is mostly associated with SBA Express and loan mix.** | Raw gap 1.09 points; 0.38 points among SBA Express loans of the same funding year and size (risk ratio 1.19, 1.12–1.26). |
 
-All 58 robustness test results hold. The recommendations are in the [decision memo](reports/memo.md).
+All 59 robustness test results hold. The recommendations are in the [decision memo](reports/memo.md).
 
 ## The business question
 A commercial lender wants to grow small-business lending without taking on avoidable credit risk. The risk team needs two answers:
@@ -36,7 +36,7 @@ flowchart LR
 ```
 1. **An equal observation window.** A loan counts as charged off only if the charge-off falls within **36 months of first disbursement**. Every loan gets the same follow-up, so older and newer cohorts are compared fairly.
 2. **A defensible population.**
-   - 16 screening rules, applied in order, from 949,395 records to 490,984 eligible loans; each exclusion is logged in `data/processed/audit.csv`.
+   - 15 exclusion rules, applied in order, from 949,395 records to 490,984 eligible loans; each exclusion is logged in `data/processed/audit.csv`.
    - EXEMPT loans (disbursed, with their status withheld) stay in the denominator.
 3. **Like-for-like benchmarks.** Each loan's expected risk comes from loans with the same funding year, size band and loan type. A group's observed ÷ expected ratio shows whether it fails more often than its loan mix predicts. The same peer groups give each loan its expected charged-off dollars, so dollar losses are compared like for like too. The variable under study is never part of its own benchmark.
 4. **Robustness.** Each headline finding was re-tested against:
@@ -72,7 +72,7 @@ The Power BI report has six pages: a home page with the four headline findings; 
 
 ## Data quality and validation
 - **Two independent implementations agree.** A Python profiler (`python/profile_raw.py`) and the SQL pipeline reproduce the same population, events and dollars to the cent. The dollar benchmark is computed in both SQL and pandas, and they agree to the cent.
-- **235 automated checks pass** (`reports/validation.md`). They cover source counts, every exclusion rule, totals, benchmarks (including expected dollars), rules that must hold (anniversary days, leap days, size-band boundaries) and the Power BI star schema.
+- **241 automated checks pass** (`reports/validation.md`). They cover source counts, every exclusion rule, totals, benchmarks (including expected dollars), rules that must hold (anniversary days, leap days, size-band boundaries), the Power BI star schema and the forecast population.
 - **Issues the data dictionary does not mention**, each with a logged decision in [`docs/decision_log.md`](docs/decision_log.md):
   - `Program` is padded (`' 7A'`), so an untrimmed comparison matches no rows.
   - `LoanStatus` uses `P I F` instead of `PIF`.
@@ -106,6 +106,9 @@ py -3 -m venv .venv
 .venv\Scripts\python.exe -I python\validate.py
 .venv\Scripts\python.exe -I python\analyze.py
 .venv\Scripts\python.exe -I python\robustness.py
+.venv\Scripts\python.exe -I python\download_prime.py
+.venv\Scripts\python.exe -I python\risk_model.py
+.venv\Scripts\python.exe -I python\forecast.py
 ```
 `build.py` rebuilds `database/risk.sqlite` (about 0.9 GB) in about a minute. The raw files are not stored in this repository. The SBA replaces them every quarter, so the checksums in `data/raw_manifest.json` identify the exact release used.
 

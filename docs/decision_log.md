@@ -1,6 +1,6 @@
 # Analytical decision log
 
-Each entry records a decision, the alternatives considered, the reasoning and what the decision limits. Status is **Accepted**, **Proposed** (awaiting review) or **Superseded**. D-010 to D-015 were approved at Gate A on 2026-12-21. D-016 to D-019 were drafted as provisional choices on 2026-12-22 and accepted after the owner's review the same day; the review moved the balance review (D-017) from restaurants to construction, once construction passed the robustness tests.
+Each entry records a decision, the alternatives considered, the reasoning and what the decision limits. Status is **Accepted**, **PROVISIONAL** (chosen from the evidence and in use, awaiting the owner's review), **Proposed** (awaiting review) or **Superseded**. D-010 to D-015 were approved at Gate A on 2026-12-21. D-016 to D-019 were drafted as provisional choices on 2026-12-22 and accepted after the owner's review the same day; the review moved the balance review (D-017) from restaurants to construction, once construction passed the robustness tests.
 
 | ID | Decision | Status |
 |---|---|---|
@@ -22,7 +22,9 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 | D-016 | Frequency review: transportation and warehousing, starting with truck transportation | Accepted |
 | D-017 | Balance review: construction (changed from restaurants after robustness and loan-mix tests) | Accepted |
 | D-018 | Most of the revolving-loan gap is associated with SBA Express and loan mix; a smaller revolving difference remains | Accepted |
-| D-019 | Headline findings hold under all 58 robustness tests, including 19 construction dollar tests | Accepted |
+| D-019 | Headline findings hold under all 59 robustness tests, including 20 construction dollar results | Accepted |
+| D-020 | Risk model: logistic regression on approval-time fields, fitted on FY2014–FY2019, tested by funding year | PROVISIONAL |
+| D-021 | Forecast: FY2024–FY2025 from cohort development, method chosen by back-test; FY2026 indicative from the risk model | PROVISIONAL |
 
 ---
 
@@ -205,8 +207,8 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 - **Limits:** The ratios control for funding year, size band and loan type only (D-006). Terms, collateral, servicing and borrower credit quality are unobserved.
 
 ## D-017 Balance review sector
-- **Status:** Accepted on 2026-12-22. The overnight provisional choice was accommodation and food services, focused on restaurants. On review, the owner switched the recommendation to construction, on condition that construction pass the existing robustness tests plus a loan-mix control, and that restaurants be kept if it did not. It passed all ten tests. Evidence: `reports/robustness.md` section 4 and `reports/findings.md` section 5.
-- **Decision:** Recommend construction for a review of charged-off balances. Keep restaurants in the memo as the largest pool of charged-off dollars, framed as mostly in line with their lending and loan mix, not as elevated risk.
+- **Status:** Accepted on 2026-12-22. The overnight provisional choice was accommodation and food services, focused on restaurants. On review, the owner switched the recommendation to construction, on condition that construction pass the existing robustness tests plus a loan-mix control, and that restaurants be kept if it did not. It passed all ten tests. At the design-pass review the owner added an eleventh, finer size control, which it also passes, and asked that the memo give construction's lead in excess dollars as the reason for the review. Evidence: `reports/robustness.md` section 4 and `reports/findings.md` section 5.
+- **Decision:** Recommend construction for a review of charged-off balances, because it has the most excess charged-off dollars of any sector: $36.0M above similar loans, against $21.5M for transportation and $15.5M for wholesale trade. This mirrors the frequency review, where transportation has the most excess charge-offs. Keep restaurants in the memo as the largest pool of charged-off dollars, framed as mostly in line with their lending and loan mix, not as elevated risk.
 - **Evidence:**
   - Construction lost $126.4M within 36 months: 13.8% of charged-off dollars on 6.8% of approved dollars (concentration index 2.03).
   - **Loan-mix control:** loans with the same funding year, size band and loan type would have lost $90.4M. Construction's dollar O/E is 1.40 (95% CI 1.22–1.58), or 1.44 (1.26–1.63) with construction left out of its own peer cells: $36.0M more than similar loans.
@@ -215,11 +217,12 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
   - Construction of buildings (NAICS 236) is the most elevated (dollar O/E 1.91). Specialty trade contractors (238) hold the largest pool ($78.5M, 1.23).
   - The 10 largest of its 1,148 charge-offs total $19.0M, 15% of the sector's dollars, so a handful of loans does not drive the result.
 - **Method:** each loan's expected charged-off dollars are its approved amount times the dollars charged off per approved dollar in its peer cell (the frequency benchmark's cells). SQL computes this in `loan_expected.exp_gross36_cents`, and `python/robustness.py` recomputes it in pandas; the two agree to the cent, and validation checks E17–E24 and S31–S35 cover the figures. Intervals come from 2,000 bootstrap resamples of the sector's loans, with peer-cell rates held fixed (as the Poisson intervals hold expected counts fixed).
-- **Robustness.** The rule: construction holds up if, in every test, its share of charged-off dollars is above its share of approvals and the 95% interval of its dollar O/E lies above 1. It holds in all ten tests:
+- **Robustness.** The rule: construction holds up if, in every test, its share of charged-off dollars is above its share of approvals and the 95% interval of its dollar O/E lies above 1. It holds in all eleven tests:
   - flagged balances excluded: 1.43 (1.24–1.62); capped at the approved amount: 1.40 (1.22–1.59);
   - FY2020–FY2021 dropped: 1.39 (1.20–1.60); exact duplicates dropped: 1.40 (1.23–1.59);
   - 35-, 36-, 37- and 48-month windows on FY2014–FY2022: 1.43, 1.45, 1.44 and 1.30, with the lowest interval at 48 months (1.16–1.45);
   - construction left out of its own peer cells: 1.44 (1.26–1.63);
+  - 50 size groups (each size band split into tenths of approved amount) instead of 5 bands: 1.37 (1.20–1.55), added at the owner's request;
   - its concentration index stays between 1.77 and 2.06.
 - **Restaurants, kept as context:**
   - They are the largest pool of charged-off dollars: $133.5M from 1,017 charge-offs, 92% of the accommodation and food sector's charged-off dollars.
@@ -251,14 +254,47 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 
 ## D-019 Robustness of the headline findings
 - **Status:** Accepted on 2026-12-22, once the construction checks were added. Evidence: `reports/robustness.md` sections 3–5.
-- **Conclusion:** All 58 test results hold.
+- **Conclusion:** All 59 test results hold.
   - *Transportation* has the highest rate and an O/E significantly above 1 under every test:
     - 35-, 36-, 37- and 48-month windows on FY2014–FY2022 (rates 2.76%, 2.92%, 3.06% and 4.76%; O/E 1.32–1.37);
     - without FY2020–FY2021, without exact duplicates, and at ranking thresholds of 500 or 2,000 loans;
     - with program group added to the benchmark, and in the FY2023 cohort alone.
-  - *Construction* (19 results across 10 tests): its share of charged-off dollars stays above its share of approvals (index 1.77–2.06), and its dollar O/E stays significantly above 1 (1.30–1.45) under the windows, without FY2020–FY2021, without duplicates, with flagged balances excluded or capped, and with the sector left out of its own peer cells (D-017).
+  - *Construction* (20 results across 11 tests): its share of charged-off dollars stays above its share of approvals (index 1.77–2.06), and its dollar O/E stays significantly above 1 (1.30–1.45) under the windows, without FY2020–FY2021, without duplicates, with flagged balances excluded or capped, with the sector left out of its own peer cells, and with 50 size groups instead of 5 (D-017).
   - *Accommodation and food services* stays the largest pool of charged-off dollars when the 351 above-approval charge-offs are excluded or capped, without FY2020–FY2021, and without duplicates.
   - *FY2023* remains the worst cohort.
   - *The size gradient* stays monotonic, including when measured in deciles.
 - **The date-recording conventions (D-012) do not affect the conclusions.** Windows one month shorter or longer move transportation's O/E by at most 0.01, and construction's dollar O/E by at most 0.02.
 - **The size gradient is not just a program effect.** Within Preferred Lenders, loans up to $50K charge off 23 times as often as loans above $1M in the same funding year (risk ratio 23.4, 17.7–30.8). Within SBA Express, loans up to $50K run at 19.7 times the rate of $350K–$1M loans (8.2–47.3). Part of the gradient is timing, because large loans reach charge-off later (findings section 7).
+
+## D-020 Risk model
+- **Status:** PROVISIONAL, 2026-12-22. The owner asked for a risk model using only fields known at approval, tested by funding year with FY2022–FY2023 as the headline test. The choices below were made from the evidence. Report: `reports/risk_model.md`; code: `python/risk_model.py`.
+- **Decision:** a logistic regression of the 36-month charge-off flag on 13 banded approval-time features, fitted by maximum likelihood on the FY2014–FY2019 cohorts (315,261 loans, 5,794 charge-offs). Each later funding year is scored on its own.
+- **Evidence:**
+  - **Out of time:** AUC 0.78 (95% CI 0.76–0.79) in FY2022 and 0.76 (0.75–0.78) in FY2023; 0.77 (0.76–0.78) pooled. A baseline with only size, loan type and program reaches 0.72 and 0.69. The riskiest tenth of FY2022–FY2023 loans holds 34% of their charge-offs.
+  - **Stable inside the period:** with each training year held out in turn, AUC is 0.75–0.78.
+  - **Pandemic years:** AUC 0.82–0.83 in FY2020–FY2021, but rates at 0.62 times the model's level. They are reported and not used to judge the model.
+  - **Level:** observed ÷ predicted runs from 0.62 (FY2020–FY2021) to 1.26 (FY2022) and 1.75 (FY2023). Approval-time fields rank loans; the level moves with conditions after approval. Matched to the right level, every FY2022–FY2023 risk decile is within 0.5 points of its observed rate (calibration slope 0.90).
+  - **Drivers** (AUC lost on FY2022–FY2023 when shuffled): size band 0.160, spread over prime 0.082, sector 0.012, state 0.009, collateral 0.008, program 0.007. Holding the other features constant: loans above $1M have 0.06 times the odds of loans up to $50K; a spread above 5 points over prime has 2.0 times the odds of 2.25–2.75 points; transportation has 1.55 times the odds of accommodation and food services; no collateral 1.37; startups 1.33.
+- **Choices made from the evidence:**
+  - *Training years FY2014–FY2019*, so FY2022–FY2023 is a true out-of-time test and the pandemic cohorts do not set the model's level.
+  - *Spread over prime instead of the rate:* the median rate moved from 5.85% (FY2014) to 11.25% (FY2024) with prime, while the median spread stayed at 2.25–2.75 points. Prime comes from the Federal Reserve's H.15 series (FRED DPRIME), on the approval date.
+  - *Left out:* the term (D-015), the secondary-market flag (set after approval), lender identity, and the guarantee share. The guarantee share follows SBA rules from program and size, and was above 85% for 47% of FY2021 loans against under 1% in other years, so it would mark the pandemic period rather than risk.
+  - *Business age harmonized* into startup, new (up to 2 years), existing (2+ years), change of ownership and not stated (D-015).
+  - *Grouping:* the four smallest sectors, and states with under 1,500 training loans.
+  - *All 13 features kept.* The six strongest alone give the same out-of-time AUC (0.771), but the full model shows more drivers and the conclusions do not change.
+- **Alternatives considered:** gradient-boosted trees (not in the project's environment; less transparent for a first credit model); fitting on FY2014–FY2021; adding the funding year or the prime-rate level, which would tie the model to its training years.
+- **Limits:** no credit scores, financials or collateral values. Use for portfolio monitoring, forecasting and what-if analysis, not individual credit decisions; an approval model would need a fair-lending review, in particular of geography. Business age mixes two category schemes, and jobs supported is lender-reported.
+
+## D-021 Forecast of the FY2024–FY2026 cohorts
+- **Status:** PROVISIONAL, 2026-12-22. The owner asked for FY2024–FY2025 projections based on how older cohorts developed month by month, an indicative FY2026 estimate from its loan mix with the risk model and a wide range, and tests with and without FY2020–FY2021. Report: `reports/forecast.md`; code: `python/forecast.py`.
+- **Population:** loans funded FY2024–FY2026 that pass every screening rule except the 36-month follow-up (rule 07): 160,025 loans in `recent_loans`, built from the same SQL as `loans`, which the change left byte-identical. Checks G01–G06 cover it.
+- **Decision:**
+  - *FY2024 (24–35 months observed): 2.34%, range 2.01%–3.00%*, by chain ladder: observed charge-offs times the FY2014–FY2023 cohorts' development from each loan's age to month 36.
+  - *FY2025 (12–23 months observed): 1.78%, range 0.89%–3.16%*, by Bornhuetter–Ferguson: observed charge-offs plus the development still to come at the earlier cohorts' average rate.
+  - *FY2026 (0–11 months observed): about 2.1%, range 1.0%–2.9%, indicative.* The risk model gives 1.66% for its loan mix at the FY2014–FY2019 level, scaled by 1.26, the average observed-to-model ratio of FY2023–FY2025. The range uses the lowest and highest ratio of any cohort since FY2014 (0.62–1.75).
+- **Choices made from the evidence:**
+  - *Method by stage, chosen by back-test.* Every complete cohort was re-projected from the same age, using only cohorts complete at that earlier date. From 24–35 months, chain ladder had the smaller mean absolute log error (0.126 against 0.149). From 12–23 months, Bornhuetter–Ferguson did (0.312 against 0.447): only 4% of 36-month charge-offs happen by month 12, so chain-ladder factors reach 23 and multiply noise.
+  - *Ranges from back-test errors:* the projection times the lowest and highest actual-to-projected ratio at that stage. With n back-tests, a new error lands inside that spread with probability (n−1)/(n+1), about 80% here.
+  - *With and without FY2020–FY2021 as reference cohorts:* FY2024 2.34% vs 2.32%; FY2025 1.78% vs 1.92%; FY2026 range 1.0%–2.9% vs 1.4%–2.9%. The conclusions do not depend on the pandemic cohorts.
+- **Alternatives considered:** one method for every stage; Cape Cod; a risk-model prior for FY2025 (it cannot be back-tested without leakage before FY2022); survival models (out of scope for now, at the owner's request).
+- **Limits:** the projections assume recent cohorts develop as earlier ones did from the same age, with no view on rates or a recession after the snapshot. The back-test ranges rest on 8–9 errors per stage. At the 12–23 month stage the back-tests missed FY2023's jump (1.67% projected, 2.96% actual), so FY2025's range is wide. FY2026 depends on the level chosen and is labeled indicative everywhere.

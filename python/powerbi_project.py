@@ -635,8 +635,8 @@ RECOMMENDATIONS = [
     ("1. Frequency review: transportation, starting with trucking. It charges off 41% more often than similar "
      "loans, in every funding year. Trucking holds 210 of the 290 excess charge-offs, and the rest of the sector "
      "is also elevated (1.50 times similar loans).", "body"),
-    ("2. Balance review: construction. It lost 13.8% of charged-off dollars on 6.8% of approved dollars, 40% "
-     "more than similar loans would have lost.", "body"),
+    ("2. Balance review: construction. It has the most excess charged-off dollars of any sector: $36.0M above "
+     "similar loans (1.40×), on 6.8% of approved dollars.", "body"),
     ("Restaurants hold the largest pool of charged-off dollars ($133.5M), but 85% of it is what similar loans "
      "would have lost.", "body"),
     ("From the decision memo, reports/memo.md. Associations, not causes.", "note"),
@@ -659,12 +659,12 @@ DEFINITIONS = [
 HOME_TILES = [  # label, headline number, sentence, button text, page key
     ("FREQUENCY", "1.41×", "Transportation charges off 41% more often than similar loans, in every funding year. "
      "Trucking holds 210 of the 290 excess charge-offs.", "Credit risk page", 2),
-    ("DOLLARS", "1.40×", "Construction loans charge off about as often as similar loans (0.97×) but lose 40% more "
-     "dollars: 13.8% of charged-off dollars on 6.8% of lending.", "Overview page", 1),
+    ("DOLLARS", "$36M", "Construction has the most excess charged-off dollars of any sector: $36M above similar "
+     "loans (1.40×). Its loans charge off about as often as similar loans; the balances are larger.", "Overview page", 1),
     ("COHORTS", "2.0×", "Loans funded in FY2023 charged off twice as often in their first three years as FY2014 "
      "loans: 2.96% vs 1.48%.", "Credit risk page", 2),
-    ("GEOGRAPHY", "1.57×", "Florida loans charge off 57% more than similar loans in the same industry. Every New "
-     "England state is below its benchmark; Massachusetts is at 0.72.", "Geography page", 5),
+    ("SBA EXPRESS", "65%", "About 65% of the gap between revolving lines and term loans is associated with SBA "
+     "Express and loan mix (1.09 points falls to 0.38). Revolving lines still run 1.19× term loans.", "Loan mix page", 3),
 ]
 
 GEO_NOTE = [
@@ -685,8 +685,8 @@ DIVERGING = ((0.4, "#257de0"), (1.0, "#efefef"), (1.6, "#ec4647"))
 PAGE_VISUALS = {
     0: [   # Home
         _textbox([("Where should a small-business lender look first?", "lead_q"),
-                  ("Transportation loans charge off 41% more often than similar loans. Construction loans fail about "
-                   "as often as similar loans, but lose 40% more dollars.", "lead"),
+                  ("Transportation loans charge off 41% more often than similar loans. Construction has the most "
+                   "excess charged-off dollars of any sector: $36M more than similar loans lost.", "lead"),
                   ("490,984 SBA 7(a) loans first funded FY2014–FY2023, each followed for the same 36 months and "
                    "compared with loans of the same funding year, size band and loan type.", "caption")],
                  (10, 60, 1253, 92)),
@@ -695,9 +695,8 @@ PAGE_VISUALS = {
           for x, (label, number, text, _, _) in zip(X4, HOME_TILES)],
         *[_button(f"{button}  →", target, (x, 518, W4, 36)) for x, (*_, button, target) in zip(X4, HOME_TILES)],
         _textbox([("How it was built", "heading"),
-                  ("A Python and SQLite pipeline from the SBA's public FOIA files: documented screening rules with "
-                   "every exclusion logged, peer benchmarks with 95% intervals, 58 robustness tests and 235 automated "
-                   "validation checks. "
+                  ("A Python and SQLite pipeline from the SBA's public FOIA files: 15 exclusion rules, each logged; "
+                   "peer benchmarks with 95% intervals; 59 robustness tests; and 241 automated validation checks. "
                    "The recommendations and their limits are in the decision memo (reports/memo.md).", "body"),
                   ("All findings are associations, not causes. Gross charged off is the balance at charge-off, not a "
                    "realized loss.", "caption")],

@@ -1,0 +1,69 @@
+Stage,TargetFY,SnapshotFY,References,ReferenceCohorts,Method,Projected,Actual,ActualToProjected
+24–35 months observed (as FY2024 now),2015,2017,All earlier cohorts,FY2014,Chain ladder,0.0172563,0.0179612,1.04085
+24–35 months observed (as FY2024 now),2015,2017,All earlier cohorts,FY2014,Bornhuetter-Ferguson,0.0161987,0.0179612,1.10881
+24–35 months observed (as FY2024 now),2015,2017,Without FY2020–FY2021,FY2014,Chain ladder,0.0172563,0.0179612,1.04085
+24–35 months observed (as FY2024 now),2015,2017,Without FY2020–FY2021,FY2014,Bornhuetter-Ferguson,0.0161987,0.0179612,1.10881
+24–35 months observed (as FY2024 now),2016,2018,All earlier cohorts,FY2014–FY2015,Chain ladder,0.0226454,0.0209314,0.924313
+24–35 months observed (as FY2024 now),2016,2018,All earlier cohorts,FY2014–FY2015,Bornhuetter-Ferguson,0.0200301,0.0209314,1.045
+24–35 months observed (as FY2024 now),2016,2018,Without FY2020–FY2021,FY2014–FY2015,Chain ladder,0.0226454,0.0209314,0.924313
+24–35 months observed (as FY2024 now),2016,2018,Without FY2020–FY2021,FY2014–FY2015,Bornhuetter-Ferguson,0.0200301,0.0209314,1.045
+24–35 months observed (as FY2024 now),2017,2019,All earlier cohorts,FY2014–FY2016,Chain ladder,0.0229764,0.0197686,0.860385
+24–35 months observed (as FY2024 now),2017,2019,All earlier cohorts,FY2014–FY2016,Bornhuetter-Ferguson,0.0206387,0.0197686,0.957842
+24–35 months observed (as FY2024 now),2017,2019,Without FY2020–FY2021,FY2014–FY2016,Chain ladder,0.0229764,0.0197686,0.860385
+24–35 months observed (as FY2024 now),2017,2019,Without FY2020–FY2021,FY2014–FY2016,Bornhuetter-Ferguson,0.0206387,0.0197686,0.957842
+24–35 months observed (as FY2024 now),2018,2020,All earlier cohorts,FY2014–FY2017,Chain ladder,0.0214217,0.0184843,0.862876
+24–35 months observed (as FY2024 now),2018,2020,All earlier cohorts,FY2014–FY2017,Bornhuetter-Ferguson,0.0205103,0.0184843,0.90122
+24–35 months observed (as FY2024 now),2018,2020,Without FY2020–FY2021,FY2014–FY2017,Chain ladder,0.0214217,0.0184843,0.862876
+24–35 months observed (as FY2024 now),2018,2020,Without FY2020–FY2021,FY2014–FY2017,Bornhuetter-Ferguson,0.0205103,0.0184843,0.90122
+24–35 months observed (as FY2024 now),2019,2021,All earlier cohorts,FY2014–FY2018,Chain ladder,0.0135851,0.0174094,1.28151
+24–35 months observed (as FY2024 now),2019,2021,All earlier cohorts,FY2014–FY2018,Bornhuetter-Ferguson,0.0154931,0.0174094,1.12369
+24–35 months observed (as FY2024 now),2019,2021,Without FY2020–FY2021,FY2014–FY2018,Chain ladder,0.0135851,0.0174094,1.28151
+24–35 months observed (as FY2024 now),2019,2021,Without FY2020–FY2021,FY2014–FY2018,Bornhuetter-Ferguson,0.0154931,0.0174094,1.12369
+24–35 months observed (as FY2024 now),2020,2022,All earlier cohorts,FY2014–FY2019,Chain ladder,0.00857974,0.00956109,1.11438
+24–35 months observed (as FY2024 now),2020,2022,All earlier cohorts,FY2014–FY2019,Bornhuetter-Ferguson,0.0122933,0.00956109,0.777748
+24–35 months observed (as FY2024 now),2020,2022,Without FY2020–FY2021,FY2014–FY2019,Chain ladder,0.00857974,0.00956109,1.11438
+24–35 months observed (as FY2024 now),2020,2022,Without FY2020–FY2021,FY2014–FY2019,Bornhuetter-Ferguson,0.0122933,0.00956109,0.777748
+24–35 months observed (as FY2024 now),2021,2023,All earlier cohorts,FY2014–FY2020,Chain ladder,0.00688046,0.00806267,1.17182
+24–35 months observed (as FY2024 now),2021,2023,All earlier cohorts,FY2014–FY2020,Bornhuetter-Ferguson,0.0108401,0.00806267,0.743784
+24–35 months observed (as FY2024 now),2021,2023,Without FY2020–FY2021,FY2014–FY2019,Chain ladder,0.00682578,0.00806267,1.18121
+24–35 months observed (as FY2024 now),2021,2023,Without FY2020–FY2021,FY2014–FY2019,Bornhuetter-Ferguson,0.0111301,0.00806267,0.724401
+24–35 months observed (as FY2024 now),2022,2024,All earlier cohorts,FY2014–FY2021,Chain ladder,0.016252,0.0185963,1.14424
+24–35 months observed (as FY2024 now),2022,2024,All earlier cohorts,FY2014–FY2021,Bornhuetter-Ferguson,0.015808,0.0185963,1.17639
+24–35 months observed (as FY2024 now),2022,2024,Without FY2020–FY2021,FY2014–FY2019,Chain ladder,0.0159863,0.0185963,1.16327
+24–35 months observed (as FY2024 now),2022,2024,Without FY2020–FY2021,FY2014–FY2019,Bornhuetter-Ferguson,0.0163624,0.0185963,1.13653
+24–35 months observed (as FY2024 now),2023,2025,All earlier cohorts,FY2014–FY2022,Chain ladder,0.0277553,0.0296075,1.06673
+24–35 months observed (as FY2024 now),2023,2025,All earlier cohorts,FY2014–FY2022,Bornhuetter-Ferguson,0.023745,0.0296075,1.24689
+24–35 months observed (as FY2024 now),2023,2025,Without FY2020–FY2021,FY2014–FY2022,Chain ladder,0.0274264,0.0296075,1.07953
+24–35 months observed (as FY2024 now),2023,2025,Without FY2020–FY2021,FY2014–FY2022,Bornhuetter-Ferguson,0.0242554,0.0296075,1.22066
+12–23 months observed (as FY2025 now),2016,2017,All earlier cohorts,FY2014,Chain ladder,0.0168263,0.0209314,1.24397
+12–23 months observed (as FY2025 now),2016,2017,All earlier cohorts,FY2014,Bornhuetter-Ferguson,0.0152353,0.0209314,1.37387
+12–23 months observed (as FY2025 now),2016,2017,Without FY2020–FY2021,FY2014,Chain ladder,0.0168263,0.0209314,1.24397
+12–23 months observed (as FY2025 now),2016,2017,Without FY2020–FY2021,FY2014,Bornhuetter-Ferguson,0.0152353,0.0209314,1.37387
+12–23 months observed (as FY2025 now),2017,2018,All earlier cohorts,FY2014–FY2015,Chain ladder,0.0220629,0.0197686,0.896012
+12–23 months observed (as FY2025 now),2017,2018,All earlier cohorts,FY2014–FY2015,Bornhuetter-Ferguson,0.0174569,0.0197686,1.13242
+12–23 months observed (as FY2025 now),2017,2018,Without FY2020–FY2021,FY2014–FY2015,Chain ladder,0.0220629,0.0197686,0.896012
+12–23 months observed (as FY2025 now),2017,2018,Without FY2020–FY2021,FY2014–FY2015,Bornhuetter-Ferguson,0.0174569,0.0197686,1.13242
+12–23 months observed (as FY2025 now),2018,2019,All earlier cohorts,FY2014–FY2016,Chain ladder,0.0332418,0.0184843,0.556054
+12–23 months observed (as FY2025 now),2018,2019,All earlier cohorts,FY2014–FY2016,Bornhuetter-Ferguson,0.0206702,0.0184843,0.894245
+12–23 months observed (as FY2025 now),2018,2019,Without FY2020–FY2021,FY2014–FY2016,Chain ladder,0.0332418,0.0184843,0.556054
+12–23 months observed (as FY2025 now),2018,2019,Without FY2020–FY2021,FY2014–FY2016,Bornhuetter-Ferguson,0.0206702,0.0184843,0.894245
+12–23 months observed (as FY2025 now),2019,2020,All earlier cohorts,FY2014–FY2017,Chain ladder,0.0161246,0.0174094,1.07968
+12–23 months observed (as FY2025 now),2019,2020,All earlier cohorts,FY2014–FY2017,Bornhuetter-Ferguson,0.0185116,0.0174094,0.940459
+12–23 months observed (as FY2025 now),2019,2020,Without FY2020–FY2021,FY2014–FY2017,Chain ladder,0.0161246,0.0174094,1.07968
+12–23 months observed (as FY2025 now),2019,2020,Without FY2020–FY2021,FY2014–FY2017,Bornhuetter-Ferguson,0.0185116,0.0174094,0.940459
+12–23 months observed (as FY2025 now),2020,2021,All earlier cohorts,FY2014–FY2018,Chain ladder,0.00332679,0.00956109,2.87397
+12–23 months observed (as FY2025 now),2020,2021,All earlier cohorts,FY2014–FY2018,Bornhuetter-Ferguson,0.0157207,0.00956109,0.608185
+12–23 months observed (as FY2025 now),2020,2021,Without FY2020–FY2021,FY2014–FY2018,Chain ladder,0.00332679,0.00956109,2.87397
+12–23 months observed (as FY2025 now),2020,2021,Without FY2020–FY2021,FY2014–FY2018,Bornhuetter-Ferguson,0.0157207,0.00956109,0.608185
+12–23 months observed (as FY2025 now),2021,2022,All earlier cohorts,FY2014–FY2019,Chain ladder,0.0046374,0.00806267,1.73862
+12–23 months observed (as FY2025 now),2021,2022,All earlier cohorts,FY2014–FY2019,Bornhuetter-Ferguson,0.016231,0.00806267,0.496746
+12–23 months observed (as FY2025 now),2021,2022,Without FY2020–FY2021,FY2014–FY2019,Chain ladder,0.0046374,0.00806267,1.73862
+12–23 months observed (as FY2025 now),2021,2022,Without FY2020–FY2021,FY2014–FY2019,Bornhuetter-Ferguson,0.016231,0.00806267,0.496746
+12–23 months observed (as FY2025 now),2022,2023,All earlier cohorts,FY2014–FY2020,Chain ladder,0.0134731,0.0185963,1.38026
+12–23 months observed (as FY2025 now),2022,2023,All earlier cohorts,FY2014–FY2020,Bornhuetter-Ferguson,0.0166116,0.0185963,1.11948
+12–23 months observed (as FY2025 now),2022,2023,Without FY2020–FY2021,FY2014–FY2019,Chain ladder,0.0129194,0.0185963,1.43941
+12–23 months observed (as FY2025 now),2022,2023,Without FY2020–FY2021,FY2014–FY2019,Bornhuetter-Ferguson,0.0173106,0.0185963,1.07427
+12–23 months observed (as FY2025 now),2023,2024,All earlier cohorts,FY2014–FY2021,Chain ladder,0.0154266,0.0296075,1.91925
+12–23 months observed (as FY2025 now),2023,2024,All earlier cohorts,FY2014–FY2021,Bornhuetter-Ferguson,0.0167315,0.0296075,1.76957
+12–23 months observed (as FY2025 now),2023,2024,Without FY2020–FY2021,FY2014–FY2019,Chain ladder,0.0145192,0.0296075,2.0392
+12–23 months observed (as FY2025 now),2023,2024,Without FY2020–FY2021,FY2014–FY2019,Bornhuetter-Ferguson,0.0181881,0.0296075,1.62785

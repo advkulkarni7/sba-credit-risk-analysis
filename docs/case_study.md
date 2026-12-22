@@ -8,18 +8,18 @@ A lender growing its small-business book needs to know where early losses concen
 - **Where are charged-off balances out of proportion to lending?** That points to a review of loss severity.
 
 ## The data
-949,395 SBA 7(a) loan records from the U.S. Small Business Administration's FOIA release (September 2026). After 16 documented screening rules, 490,984 loans first funded in FY2014–FY2023 remain, with $224.8B approved.
+949,395 SBA 7(a) loan records from the U.S. Small Business Administration's FOIA release (September 2026). After 15 documented exclusion rules, 490,984 loans first funded in FY2014–FY2023 remain, with $224.8B approved.
 
 ## What I did
-- **Built a reproducible pipeline** (Python → SQLite → SQL) and validated it with 235 automated checks and a second, independent Python implementation. The two agree to the cent.
+- **Built a reproducible pipeline** (Python → SQLite → SQL) and validated it with 241 automated checks and a second, independent Python implementation. The two agree to the cent.
 - **Measured early charge-offs over the same 36 months for every loan.** A simple status snapshot gets the trend backwards: it makes FY2014 loans look riskier than FY2023 loans, when FY2023 loans actually failed twice as fast.
 - **Compared every sector with loans of the same funding year, size and loan type** (observed ÷ expected), for both the number of charge-offs and the dollars charged off. This separates sector risk from loan mix.
-- **Re-tested the headline findings 58 ways:** different windows, without the pandemic years or duplicates, excluded or capped dollar amounts, different thresholds and benchmarks. All 58 results held.
+- **Re-tested the headline findings 59 ways:** different windows, without the pandemic years or duplicates, excluded or capped dollar amounts, different thresholds and benchmarks, finer size groups. All 59 results held.
 - **Found and documented data issues the official dictionary does not mention.** The most striking: first-disbursement dates were recorded three different ways over the years.
 
 ## What I found
 - **Transportation charges off 41% more often than similar loans.** It does so in every funding year, and trucking holds most of the excess (210 of 290 charge-offs). Trucking loans funded in FY2023 charged off at 7% within three years.
-- **Construction loses twice its share of lending.** It accounts for 13.8% of charged-off dollars on 6.8% of approved dollars, and lost 40% more than similar loans would have. Restaurants are the largest pool of charged-off dollars ($133.5M), but 85% of that is what similar loans would have lost: it mostly reflects how much is lent to them.
+- **Construction has the most excess charged-off dollars of any sector:** $36.0M more than similar loans would have lost, or 40% more. It accounts for 13.8% of charged-off dollars on 6.8% of approved dollars, though its loans charge off about as often as similar loans. Restaurants are the largest pool of charged-off dollars ($133.5M), but 85% of that is what similar loans would have lost: it mostly reflects how much is lent to them.
 - **Most of the apparent extra risk of revolving credit lines is associated with the SBA Express program and smaller loan sizes.** The gap shrinks from 1.09 to 0.38 points once like is compared with like.
 
 ## The deliverables

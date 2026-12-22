@@ -79,7 +79,7 @@ Put the slicers in one row under the header. All charts on a page respond to the
 |---|---|---|---|
 | 1 | Text box | — | The question ("Where should a small-business lender look first?"), the two-sentence answer, and the population in one line |
 | 2–5 | Card × 4, each with a caption | As on the Overview page | Captions from `[Loans Context]`, `[Approved Context]`, `[Rate Context]` and `[Gross Context]` |
-| 6–9 | Text box × 4 | — | One finding each, with a large number: frequency 1.41× (transportation), dollars 1.40× (construction), cohorts 2.0× (FY2023 vs FY2014), geography 1.57× (Florida) |
+| 6–9 | Text box × 4 | — | One finding each, with a large number: frequency 1.41× (transportation), dollars $36M excess (construction), cohorts 2.0× (FY2023 vs FY2014), SBA Express 65% of the revolving-line gap |
 | 10–13 | Button × 4 | — | Under each finding: Action > Page navigation to the page with the evidence |
 | 14 | Text box | — | "How it was built": the pipeline, the checks, and the memo |
 
@@ -137,7 +137,7 @@ Why a ranked column chart and not a map: Power BI Desktop still lists the shape 
 |---|---|---|---|
 | 1 | Bar chart | Y: `Audit[Decision]`; X: `[Record Count]`. Exclude `16 Eligible` | "From 949,395 records to 490,984 eligible loans" |
 | 2 | Line chart | X: `DateConventions[FundingFY]`; Y: `[Share Dated First of Month]` and `[Share Dated Month-end]` | "Disbursement dates were recorded three different ways" |
-| 3 | Card | `[Validation Status]` | Shows "235 of 235 checks pass" |
+| 3 | Card | `[Validation Status]` | Shows "241 of 241 checks pass" |
 | 4 | Text box | Definitions: 36-month window, observed/expected, the ranking rule (1,000 loans and 20 expected), gross ≠ loss | Source: SBA 7(a) FOIA data as of 2026-09-30 |
 | 5 | Line chart | X: `WindowSensitivity[WindowMonths]` (categorical); Y: `[Window Rate]`; Legend: `DimSector[Sector]`, filtered to Transportation and warehousing and Wholesale trade | "Transportation stays first at every observation window" |
 

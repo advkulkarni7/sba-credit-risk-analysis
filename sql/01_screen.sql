@@ -75,5 +75,28 @@ SELECT
           OR status NOT IN ('PIF', 'EXEMPT', 'CHGOFF') THEN '14 Status conflict'
         WHEN amount_cents IS NULL OR amount_cents <= 0 THEN '15 Invalid amount'
         ELSE '16 Eligible'
-    END AS decision
+    END AS decision,
+    -- The same rules without rule 07, for the forecast (decision D-021): loans funded FY2024-FY2026
+    -- that pass every other rule. Check G01 confirms the two columns agree outside rule 07.
+    CASE
+        WHEN cutoff IS NOT '2026-09-30' OR program_code IS NOT '7A'
+                                                       THEN '01 Wrong release or program'
+        WHEN status = 'CANCLD'                         THEN '02 Cancelled'
+        WHEN status = 'COMMIT'                         THEN '03 Never disbursed'
+        WHEN funded IS NULL                            THEN '04 No disbursement date'
+        WHEN funded < '2013-10-01'                     THEN '05 Funded before FY2014'
+        WHEN funded > cutoff                           THEN '06 Funded after the snapshot'
+        WHEN approved IS NULL OR funded < approved     THEN '08 Funded before approval'
+        WHEN status = 'CHGOFF' AND charged IS NULL     THEN '09 Charge-off date missing'
+        WHEN charged > cutoff                          THEN '10 Charged off after the snapshot'
+        WHEN charged < funded                          THEN '11 Charged off before funding'
+        WHEN paid < funded                             THEN '12 Paid off before funding'
+        WHEN paid > cutoff                             THEN '13 Paid off after the snapshot'
+        WHEN (paid IS NOT NULL AND status <> 'PIF')
+          OR (charged IS NOT NULL AND status <> 'CHGOFF')
+          OR status IS NULL
+          OR status NOT IN ('PIF', 'EXEMPT', 'CHGOFF') THEN '14 Status conflict'
+        WHEN amount_cents IS NULL OR amount_cents <= 0 THEN '15 Invalid amount'
+        ELSE '16 Eligible'
+    END AS decision_any_followup
 FROM typed;

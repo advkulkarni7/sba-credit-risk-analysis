@@ -1,0 +1,8 @@
+{
+  "prime_rate_daily.csv": {
+    "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DPRIME&cosd=2010-01-01&coed=2026-12-31",
+    "series": "DPRIME (Bank Prime Loan Rate, Federal Reserve H.15, via FRED)",
+    "retrieved": "2026-12-22",
+    "sha256": "f29b462d25ec99aeeae51b1e02525b3e8b9e71324aeab5f8192f2b5a203b9adb"
+  }
+}

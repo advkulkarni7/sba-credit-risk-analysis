@@ -1,0 +1,21 @@
+FundingFY,Status,References,Method,Loans,ChargeOffsToDate,MonthsObserved,Rate,Low,High,PrimeAtFunding
+2014,Actual,,Observed 36 months,45332,671,36+,0.0148019,,,3.25
+2015,Actual,,Observed 36 months,52836,949,36+,0.0179612,,,3.25
+2016,Actual,,Observed 36 months,56709,1187,36+,0.0209314,,,3.44157
+2017,Actual,,Observed 36 months,57212,1131,36+,0.0197686,,,3.91875
+2018,Actual,,Observed 36 months,55669,1029,36+,0.0184843,,,4.69801
+2019,Actual,,Observed 36 months,47503,827,36+,0.0174094,,,5.39641
+2020,Actual,,Observed 36 months,39849,381,36+,0.00956109,,,3.93721
+2021,Actual,,Observed 36 months,43782,353,36+,0.00806267,,,3.25
+2022,Actual,,Observed 36 months,43557,810,36+,0.0185963,,,4.05266
+2023,Actual,,Observed 36 months,48535,1437,36+,0.0296075,,,7.79285
+2024,Projected,All earlier cohorts,Chain ladder,57567,895,24–35,0.0233778,0.0201139,0.0299588,8.4777
+2024,Alternative method,All earlier cohorts,Bornhuetter-Ferguson,57567,895,24–35,0.0219407,0.0163191,0.0273577,8.4777
+2024,Projected,Without FY2020–FY2021,Chain ladder,57567,895,24–35,0.0231913,0.0199534,0.0297198,8.4777
+2024,Alternative method,Without FY2020–FY2021,Bornhuetter-Ferguson,57567,895,24–35,0.0225161,0.0163107,0.0274845,8.4777
+2025,Alternative method,All earlier cohorts,Chain ladder,61113,194,12–23,0.0190849,0.0106122,0.0548495,7.57287
+2025,Projected,All earlier cohorts,Bornhuetter-Ferguson,61113,194,12–23,0.0178424,0.00886314,0.0315733,7.57287
+2025,Alternative method,Without FY2020–FY2021,Chain ladder,61113,194,12–23,0.0182047,0.0101228,0.0523199,7.57287
+2025,Projected,Without FY2020–FY2021,Bornhuetter-Ferguson,61113,194,12–23,0.019242,0.0095584,0.0313232,7.57287
+2026,Indicative,All earlier cohorts,"Risk model on the loan mix, recent level",41345,5,0–11,0.0210156,0.0103045,0.0291679,6.80718
+2026,Indicative,Without FY2020–FY2021,"Risk model on the loan mix, recent level",41345,5,0–11,0.0213566,0.0142093,0.0291571,6.80718

@@ -22,3 +22,15 @@
 - Both CSVs are UTF-8 without a BOM, with LF line endings and 42 quoted columns in the same order. The FY2010–FY2019 file covers approvals in FY2010–FY2019, and the FY2020–Present file covers FY2020–FY2026, so the two files never overlap.
 - The files have 2 and 11 more physical lines than records, because some `FranchiseName` and `BorrName` values contain line breaks. Always read them with a CSV parser; never count or split by lines.
 - The files include borrower names and addresses. The raw files and the database built from them are excluded from version control, and only aggregated results are published.
+
+## External data: bank prime rate
+
+| Item | Value |
+|---|---|
+| Series | Bank Prime Loan Rate, daily (Federal Reserve statistical release H.15), FRED series `DPRIME` |
+| Source | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DPRIME&cosd=2010-01-01&coed=2026-12-31 |
+| File | `data/external/prime_rate_daily.csv` (4,284 daily values, 2010-01-04 to 2026-12-14), kept in the repository |
+| Retrieved | 2026-12-22; SHA-256 in `data/external/manifest.json` |
+| Used for | the spread over prime at approval in the risk model (D-020), and the prime-rate context of the cohort and forecast charts (D-021) |
+
+`python/download_prime.py` downloads the file if it is missing and verifies it against the manifest; `--refresh` downloads it again. Days without a published value (holidays) carry the previous value forward.

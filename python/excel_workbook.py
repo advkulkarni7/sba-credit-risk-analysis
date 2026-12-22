@@ -36,6 +36,7 @@ INPUT_FILL = PatternFill("solid", fgColor="FFFF00")
 THIN = Side(style="thin", color="C2C2C2")
 COUNT, USD, PCT, RATIO, FY = "#,##0", "$#,##0", "0.00%", "0.00", '"FY"0'
 TRANSPORT, ACCOMMODATION = "Transportation and warehousing", "Accommodation and food services"
+CONSTRUCTION = "Construction"
 
 
 def style_header(ws, row: int, ncols: int, start: int = 1) -> None:
@@ -191,8 +192,9 @@ def main() -> int:
         start_type="num", start_value=0.4, start_color="257DE0", mid_type="num", mid_value=1, mid_color="EFEFEF",
         end_type="num", end_value=1.6, end_color="EC4647"))
     ia.conditional_formatting.add(f"A{first}:M{end}", FormulaRule(
-        formula=[f'OR($A{first}="{TRANSPORT}",$A{first}="{ACCOMMODATION}")'], font=Font(name=FONT, bold=True)))
-    ia["A30"] = "Bold rows: the PROVISIONAL frequency (transportation) and balance (accommodation and food) review sectors."
+        formula=[f'OR($A{first}="{TRANSPORT}",$A{first}="{CONSTRUCTION}")'], font=Font(name=FONT, bold=True)))
+    ia["A30"] = ("Bold rows: the frequency review sector (transportation, decision D-016) and the balance review "
+                 "sector (construction, decision D-017).")
     ia["A30"].font = Font(name=FONT, italic=True, color="666666")
     widths(ia, {"A": 36, **{get_column_letter(c): 15 for c in range(2, 14)}})
     ia.freeze_panes = "B8"
@@ -352,7 +354,7 @@ def main() -> int:
     va["A3"] = (f'=COUNTIF(F{v_first}:F{v_last},"Match")&" of {len(checks)} Excel values match the SQL pipeline; "'
                 f'&COUNTIF(I{v_first}:I{v_last},"Match")&" of {len(checks)} Power BI values entered and matching"')
     va["A3"].font = Font(name=FONT, bold=True)
-    va["B4"].comment = Comment("Hardcoded from the validated SQL pipeline (reports/validation.md, 211 of 211 checks "
+    va["B4"].comment = Comment("Hardcoded from the validated SQL pipeline (reports/validation.md, 228 of 228 checks "
                                "passed on 2026-12-22). Column J names the check.", "Claude")
     va["G4"] = "Yellow: type the value Power BI shows (BUILD_GUIDE.md part D). Rates as decimals, e.g. 0.0179."
     va["G4"].font = Font(name=FONT, italic=True, color="666666")
@@ -380,6 +382,7 @@ def main() -> int:
         ("Expected36ExclSector", "The same benchmark with the loan's own sector left out of its peer cells."),
         ("EverChargedOff", "Charged off at any time before the snapshot (unequal follow-up: contrast only)."),
         ("Loans48 / Events48", "Loans funded by 2022-09-30 (48 months observed) and their charge-offs within 48 months."),
+        ("ExpectedGross36USD", "Gross charged off within 36 months if each loan lost what loans with the same funding FY, size band and loan type lose per approved dollar (decision D-017). Gross36USD ÷ ExpectedGross36USD is the dollar observed ÷ expected."),
         ("36-month rate", "Sum of Events36 ÷ sum of LoanCount, recomputed at every level. Never average pre-computed rates."),
         ("Observed ÷ expected", "Charge-offs ÷ expected charge-offs. 1.00 = as often as similar loans; 1.40 = 40% more often."),
         ("Concentration index", "Share of gross charge-offs ÷ share of approvals. Above 1 = more charged off than its share of lending."),

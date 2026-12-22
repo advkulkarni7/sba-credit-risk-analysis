@@ -3,7 +3,7 @@ ComparisonOrder,Comparison,LoanType,Rate36,Lower,Upper,Loans,Note
 1,"All loans, raw",Term loans,0.014733313276314093,0.014338897788758057,0.01513841119808189,349005.0,
 2,"SBA Express only, raw",Revolving lines,0.02626505147513551,0.025432739584348506,0.027123843520682162,137445.0,
 2,"SBA Express only, raw",Term loans,0.018312065232413507,0.017441327807514156,0.019225422607201,86828.0,
-3,"SBA Express, same funding year and size",Revolving lines,0.024519645767708022,0.0237260825661958,0.025313208969220242,,Direct standardization over funding FY x size band
-3,"SBA Express, same funding year and size",Term loans,0.020671785181899497,0.01965069887500153,0.021692871488797463,,Direct standardization over funding FY x size band
+3,"SBA Express, same funding year and size",Revolving lines,0.024519645767708022,0.0237260825661958,0.025313208969220242,,Direct standardization over funding FY x size band; reference mix: all SBA Express loans in the strata used
+3,"SBA Express, same funding year and size",Term loans,0.020671785181899497,0.01965069887500153,0.021692871488797463,,Direct standardization over funding FY x size band; reference mix: all SBA Express loans in the strata used
 4,"All programs, same funding year, size and program",Revolving lines,0.0240526045509478,0.023016910404391352,0.025088298697504247,,Direct standardization over funding FY x size band x program group
 4,"All programs, same funding year, size and program",Term loans,0.020400604790377787,0.019416218283180235,0.02138499129757534,,Direct standardization over funding FY x size band x program group

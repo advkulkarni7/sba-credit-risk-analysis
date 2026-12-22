@@ -68,6 +68,10 @@ def reconcile(q: dict[str, pd.DataFrame]) -> int:
         "state loans": (q["q10_states"].loans.sum(), 490_984),
         "geography expected charge-offs": (round(q["q10_states"].expected_36m.sum(), 6), 8_775),
         "transportation-by-year charge-offs": (q["q13_transport_by_year"].chargeoffs_36m.sum(), 1_003),
+        "transportation excluding trucking charge-offs": (
+            q["q06_subsectors"].query("sector_code == '48-49' and subsector_code != '484'").chargeoffs_36m.sum(), 242),
+        "sector expected gross (USD), equal to actual": (round(q["q04_sector_dollars"].expected_gross_36m_usd.sum(), 2),
+                                                         917_295_439.61),
     }
     failed = {name: v for name, v in checks.items() if abs(float(v[0]) - float(v[1])) > 1e-6}
     if failed:
@@ -94,6 +98,10 @@ def write_findings(q: dict[str, pd.DataFrame], median_loan: float, n_checks: int
     a, cd, td = row(d, "sector", ACCOMMODATION), row(d, "sector", "Construction"), row(d, "sector", TRANSPORT)
     truck, transit = row(s, "subsector_code", "484"), row(s, "subsector_code", "485")
     rest, hotel = row(s, "subsector_code", "722"), row(s, "subsector_code", "721")
+    buildings = row(s, "subsector_code", "236")
+    others_t = s[(s.sector_code == "48-49") & (s.subsector_code != "484")]
+    other_o, other_e = others_t.chargeoffs_36m.sum(), others_t.expected_36m.sum()
+    other_lo, other_hi = poisson_ratio_ci(other_o, other_e)
     fy = c.set_index("funding_fy")
     trucks = ty[ty.segment.str.startswith("Truck")].set_index("funding_fy")
     others = ty[~ty.segment.str.startswith("Truck")].set_index("funding_fy")
@@ -173,8 +181,9 @@ own peer cells the ratio is {ratio(t.observed_to_expected_excl_sector)}. It exce
 ({ci(w.oe_low, w.oe_high, ratio)}), above benchmark in {int(years_above['Wholesale trade'])} of 10 years. Its raw \
 rate is lower ({pct(w.rate_36m)}), and it has about half transportation's excess charge-offs ({num(w.excess_chargeoffs)} \
 vs {num(t.excess_chargeoffs)}).
-- **Construction's high raw rate ({pct(con.rate_36m)}, third) comes from its loan mix.** It has many small loans \
-and revolving lines, and its O/E is {ratio(con.observed_to_expected)}.
+- **Construction's high raw rate ({pct(con.rate_36m)}, third) is what its loan mix predicts.** It has many small \
+loans and revolving lines, and its O/E is {ratio(con.observed_to_expected)}. Its dollars tell a different story \
+(section 5).
 - **Health care, manufacturing, finance and agriculture charge off well below similar loans** (O/E 0.38–0.74).
 """)
 
@@ -189,41 +198,58 @@ and revolving lines, and its O/E is {ratio(con.observed_to_expected)}.
         [f"FY{y}", num(trucks.loans[y]), pct(trucks.rate_36m[y]), ratio(trucks.observed_to_expected[y]),
          pct(others.rate_36m[y]), ratio(others.observed_to_expected[y])] for y in trucks.index]))
     add(f"""
-- **Truck transportation (NAICS 484) drives the sector.** It accounts for {num(truck.excess_chargeoffs)} of the \
-{num(t.excess_chargeoffs)} excess charge-offs ({pct(truck.excess_chargeoffs / t.excess_chargeoffs, 0)}) and \
-{pct(truck.share_of_sector_gross, 0)} of the sector's charged-off dollars. Its O/E is {ratio(truck.observed_to_expected)}.
+- **Truck transportation (NAICS 484) holds most of the excess.** It accounts for {num(truck.excess_chargeoffs)} of \
+the {num(t.excess_chargeoffs)} excess charge-offs ({pct(truck.excess_chargeoffs / t.excess_chargeoffs, 0)}) and \
+{pct(truck.share_of_sector_gross, 0)} of the sector's charged-off dollars, largely because it makes up \
+{pct(truck.loans / t.loans, 0)} of the sector's loans. Its O/E is {ratio(truck.observed_to_expected)}.
 - **Trucking deteriorated sharply in recent cohorts.** Loans funded in FY2023 charged off at \
 {pct(trucks.rate_36m[2023])} within 36 months (O/E {ratio(trucks.observed_to_expected[2023])}) and FY2022 at \
 {pct(trucks.rate_36m[2022])}, against {pct(trucks.rate_36m[2020])}–{pct(trucks.rate_36m[2021])} for FY2020–FY2021. \
 This fits the 2022–2023 freight downturn; that link is context, not tested here.
-- **The rest of transportation is also above benchmark.** Transit and ground passenger transport (485) is small \
-({num(transit.loans)} loans) but charges off at {pct(transit.rate_36m)}, O/E {ratio(transit.observed_to_expected)} \
-({ci(transit.oe_low, transit.oe_high, ratio)}).
+- **The rest of transportation is also above benchmark.** Outside trucking, the sector charged off {num(other_o)} \
+times against {num(other_e, 0)} expected, an O/E of {ratio(other_o / other_e)} ({ci(other_lo, other_hi, ratio)}). \
+Transit and ground passenger transport (485) is small ({num(transit.loans)} loans) but charges off at \
+{pct(transit.rate_36m)}, O/E {ratio(transit.observed_to_expected)} ({ci(transit.oe_low, transit.oe_high, ratio)}).
 """)
 
     add("## 5. Dollars: where charged-off balances concentrate\n")
     add("![Sector dollars](../images/sector_dollars.png)\n")
+    add("*Dollar O/E* compares the gross charged off with the dollars expected if each loan lost what loans with the "
+        "same funding year, size band and loan type lose per approved dollar (decision D-017). It holds the loan mix "
+        "constant, as the frequency O/E does for counts.\n")
     add(md_table(["Rank", "Sector", "Gross charged off", "Share of gross", "Share of approvals", "Concentration index",
-                  "Gross ÷ approved", "Average charged-off balance"], [
+                  "Expected from similar loans", "Dollar O/E", "Average charged-off balance"], [
         [int(r.gross_rank), r.sector, usd_m(r.gross_36m_usd), pct(r.share_of_gross, 1), pct(r.share_of_approvals, 1),
-         ratio(r.concentration_index), pct(r.gross_to_approval, 2), f"${r.avg_charged_balance_usd:,.0f}"]
+         ratio(r.concentration_index), usd_m(r.expected_gross_36m_usd), ratio(r.dollar_observed_to_expected),
+         f"${r.avg_charged_balance_usd:,.0f}"]
         for _, r in d.head(10).iterrows()]))
-    add("\n" + md_table(["Accommodation and food services", "Loans", "36-month rate", "O/E", "Gross charged off",
-                         "Share of sector gross"], [
-        [f"{r.subsector_code} {r.subsector}", num(r.loans), pct(r.rate_36m), ratio(r.observed_to_expected),
-         usd_m(r.gross_36m_usd), pct(r.share_of_sector_gross, 0)] for r in (rest, hotel)]))
+    subs_shown = [row(s, "subsector_code", code) for code in ("722", "721", "238", "236", "237")]
+    add("\n" + md_table(["Subsector", "Loans", "O/E", "Gross charged off", "Share of all charged-off dollars",
+                         "Share of all approvals", "Dollar O/E"], [
+        [f"{r.subsector_code} {r.subsector}", num(r.loans), ratio(r.observed_to_expected), usd_m(r.gross_36m_usd),
+         pct(r.share_of_gross, 1), pct(r.share_of_approvals, 1), ratio(r.dollar_observed_to_expected)]
+        for r in subs_shown]))
     add(f"""
 - **Accommodation and food services has the largest charged-off balance:** {usd_m(a.gross_36m_usd)}, \
-{pct(a.share_of_gross, 1)} of the total. That is smaller than its {pct(a.share_of_approvals, 1)} share of approvals \
-(concentration index {ratio(a.concentration_index)}). The balance is large because the exposure is large, not \
-because these loans fail unusually often.
+{pct(a.share_of_gross, 1)} of the total, against {pct(a.share_of_approvals, 1)} of approvals (concentration index \
+{ratio(a.concentration_index)}). It lost {ratio(a.dollar_observed_to_expected)} times the dollars expected from similar \
+loans, in line with its loan mix.
 - **Restaurants hold almost all of it.** Food services and drinking places (722) account for \
 {usd_m(rest.gross_36m_usd)} ({pct(rest.share_of_sector_gross, 0)} of the sector) from {num(rest.chargeoffs_36m)} \
-charge-offs, more than any other subsector, at an O/E of {ratio(rest.observed_to_expected)}. Hotels (721) rarely \
+charge-offs, more than any other subsector. On their own, restaurants lost {pct(rest.share_of_gross, 1)} of \
+charged-off dollars on {pct(rest.share_of_approvals, 1)} of approvals, which is mostly what their loan mix of many \
+small loans predicts: {usd_m(rest.expected_gross_36m_usd)} ({pct(rest.expected_gross_36m_usd / rest.gross_36m_usd, 0)}) \
+is what similar loans would have lost, a dollar O/E of {ratio(rest.dollar_observed_to_expected)}. Hotels (721) rarely \
 charge off early (O/E {ratio(hotel.observed_to_expected)}).
-- **Construction is second ({usd_m(cd.gross_36m_usd)}) from just {pct(cd.share_of_approvals, 1)} of approvals.** \
-Its concentration index is {ratio(cd.concentration_index)} and its gross ÷ approved ratio {pct(cd.gross_to_approval, 2)}, \
-twice the portfolio's. Transportation's index ({ratio(td.concentration_index)}) is the highest, on a smaller base.
+- **Construction loses more than its lending and its loan mix predict.** It lost {usd_m(cd.gross_36m_usd)}, \
+{pct(cd.share_of_gross, 1)} of charged-off dollars, on {pct(cd.share_of_approvals, 1)} of approvals (concentration \
+index {ratio(cd.concentration_index)}), and {ratio(cd.dollar_observed_to_expected)} times the \
+{usd_m(cd.expected_gross_36m_usd)} that similar loans would have lost. Its loans charge off about as often as similar \
+loans (O/E {ratio(con.observed_to_expected)}), so the excess is in the size of the balances. Construction of \
+buildings (236) is the most elevated ({ratio(buildings.dollar_observed_to_expected)}). Robustness section 4 tests the \
+result ten ways.
+- **Transportation's concentration index ({ratio(td.concentration_index)}) is the highest**, on a smaller base. Its \
+dollar O/E ({ratio(td.dollar_observed_to_expected)}) matches its frequency result.
 """)
 
     add("## 6. Loan size, loan type and franchise (raw rates; Phase 5 adjusts)\n")
@@ -246,7 +272,7 @@ narrows to {small.rate_48m / large.rate_48m:.1f}× ({pct(small.rate_48m)} vs {pc
 consistent with large loans taking longer to reach charge-off (section 7).
 - **Revolving lines charge off more often than term loans** ({pct(rev_rate)} vs {pct(term_rate)}), but \
 {pct(row(rev, 'program_group', 'SBA Express').share_of_loan_type, 1)} of revolving lines are SBA Express loans. \
-Phase 5 tests how much of the gap that explains.
+Phase 5 measures how much of the gap is associated with program and loan mix.
 - **Franchise loans look average but are not.** Their raw rate matches untagged loans ({pct(tag.rate_36m)} vs \
 {pct(notag.rate_36m)}). Because they are mostly large term loans, similar loans charge off at only \
 {pct(tag.benchmark_rate)}, so franchise loans run {ratio(tag.observed_to_expected)} times their benchmark.
@@ -284,19 +310,21 @@ rate ({pct(ma.rate_36m)}) is not significantly below the national rate, but once
 difference is clear.
 """)
 
-    add("## 9. Provisional recommendations\n")
-    add("These are **PROVISIONAL** and await the owner's review. The evidence and alternatives are in the decision "
-        "log (D-016, D-017), and Phase 5 tests how robust they are.\n")
+    add("## 9. Recommendations\n")
+    add("Reviewed and accepted on 2026-12-22 (decision log D-016 and D-017). The robustness tests are in "
+        "`reports/robustness.md`.\n")
     add(f"""1. **Frequency review: transportation and warehousing, starting with truck transportation.** It has the \
 highest early charge-off rate ({pct(t.rate_36m)}) and the highest O/E ({ratio(t.observed_to_expected)}; \
-{ratio(t.observed_to_expected_excl_sector)} with the sector left out). It is above benchmark in every funding year. \
-Trucking holds {pct(truck.excess_chargeoffs / t.excess_chargeoffs, 0)} of the excess, and its FY2023 cohort charged \
-off at {pct(trucks.rate_36m[2023])}. Runner-up: wholesale trade (O/E {ratio(w.observed_to_expected)}).
-2. **Balance review: accommodation and food services, focused on restaurants (NAICS 722).** This is the largest \
-pool of charged-off dollars ({usd_m(a.gross_36m_usd)}), {pct(rest.share_of_sector_gross, 0)} of it in restaurants, \
-which have the most charge-offs of any subsector ({num(rest.chargeoffs_36m)}). Frame it as exposure concentration, \
-not elevated risk (concentration index {ratio(a.concentration_index)}). Alternative: construction, where \
-{usd_m(cd.gross_36m_usd)} was charged off on just {pct(cd.share_of_approvals, 1)} of approvals.
+{ratio(t.observed_to_expected_excl_sector)} with the sector left out), above benchmark in every funding year. \
+Trucking comes first because it holds most of the excess ({num(truck.excess_chargeoffs)} of \
+{num(t.excess_chargeoffs)} charge-offs), and its FY2023 cohort charged off at {pct(trucks.rate_36m[2023])}. The rest \
+of the sector is also elevated (O/E {ratio(other_o / other_e)}). Runner-up: wholesale trade (O/E \
+{ratio(w.observed_to_expected)}).
+2. **Balance review: construction.** It lost {usd_m(cd.gross_36m_usd)} within 36 months, {pct(cd.share_of_gross, 1)} \
+of charged-off dollars on {pct(cd.share_of_approvals, 1)} of approved dollars, and \
+{ratio(cd.dollar_observed_to_expected)} times what similar loans would have lost. Restaurants hold the largest pool \
+({usd_m(rest.gross_36m_usd)}), but {pct(rest.expected_gross_36m_usd / rest.gross_36m_usd, 0)} of it is what similar \
+loans would have lost, so it mostly reflects how much is lent to restaurants.
 """)
     FINDINGS.write_text("\n".join(md), encoding="utf-8")
 

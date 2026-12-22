@@ -1,6 +1,6 @@
 # Analytical decision log
 
-Each entry records a decision, the alternatives considered, the reasoning and what the decision limits. Status is **Accepted**, **Proposed** (awaiting review) or **Superseded**. D-010 to D-015 were approved at Gate A on 2026-12-21.
+Each entry records a decision, the alternatives considered, the reasoning and what the decision limits. Status is **Accepted**, **Proposed** (awaiting review) or **Superseded**. D-010 to D-015 were approved at Gate A on 2026-12-21. D-016 to D-019 were drafted as provisional choices on 2026-12-22 and accepted after the owner's review the same day; the review moved the balance review (D-017) from restaurants to construction, once construction passed the robustness tests.
 
 | ID | Decision | Status |
 |---|---|---|
@@ -19,10 +19,10 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 | D-013 | Report charge-off amounts as published; flag those above approval; test excluding and capping | Accepted |
 | D-014 | Group the 30 processing methods into five program groups for benchmarks | Accepted |
 | D-015 | Treat fields with known limits cautiously (term, business age, jobs, geography, NAICS) | Accepted |
-| D-016 | Frequency review: transportation and warehousing, starting with truck transportation | PROVISIONAL |
-| D-017 | Balance review: accommodation and food services, focused on restaurants | PROVISIONAL |
-| D-018 | The revolving-loan gap is mostly SBA Express and loan mix; a smaller revolving effect remains | PROVISIONAL |
-| D-019 | Headline findings hold under all 39 robustness tests | PROVISIONAL |
+| D-016 | Frequency review: transportation and warehousing, starting with truck transportation | Accepted |
+| D-017 | Balance review: construction (changed from restaurants after robustness and loan-mix tests) | Accepted |
+| D-018 | Most of the revolving-loan gap is associated with SBA Express and loan mix; a smaller revolving difference remains | Accepted |
+| D-019 | Headline findings hold under all 58 robustness tests, including 19 construction dollar tests | Accepted |
 
 ---
 
@@ -189,54 +189,76 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 - **Geography:** use `ProjectState`, not `BorrState`; they differ in 1,512 rows. `ProjectState` includes the territories PR, GU, VI, MP, FM, AS and MH.
 - **NAICS:** all codes are 6-digit and map to a valid sector. Three-digit subsectors can move between NAICS revisions, so subsector work stays inside stable codes such as 484, 721 and 722.
 
-## D-016 Frequency review sector (PROVISIONAL)
-- **Status:** PROVISIONAL. Chosen on 2026-12-22 under the owner's instruction to pick what the evidence best supports; awaiting review. Evidence: `reports/findings.md` sections 3–4. Robustness: `reports/robustness.md`. Transportation stays first, with O/E above 1, under all robustness tests (D-019).
+## D-016 Frequency review sector
+- **Status:** Accepted on 2026-12-22. Drafted as a provisional choice under the owner's overnight instruction, then approved without change. Evidence: `reports/findings.md` sections 3–4; robustness: `reports/robustness.md` sections 3 and 5.
 - **Decision:** Recommend transportation and warehousing for a review of charge-off frequency, starting with truck transportation (NAICS 484).
+- **Why start with trucking:** it holds most of the sector's excess charge-offs, 210 of 290, largely because it makes up 74% of the sector's loans. The rest of transportation is also elevated: 242 charge-offs against 162 expected, O/E 1.50 (95% CI 1.31–1.70). The memo says both.
 - **Evidence:**
   - It has the highest 36-month rate of the 16 rankable sectors: 3.27% (95% CI 3.08–3.48%), against 1.79% for the portfolio.
   - It has the highest observed/expected ratio: 1.41 (95% CI 1.32–1.50), or 1.45 when the sector is left out of its own peer cells.
   - It exceeds its benchmark in all 10 funding years.
-  - Truck transportation accounts for 210 of the sector's 290 excess charge-offs (72%) and 70% of its charged-off dollars.
+  - Truck transportation accounts for 210 of the sector's 290 excess charge-offs (72%) and 70% of its charged-off dollars, at an O/E of 1.38 (1.28–1.48).
   - Trucking cohorts deteriorated sharply: loans funded in FY2023 charged off at 7.01% within 36 months (O/E 1.68) and FY2022 at 4.23%, against 1.4–1.5% for FY2020–FY2021.
 - **Alternatives considered:**
   - *Wholesale trade* has almost the same ratio (1.41, CI 1.29–1.53) and is above benchmark in 10 of 10 years. But its raw rate is lower (2.24%) and its excess is about half (149 charge-offs). It is a strong runner-up.
-  - *Construction* has the third-highest raw rate (2.07%), but its ratio is 0.97, so its loan mix explains it.
+  - *Construction* has the third-highest raw rate (2.07%), but its ratio is 0.97: its rate is what its loan mix predicts. Its dollars are a different matter (D-017).
 - **Limits:** The ratios control for funding year, size band and loan type only (D-006). Terms, collateral, servicing and borrower credit quality are unobserved.
 
-## D-017 Balance review sector (PROVISIONAL)
-- **Status:** PROVISIONAL. Chosen on 2026-12-22 under the owner's instruction; awaiting review. Evidence: `reports/findings.md` section 5.
-- **Decision:** Recommend accommodation and food services for a review of large charged-off balances, focused on restaurants (NAICS 722). Frame it as exposure concentration, not elevated risk.
+## D-017 Balance review sector
+- **Status:** Accepted on 2026-12-22. The overnight provisional choice was accommodation and food services, focused on restaurants. On review, the owner switched the recommendation to construction, on condition that construction pass the existing robustness tests plus a loan-mix control, and that restaurants be kept if it did not. It passed all ten tests. Evidence: `reports/robustness.md` section 4 and `reports/findings.md` section 5.
+- **Decision:** Recommend construction for a review of charged-off balances. Keep restaurants in the memo as the largest pool of charged-off dollars, framed as mostly in line with their lending and loan mix, not as elevated risk.
 - **Evidence:**
-  - It has the largest gross charged-off balance within 36 months: $145.6M, 15.9% of the portfolio total.
-  - Restaurants hold $133.5M of that (92%) from 1,017 charge-offs, the most of any subsector by both count and dollars. The next subsector is specialty trade contractors at $78.5M.
-  - The sector's share of charged-off dollars (15.9%) is below its share of approvals (18.7%), giving a concentration index of 0.85.
-  - Restaurants charge off slightly more than similar loans (O/E 1.08), while hotels (721) rarely do (O/E 0.34).
+  - Construction lost $126.4M within 36 months: 13.8% of charged-off dollars on 6.8% of approved dollars (concentration index 2.03).
+  - **Loan-mix control:** loans with the same funding year, size band and loan type would have lost $90.4M. Construction's dollar O/E is 1.40 (95% CI 1.22–1.58), or 1.44 (1.26–1.63) with construction left out of its own peer cells: $36.0M more than similar loans.
+  - Its loans charge off about as often as similar loans (O/E 0.97), so the excess is in the size of the balances charged off, not their number.
+  - It is above its dollar benchmark in all 10 funding years (dollar O/E 1.07–1.82).
+  - Construction of buildings (NAICS 236) is the most elevated (dollar O/E 1.91). Specialty trade contractors (238) hold the largest pool ($78.5M, 1.23).
+  - The 10 largest of its 1,148 charge-offs total $19.0M, 15% of the sector's dollars, so a handful of loans does not drive the result.
+- **Method:** each loan's expected charged-off dollars are its approved amount times the dollars charged off per approved dollar in its peer cell (the frequency benchmark's cells). SQL computes this in `loan_expected.exp_gross36_cents`, and `python/robustness.py` recomputes it in pandas; the two agree to the cent, and validation checks E17–E24 and S31–S35 cover the figures. Intervals come from 2,000 bootstrap resamples of the sector's loans, with peer-cell rates held fixed (as the Poisson intervals hold expected counts fixed).
+- **Robustness.** The rule: construction holds up if, in every test, its share of charged-off dollars is above its share of approvals and the 95% interval of its dollar O/E lies above 1. It holds in all ten tests:
+  - flagged balances excluded: 1.43 (1.24–1.62); capped at the approved amount: 1.40 (1.22–1.59);
+  - FY2020–FY2021 dropped: 1.39 (1.20–1.60); exact duplicates dropped: 1.40 (1.23–1.59);
+  - 35-, 36-, 37- and 48-month windows on FY2014–FY2022: 1.43, 1.45, 1.44 and 1.30, with the lowest interval at 48 months (1.16–1.45);
+  - construction left out of its own peer cells: 1.44 (1.26–1.63);
+  - its concentration index stays between 1.77 and 2.06.
+- **Restaurants, kept as context:**
+  - They are the largest pool of charged-off dollars: $133.5M from 1,017 charge-offs, 92% of the accommodation and food sector's charged-off dollars.
+  - On their own they lost 14.6% of charged-off dollars on 9.6% of approvals. Similar loans would have lost $112.9M of that (85%): dollar O/E 1.18 (1.06–1.32).
+  - The whole accommodation and food sector lost 15.9% of charged-off dollars on 18.7% of approvals (dollar O/E 1.06, 0.93–1.21).
+  - "Proportional to its lending" is exact for the sector. Restaurants on their own run modestly above similar loans, so the memo describes them as mostly in line with their lending and loan mix.
 - **Alternatives considered:**
-  - *Construction* lost $126.4M on just 6.8% of approvals: concentration index 2.03, with gross charged off at 0.83% of approvals, twice the portfolio rate. It is the better choice if the review is meant to target loss per dollar lent rather than absolute dollars.
-  - *Transportation* has the highest concentration index (2.31), but its total is smaller ($67.9M).
-- **Limits:** Gross charge-offs include guaranteed and unguaranteed portions and are not realized losses. 351 of the 36-month amounts exceed their approval; Phase 5 found that excluding or capping them does not change the ranking (D-019).
+  - *Restaurants*, the overnight choice: the largest absolute pool, but mostly in line with their volume and loan mix, with less than half construction's excess over similar loans (18% vs 40%; $20.6M vs $36.0M).
+  - *Transportation* has the highest concentration index (2.31) and a dollar O/E of 1.46, but its total is smaller ($67.9M) and it is already the frequency review (D-016).
+- **Limits:**
+  - Gross charge-offs include guaranteed and unguaranteed portions and are not realized losses.
+  - The loan-mix control holds funding year, size band and loan type constant. Project type, collateral and recoveries are not in the data.
+  - The intervals treat peer-cell rates as fixed.
 
-## D-018 What explains the revolving-loan gap (PROVISIONAL)
-- **Status:** PROVISIONAL. This is the Phase 5 conclusion, chosen on 2026-12-22 under the owner's instruction; awaiting review. Evidence: `reports/robustness.md` section 1.
-- **Conclusion:** Most of the raw gap between revolving lines and term loans comes from program and loan mix: revolving lines are almost all SBA Express loans, and they are smaller. A smaller revolving effect remains within SBA Express. The dashboard and memo should present the adjusted comparison, not the raw one.
+## D-018 The revolving-loan gap and what it is associated with
+- **Status:** Accepted on 2026-12-22. The owner asked for "associated with" rather than "explained by". The owner also asked that the write-up state the reference mix and how many loans the minimum-group-size rule drops. Both are in `reports/robustness.md` section 1.
+- **Conclusion:** Most of the raw gap between revolving lines and term loans is associated with program and loan mix: revolving lines are almost all SBA Express loans, and they are smaller. A smaller revolving difference remains within SBA Express. The dashboard and memo present the adjusted comparison, not the raw one. This is an association, not a causal explanation.
 - **Evidence:**
   - Raw rates are 2.56% vs 1.47%, a gap of 1.09 points (risk ratio 1.74, 95% CI 1.67–1.81, z = 26).
   - SBA Express accounts for 96.8% of revolving lines and 24.9% of term loans.
   - Within SBA Express, raw rates are 2.63% vs 1.83% (risk ratio 1.43).
-  - Comparing Express revolving and term loans at the same funding year and size gives 2.45% vs 2.07%, a gap of 0.38 points. The Mantel–Haenszel risk ratio is 1.19 (1.12–1.26), and about 65% of the raw gap is explained.
+  - Comparing Express revolving and term loans at the same funding year and size gives 2.45% vs 2.07%, a gap of 0.38 points. The Mantel–Haenszel risk ratio is 1.19 (1.12–1.26), and about 65% of the raw gap is associated with program, funding year and size.
   - The 48-month version (FY2014–FY2022) gives a risk ratio of 1.16 (1.11–1.22).
-- **Method:** Direct standardization over funding FY × size band within SBA Express. Only strata with at least 30 loans of each type enter: 34 of 38 strata, covering 100% of Express revolving lines and 100% of Express term loans. The all-programs version (FY × band × program group) gives the same answer (risk ratio 1.19) but covers only 26.7% of term loans, because Preferred Lenders loans have no revolving counterpart.
-- **Limits:** This is an association. Underwriting, collateral and borrower credit quality are not observed.
+- **Method:** Direct standardization over funding FY × size band within SBA Express.
+  - **Reference mix:** both loan types' stratum rates are weighted by the combined number of Express revolving and term loans in each stratum used. That is 224,265 loans in 34 strata. By size band the mix is 59.1% up to $50K, 27.5% $50K–$150K, 12.1% $150K–$350K and 1.3% $350K–$1M. By funding year it runs from 7.2% (FY2021) to 12.6% (FY2016). Revolving lines are smaller than Express term loans (65.7% vs 48.8% up to $50K).
+  - **Minimum group size:** a stratum enters only with at least 30 loans of each type. The rule drops 4 of 38 strata, holding 7 revolving lines and 1 term loan (8 of 224,273 Express loans). All four are $350K–$1M strata in FY2014–FY2017. The 48-month version drops the same 7 and 1.
+  - **All-programs version:** FY × band × program group gives the same answer (risk ratio 1.19). But the rule drops 881 revolving lines and 255,939 term loans there (161 of 223 strata), mostly Preferred Lenders loans with no revolving counterpart. It covers 99.4% of revolving lines and 26.7% of term loans, so it is a cross-check.
+- **Limits:** Underwriting, collateral and borrower credit quality are not observed.
 
-## D-019 Robustness of the headline findings (PROVISIONAL)
-- **Status:** PROVISIONAL. Phase 5 conclusion; awaiting review. Evidence: `reports/robustness.md` sections 2–4.
-- **Conclusion:** All 39 test results hold.
+## D-019 Robustness of the headline findings
+- **Status:** Accepted on 2026-12-22, once the construction checks were added. Evidence: `reports/robustness.md` sections 3–5.
+- **Conclusion:** All 58 test results hold.
   - *Transportation* has the highest rate and an O/E significantly above 1 under every test:
     - 35-, 36-, 37- and 48-month windows on FY2014–FY2022 (rates 2.76%, 2.92%, 3.06% and 4.76%; O/E 1.32–1.37);
     - without FY2020–FY2021, without exact duplicates, and at ranking thresholds of 500 or 2,000 loans;
     - with program group added to the benchmark, and in the FY2023 cohort alone.
-  - *Accommodation and food services* stays first by dollars when the 351 above-approval charge-offs are excluded or capped, without FY2020–FY2021, and without duplicates.
+  - *Construction* (19 results across 10 tests): its share of charged-off dollars stays above its share of approvals (index 1.77–2.06), and its dollar O/E stays significantly above 1 (1.30–1.45) under the windows, without FY2020–FY2021, without duplicates, with flagged balances excluded or capped, and with the sector left out of its own peer cells (D-017).
+  - *Accommodation and food services* stays the largest pool of charged-off dollars when the 351 above-approval charge-offs are excluded or capped, without FY2020–FY2021, and without duplicates.
   - *FY2023* remains the worst cohort.
   - *The size gradient* stays monotonic, including when measured in deciles.
-- **The date-recording conventions (D-012) do not affect the conclusions.** Windows one month shorter or longer move transportation's O/E by at most 0.01.
+- **The date-recording conventions (D-012) do not affect the conclusions.** Windows one month shorter or longer move transportation's O/E by at most 0.01, and construction's dollar O/E by at most 0.02.
 - **The size gradient is not just a program effect.** Within Preferred Lenders, loans up to $50K charge off 23 times as often as loans above $1M in the same funding year (risk ratio 23.4, 17.7–30.8). Within SBA Express, loans up to $50K run at 19.7 times the rate of $350K–$1M loans (8.2–47.3). Part of the gradient is timing, because large loans reach charge-off later (findings section 7).

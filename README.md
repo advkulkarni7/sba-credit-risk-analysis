@@ -1,7 +1,7 @@
-<!-- DRAFT: recommendations follow PROVISIONAL decisions D-016 to D-019 (docs/decision_log.md). Add dashboard screenshots, then remove this comment. -->
+<!-- DRAFT: awaiting the owner's read-through; decisions D-016 to D-019 are Accepted (docs/decision_log.md). Add dashboard screenshots, then remove this comment. -->
 # Small Business Lending Risk: Which Industries Are Costing Lenders the Most?
 
-A credit-risk analysis of **949,395 SBA 7(a) loan records**. It covers **490,984 loans first funded in FY2014–FY2023** (**$224.8B approved**) and asks where a lender should look first: at sectors where loans **fail most often**, or at sectors where the **largest balances** are charged off.
+A credit-risk analysis of **949,395 SBA 7(a) loan records**. It covers **490,984 loans first funded in FY2014–FY2023** (**$224.8B approved**) and asks where a lender should look first: at sectors where loans **fail most often**, or at sectors that **lose the most dollars relative to what is lent**.
 
 **Python · SQL (SQLite) · Power BI / DAX · Excel · statistics (Wilson and Poisson intervals, standardization, Mantel–Haenszel)**
 
@@ -10,17 +10,17 @@ A credit-risk analysis of **949,395 SBA 7(a) loan records**. It covers **490,984
 ## Key findings
 | | Finding | Evidence |
 |---|---|---|
-| 1 | **Transportation charges off 41% more often than similar loans.** Trucking drives it. | 3.27% within 36 months vs 1.79% for the portfolio. Observed ÷ expected 1.41 (95% CI 1.32–1.50), above benchmark in all 10 funding years. Trucking holds 72% of the excess. Its FY2023 cohort charged off at 7.0%. |
-| 2 | **Restaurants are the largest pool of charged-off dollars** because of exposure, not elevated risk. | $133.5M of the $917.3M charged off within 36 months. The sector's share of losses (15.9%) is below its share of lending (18.7%). |
+| 1 | **Transportation charges off 41% more often than similar loans.** Trucking holds most of the excess. | 3.27% within 36 months vs 1.79% for the portfolio. Observed ÷ expected 1.41 (95% CI 1.32–1.50), above benchmark in all 10 funding years. Trucking holds 210 of the 290 excess charge-offs, and the rest of the sector is also elevated (1.50). Trucking's FY2023 cohort charged off at 7.0%. |
+| 2 | **Construction loses twice its share of lending**, more than its loan mix predicts. | 13.8% of the $917.3M charged off within 36 months, on 6.8% of approved dollars. It lost 1.40 times what similar loans would have (95% CI 1.22–1.58), in every funding year. Restaurants are the largest pool ($133.5M), but 85% of that is what similar loans would have lost. |
 | 3 | **Recent loans are failing faster, which a status snapshot hides.** | Over the same 36 months, FY2023 loans charged off twice as often as FY2014 loans (2.96% vs 1.48%). Judged by current status, FY2014 looks worse. |
-| 4 | **"Revolving lines are riskier" is mostly SBA Express and loan mix.** | Raw gap 1.09 points; 0.38 points among SBA Express loans of the same funding year and size (risk ratio 1.19, 1.12–1.26). |
+| 4 | **"Revolving lines are riskier" is mostly associated with SBA Express and loan mix.** | Raw gap 1.09 points; 0.38 points among SBA Express loans of the same funding year and size (risk ratio 1.19, 1.12–1.26). |
 
-All findings hold under all 39 robustness tests. The draft recommendations are in the [decision memo](reports/memo.md).
+All 58 robustness test results hold. The recommendations are in the [decision memo](reports/memo.md).
 
 ## The business question
 A commercial lender wants to grow small-business lending without taking on avoidable credit risk. The risk team needs two answers:
 - which sector to review for **frequent early charge-offs**, an underwriting question;
-- which to review for **large charged-off balances**, an exposure question.
+- which to review for **charged-off balances out of proportion to its lending**, a loss-severity question.
 
 ## Approach
 ```mermaid
@@ -38,13 +38,13 @@ flowchart LR
 2. **A defensible population.**
    - 16 screening rules, applied in order, from 949,395 records to 490,984 eligible loans; each exclusion is logged in `data/processed/audit.csv`.
    - EXEMPT loans (disbursed, with their status withheld) stay in the denominator.
-3. **Like-for-like benchmarks.** Each loan's expected risk comes from loans with the same funding year, size band and loan type. A group's observed ÷ expected ratio shows whether it fails more often than its loan mix predicts. The variable under study is never part of its own benchmark.
+3. **Like-for-like benchmarks.** Each loan's expected risk comes from loans with the same funding year, size band and loan type. A group's observed ÷ expected ratio shows whether it fails more often than its loan mix predicts. The same peer groups give each loan its expected charged-off dollars, so dollar losses are compared like for like too. The variable under study is never part of its own benchmark.
 4. **Robustness.** Each headline finding was re-tested against:
    - 35-, 37- and 48-month windows;
    - dropping the pandemic cohorts or exact duplicates;
    - excluding or capping charge-offs that exceed their approved amount;
    - different ranking thresholds;
-   - a benchmark that also includes the SBA program.
+   - a benchmark that also includes the SBA program, or leaves the sector out of its own peer groups.
 
 ## Findings in charts
 | | |
@@ -56,20 +56,20 @@ flowchart LR
 The full write-ups, with tables and intervals, are [findings](reports/findings.md) and [robustness](reports/robustness.md).
 
 ## Dashboard
-The Power BI report has four pages: executive overview; credit risk and cohorts; what explains the risk; methodology and data quality.
+The Power BI report has four pages: executive overview; credit risk and cohorts; loan type, size and program; methodology and data quality.
 
-- `powerbi/` holds the model: 15 tables, a star schema, 49 DAX measures and a validated theme.
+- `powerbi/` holds the model: 15 tables, a star schema, 54 DAX measures and a validated theme.
 - [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md) gives the page-by-page build.
 
 <!-- After building the report, add the screenshots:
 ![Executive overview](images/dashboard_1_overview.png)
 ![Credit risk and cohorts](images/dashboard_2_cohorts.png)
-![What explains the risk](images/dashboard_3_drivers.png)
+![Loan type, size and program](images/dashboard_3_drivers.png)
 -->
 
 ## Data quality and validation
-- **Two independent implementations agree.** A Python profiler (`python/profile_raw.py`) and the SQL pipeline reproduce the same population, events and dollars to the cent.
-- **211 automated checks pass** (`reports/validation.md`). They cover source counts, every exclusion rule, totals, benchmarks, rules that must hold (anniversary days, leap days, size-band boundaries) and the Power BI star schema.
+- **Two independent implementations agree.** A Python profiler (`python/profile_raw.py`) and the SQL pipeline reproduce the same population, events and dollars to the cent. The dollar benchmark is computed in both SQL and pandas, and they agree to the cent.
+- **228 automated checks pass** (`reports/validation.md`). They cover source counts, every exclusion rule, totals, benchmarks (including expected dollars), rules that must hold (anniversary days, leap days, size-band boundaries) and the Power BI star schema.
 - **Issues the data dictionary does not mention**, each with a logged decision in [`docs/decision_log.md`](docs/decision_log.md):
   - `Program` is padded (`' 7A'`), so an untrimmed comparison matches no rows.
   - `LoanStatus` uses `P I F` instead of `PIF`.

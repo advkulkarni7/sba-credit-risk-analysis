@@ -94,6 +94,16 @@ E11,Benchmarks,Truck transportation: expected charge-offs,551.17,551.16715086469
 E12,Benchmarks,Transportation excluding trucking: 36-month charge-offs,242,242,0,PASS
 E13,Benchmarks,Franchise-tagged loans: observed / expected,1.416,1.4157125534846036,0.0005,PASS
 E14,Benchmarks,Untagged loans: observed / expected,0.962,0.9621776734246529,0.0005,PASS
+E15,Benchmarks,Transportation excluding trucking: expected charge-offs,161.84,161.84242836101487,0.005,PASS
+E16,Benchmarks,Transportation excluding trucking: observed / expected,1.495,1.4952815676997946,0.0005,PASS
+E17,Benchmarks,"Expected minus actual gross charged off within 36 months, whole portfolio (USD)",0,0.0,0.01,PASS
+E18,Benchmarks,Construction: gross charged off expected from its peer cells ($ millions),90.43,90.42684454648482,0.005,PASS
+E19,Benchmarks,"Construction: charged-off dollars, observed / expected",1.398,1.3982938999380938,0.0005,PASS
+E20,Benchmarks,Construction: dollars observed / expected with the sector left out of its peer cells,1.441,1.4412234149011631,0.0005,PASS
+E21,Benchmarks,Funding years in which construction lost more dollars than its benchmark,10,10,0,PASS
+E22,Benchmarks,Construction of buildings (NAICS 236): dollars observed / expected,1.911,1.9108654004158678,0.0005,PASS
+E23,Benchmarks,Food services and drinking places (NAICS 722): dollars observed / expected,1.182,1.1823354499475822,0.0005,PASS
+E24,Benchmarks,Accommodation and food services: dollars observed / expected,1.061,1.0609948120204564,0.0005,PASS
 F01,Size and loan type,Loans up to $50K,143113,143113,0,PASS
 F02,Size and loan type,Loans $50K to $150K,114979,114979,0,PASS
 F03,Size and loan type,Loans $150K to $350K,89216,89216,0,PASS
@@ -141,6 +151,11 @@ S27,Sectors,Agriculture: gross ($ millions),2.39,2.38977987,0.005,PASS
 S28,Sectors,Accommodation and food services: approved amount ($ billions),42.05,42.0518064,0.005,PASS
 S29,Sectors,Accommodation and food services: share of 36-month gross charge-offs (%),15.88,15.876577503963025,0.005,PASS
 S30,Sectors,Transportation 36-month rate excluding FY2020-FY2021 (%),3.66,3.65999046256557,0.005,PASS
+S31,Sectors,Construction: share of 36-month gross charge-offs (%),13.78,13.784359941193975,0.005,PASS
+S32,Sectors,Construction: share of approved dollars (%),6.78,6.78310997516945,0.005,PASS
+S33,Sectors,Construction: concentration index (share of gross / share of approvals),2.032,2.0321592885348467,0.0005,PASS
+S34,Sectors,Food services and drinking places (NAICS 722): share of 36-month gross charge-offs (%),14.55,14.551946531725111,0.005,PASS
+S35,Sectors,Food services and drinking places (NAICS 722): share of approved dollars (%),9.61,9.612989031783702,0.005,PASS
 N01,Geography,Massachusetts: loans,16159,16159,0,PASS
 N02,Geography,Massachusetts: 36-month charge-offs,260,260,0,PASS
 N03,Geography,Connecticut: loans,5650,5650,0,PASS
@@ -191,6 +206,8 @@ R35,Reporting tables,Last month of the FY2023 cohort curve,36,36,0,PASS
 R36,Reporting tables,Last month of the FY2022 cohort curve,48,48,0,PASS
 R37,Reporting tables,Eligible loans whose subsector has no name,0,0,0,PASS
 R38,Reporting tables,SubsectorRisk rows without a subsector name,0,0,0,PASS
+R39,Reporting tables,"LoanRisk: expected gross charged off within 36 months (USD), equal to the actual total",917295439.61,917295439.61,0.01,PASS
+R40,Reporting tables,SubsectorRisk: expected gross charged off within 36 months (USD),917295439.61,917295439.61,0.01,PASS
 P01,Power BI model,LoanRisk rows whose keys are missing from a dimension table,0,0,0,PASS
 P02,Power BI model,CohortCurve rows whose keys are missing from a dimension table,0,0,0,PASS
 P03,Power BI model,SubsectorRisk rows whose keys are missing from a dimension table,0,0,0,PASS

@@ -36,6 +36,16 @@ table SubsectorRisk
 		formatString: \$#,0
 		displayFolder: Subsectors
 
+	/// Gross charged off that similar loans would have lost (same funding year, size band and loan type).
+	measure 'Subsector Expected Gross' = SUM ( SubsectorRisk[ExpectedGross36USD] )
+		formatString: \$#,0
+		displayFolder: Subsectors
+
+	/// Charged-off dollars relative to similar loans; 1.00 = the same.
+	measure 'Subsector Dollars Observed to Expected' = DIVIDE ( [Subsector Gross], [Subsector Expected Gross] )
+		formatString: 0.00
+		displayFolder: Subsectors
+
 	column FundingFY
 		dataType: int64
 		isHidden
@@ -109,12 +119,17 @@ table SubsectorRisk
 		summarizeBy: none
 		sourceColumn: Expected36
 
+	column ExpectedGross36USD
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: ExpectedGross36USD
+
 	partition SubsectorRisk = m
 		mode: import
 		source =
 				let
 				    Source = Csv.Document(File.Contents(DataFolder & "subsector_risk.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"SectorCode", type text}, {"Sector", type text}, {"SubsectorCode", Int64.Type}, {"Subsector", type text}, {"SizeOrder", Int64.Type}, {"SizeBand", type text}, {"Facility", type text}, {"LoanCount", Int64.Type}, {"ApprovedUSD", Currency.Type}, {"Events36", Int64.Type}, {"Gross36USD", Currency.Type}, {"Expected36", type number}})
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"SectorCode", type text}, {"Sector", type text}, {"SubsectorCode", Int64.Type}, {"Subsector", type text}, {"SizeOrder", Int64.Type}, {"SizeBand", type text}, {"Facility", type text}, {"LoanCount", Int64.Type}, {"ApprovedUSD", Currency.Type}, {"Events36", Int64.Type}, {"Gross36USD", Currency.Type}, {"Expected36", type number}, {"ExpectedGross36USD", Currency.Type}})
 				in
 				    Typed

@@ -134,6 +134,21 @@ SUM ( LoanRisk[Expected36ExclSector] )
 Observed to Expected Excl Sector =
 DIVIDE ( [Charge-offs 36m], [Expected Excl Sector] )
 
+// Gross charged off within 36 months if each loan lost what loans with the same funding year, size band and loan type lose per approved dollar (decision D-017).
+// Format: \$#,0    Display folder: Benchmark
+Expected Gross Charge-offs =
+SUM ( LoanRisk[ExpectedGross36USD] )
+
+// 1.00 = lost as many dollars as similar loans; 1.40 = 40% more. Holds the loan mix constant.
+// Format: 0.00    Display folder: Benchmark
+Dollars Observed to Expected =
+DIVIDE ( [Gross Charge-offs], [Expected Gross Charge-offs] )
+
+// Charged-off dollars above (or, if negative, below) what similar loans would have lost.
+// Format: \$#,0    Display folder: Benchmark
+Excess Gross Charge-offs =
+[Gross Charge-offs] - [Expected Gross Charge-offs]
+
 // 1 when a group is large enough to rank (1,000 loans and 20 expected charge-offs).
 // Format: 0    Display folder: Benchmark
 Rankable =
@@ -173,9 +188,9 @@ RETURN
 Frequency Highlight Color =
 IF ( SELECTEDVALUE ( DimSector[Sector] ) = "Transportation and warehousing", "#257de0", "#c9ced3" )
 
-// Bar color for the dollar ranking: the focus sector in the first theme color, the rest gray.
+// Bar color for the dollar ranking: construction, the balance-review sector (decision D-017), in the first theme color, the rest gray.
 Dollars Highlight Color =
-IF ( SELECTEDVALUE ( DimSector[Sector] ) = "Accommodation and food services", "#257de0", "#c9ced3" )
+IF ( SELECTEDVALUE ( DimSector[Sector] ) = "Construction", "#257de0", "#c9ced3" )
 
 // ===== Home table: CohortCurve =====
 
@@ -223,6 +238,16 @@ Subsector Excess =
 // Format: \$#,0    Display folder: Subsectors
 Subsector Gross =
 SUM ( SubsectorRisk[Gross36USD] )
+
+// Gross charged off that similar loans would have lost (same funding year, size band and loan type).
+// Format: \$#,0    Display folder: Subsectors
+Subsector Expected Gross =
+SUM ( SubsectorRisk[ExpectedGross36USD] )
+
+// Charged-off dollars relative to similar loans; 1.00 = the same.
+// Format: 0.00    Display folder: Subsectors
+Subsector Dollars Observed to Expected =
+DIVIDE ( [Subsector Gross], [Subsector Expected Gross] )
 
 // ===== Home table: AdjustedRates =====
 

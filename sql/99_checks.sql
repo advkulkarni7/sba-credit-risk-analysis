@@ -2,10 +2,12 @@
 -- Validation checks (project Phase 3). Each row compares a value computed from the pipeline
 -- tables with an expected value. A check passes when |actual - expected| <= tolerance.
 --
--- Expected values come from four places:
+-- Expected values come from five places:
 --   * the source files (record counts, see docs/data_provenance.md);
 --   * the independent Python implementation in python/profile_raw.py (reports/data_profile.md);
 --   * figures from earlier exploratory work on the same release, which that profile reproduced;
+--   * the pandas implementation of the dollar benchmark in python/robustness.py, which derives
+--     each loan's expected dollars without SQL (decision D-017);
 --   * rules that must hold by construction (expected: 0 exceptions).
 -- A tolerance of half a unit in the last reported digit tests that a value rounds to the
 -- reference figure.
@@ -81,9 +83,23 @@ st AS (
 sec AS (
     SELECT l.sector_code, COUNT(*) AS loans, SUM(l.co36) AS events, SUM(l.gross36_cents) AS gross,
            SUM(l.amount_cents) AS amount, SUM(e.exp_industry) AS expected,
-           SUM(e.exp_industry_excl_sector) AS expected_excl
+           SUM(e.exp_industry_excl_sector) AS expected_excl,
+           SUM(e.exp_gross36_cents) AS exp_gross, SUM(e.exp_gross36_excl_sector_cents) AS exp_gross_excl
     FROM loans AS l JOIN loan_expected AS e ON e.loan_id = l.loan_id
     GROUP BY l.sector_code
+),
+sub AS (
+    SELECT l.subsector_code, SUM(l.gross36_cents) AS gross, SUM(l.amount_cents) AS amount,
+           SUM(e.exp_gross36_cents) AS exp_gross
+    FROM loans AS l JOIN loan_expected AS e ON e.loan_id = l.loan_id
+    WHERE l.subsector_code IN ('236', '722')
+    GROUP BY l.subsector_code
+),
+cfy AS (
+    SELECT l.fy, SUM(l.gross36_cents) AS gross, SUM(e.exp_gross36_cents) AS exp_gross
+    FROM loans AS l JOIN loan_expected AS e ON e.loan_id = l.loan_id
+    WHERE l.sector_code = '23'
+    GROUP BY l.fy
 ),
 trk AS (
     SELECT COUNT(*) AS loans, SUM(l.co36) AS events, SUM(e.exp_industry) AS expected
@@ -102,12 +118,13 @@ fr AS (
     GROUP BY l.franchise
 ),
 et AS (
-    SELECT SUM(e.exp_industry) - SUM(l.co36) AS gap
+    SELECT SUM(e.exp_industry) - SUM(l.co36) AS gap,
+           SUM(e.exp_gross36_cents) - SUM(l.gross36_cents) AS gross_gap
     FROM loans AS l JOIN loan_expected AS e ON e.loan_id = l.loan_id
 ),
 lr AS (
     SELECT SUM(LoanCount) AS loans, SUM(Events36) AS events, SUM(Gross36USD) AS gross,
-           SUM(ApprovedUSD) AS approved, SUM(Expected36) AS expected,
+           SUM(ApprovedUSD) AS approved, SUM(Expected36) AS expected, SUM(ExpectedGross36USD) AS expected_gross,
            SUM(CASE WHEN Facility = 'Revolver' THEN LoanCount END) AS rev_loans,
            SUM(CASE WHEN Facility = 'Revolver' THEN Events36 END)  AS rev_events
     FROM LoanRisk
@@ -235,6 +252,28 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
         (SELECT events FROM sec WHERE sector_code = '48-49') - (SELECT events FROM trk), 0
     UNION ALL SELECT 'E13', 'Benchmarks', 'Franchise-tagged loans: observed / expected', 1.416, (SELECT events / expected FROM fr WHERE franchise = 'Tag present'), 0.0005
     UNION ALL SELECT 'E14', 'Benchmarks', 'Untagged loans: observed / expected', 0.962, (SELECT events / expected FROM fr WHERE franchise = 'No tag'), 0.0005
+    UNION ALL SELECT 'E15', 'Benchmarks', 'Transportation excluding trucking: expected charge-offs', 161.84,
+        (SELECT expected FROM sec WHERE sector_code = '48-49') - (SELECT expected FROM trk), 0.005
+    UNION ALL SELECT 'E16', 'Benchmarks', 'Transportation excluding trucking: observed / expected', 1.495,
+        1.0 * ((SELECT events FROM sec WHERE sector_code = '48-49') - (SELECT events FROM trk))
+            / ((SELECT expected FROM sec WHERE sector_code = '48-49') - (SELECT expected FROM trk)), 0.0005
+    -- Dollar benchmark (decision D-017): expected dollars from the same peer cells
+    UNION ALL SELECT 'E17', 'Benchmarks', 'Expected minus actual gross charged off within 36 months, whole portfolio (USD)', 0,
+        (SELECT gross_gap / 100.0 FROM et), 0.01
+    UNION ALL SELECT 'E18', 'Benchmarks', 'Construction: gross charged off expected from its peer cells ($ millions)', 90.43,
+        (SELECT exp_gross / 1e8 FROM sec WHERE sector_code = '23'), 0.005
+    UNION ALL SELECT 'E19', 'Benchmarks', 'Construction: charged-off dollars, observed / expected', 1.398,
+        (SELECT gross / exp_gross FROM sec WHERE sector_code = '23'), 0.0005
+    UNION ALL SELECT 'E20', 'Benchmarks', 'Construction: dollars observed / expected with the sector left out of its peer cells', 1.441,
+        (SELECT gross / exp_gross_excl FROM sec WHERE sector_code = '23'), 0.0005
+    UNION ALL SELECT 'E21', 'Benchmarks', 'Funding years in which construction lost more dollars than its benchmark', 10,
+        (SELECT COUNT(*) FROM cfy WHERE gross > exp_gross), 0
+    UNION ALL SELECT 'E22', 'Benchmarks', 'Construction of buildings (NAICS 236): dollars observed / expected', 1.911,
+        (SELECT gross / exp_gross FROM sub WHERE subsector_code = '236'), 0.0005
+    UNION ALL SELECT 'E23', 'Benchmarks', 'Food services and drinking places (NAICS 722): dollars observed / expected', 1.182,
+        (SELECT gross / exp_gross FROM sub WHERE subsector_code = '722'), 0.0005
+    UNION ALL SELECT 'E24', 'Benchmarks', 'Accommodation and food services: dollars observed / expected', 1.061,
+        (SELECT gross / exp_gross FROM sec WHERE sector_code = '72'), 0.0005
     -- Loan size and loan type
     UNION ALL SELECT 'F01', 'Size and loan type', 'Loans up to $50K', 143113, (SELECT loans FROM band WHERE band = 1), 0
     UNION ALL SELECT 'F02', 'Size and loan type', 'Loans $50K to $150K', 114979, (SELECT loans FROM band WHERE band = 2), 0
@@ -286,6 +325,16 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
         (SELECT 100.0 * gross FROM sec WHERE sector_code = '72') / (SELECT gross36 FROM l), 0.005
     UNION ALL SELECT 'S30', 'Sectors', 'Transportation 36-month rate excluding FY2020-FY2021 (%)', 3.66,
         (SELECT 100.0 * SUM(events) / SUM(loans) FROM tfy WHERE fy NOT IN (2020, 2021)), 0.005
+    UNION ALL SELECT 'S31', 'Sectors', 'Construction: share of 36-month gross charge-offs (%)', 13.78,
+        (SELECT 100.0 * gross FROM sec WHERE sector_code = '23') / (SELECT gross36 FROM l), 0.005
+    UNION ALL SELECT 'S32', 'Sectors', 'Construction: share of approved dollars (%)', 6.78,
+        (SELECT 100.0 * amount FROM sec WHERE sector_code = '23') / (SELECT amount FROM l), 0.005
+    UNION ALL SELECT 'S33', 'Sectors', 'Construction: concentration index (share of gross / share of approvals)', 2.032,
+        (SELECT 1.0 * gross / amount FROM sec WHERE sector_code = '23') / (SELECT 1.0 * gross36 / amount FROM l), 0.0005
+    UNION ALL SELECT 'S34', 'Sectors', 'Food services and drinking places (NAICS 722): share of 36-month gross charge-offs (%)', 14.55,
+        (SELECT 100.0 * gross FROM sub WHERE subsector_code = '722') / (SELECT gross36 FROM l), 0.005
+    UNION ALL SELECT 'S35', 'Sectors', 'Food services and drinking places (NAICS 722): share of approved dollars (%)', 9.61,
+        (SELECT 100.0 * amount FROM sub WHERE subsector_code = '722') / (SELECT amount FROM l), 0.005
     -- Geography (project state)
     UNION ALL SELECT 'N01', 'Geography', 'Massachusetts: loans', 16159, (SELECT loans FROM st WHERE state = 'MA'), 0
     UNION ALL SELECT 'N02', 'Geography', 'Massachusetts: 36-month charge-offs', 260, (SELECT events FROM st WHERE state = 'MA'), 0
@@ -355,6 +404,10 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
         (SELECT COUNT(*) FROM loans WHERE subsector_code NOT IN (SELECT subsector_code FROM ref_subsector)), 0
     UNION ALL SELECT 'R38', 'Reporting tables', 'SubsectorRisk rows without a subsector name', 0,
         (SELECT COUNT(*) FROM SubsectorRisk WHERE Subsector LIKE 'NAICS %'), 0
+    UNION ALL SELECT 'R39', 'Reporting tables', 'LoanRisk: expected gross charged off within 36 months (USD), equal to the actual total', 917295439.61,
+        (SELECT expected_gross FROM lr), 0.01
+    UNION ALL SELECT 'R40', 'Reporting tables', 'SubsectorRisk: expected gross charged off within 36 months (USD)', 917295439.61,
+        (SELECT SUM(ExpectedGross36USD) FROM SubsectorRisk), 0.01
     -- Power BI star schema: every fact key has exactly one dimension row
     UNION ALL SELECT 'P01', 'Power BI model', 'LoanRisk rows whose keys are missing from a dimension table', 0,
         (SELECT COUNT(*) FROM LoanRisk

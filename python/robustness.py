@@ -5,7 +5,10 @@
 2. Loan size within program groups: is the size gradient a program effect?
 3. Observation windows of 35, 36, 37 and 48 months on the FY2014-FY2022 cohorts, all of
    which have at least 48 months of follow-up.
-4. A robustness matrix: each headline finding re-tested under alternative assumptions.
+4. Construction's charged-off dollars (decision D-017): its share of charged-off dollars
+   against its share of approvals, and a loan-mix control that compares its charged-off
+   dollars with the dollars expected from its peer cells, under every robustness test.
+5. A robustness matrix: each headline finding re-tested under alternative assumptions.
 
 Writes reports/robustness.md, reports/analysis/p5_*.csv, data/processed/adjusted_rates.csv and
 data/processed/window_sensitivity.csv (for Power BI), plus two charts in images/.
@@ -31,8 +34,25 @@ from common import (ANALYSIS, IMAGES, PROCESSED, REPORTS, Z95, connect, md_table
 
 TRANSPORT = "Transportation and warehousing"
 ACCOMMODATION = "Accommodation and food services"
+CONSTRUCTION = "Construction"
 OUT_MD = REPORTS / "robustness.md"
 MIN_STRATUM = 30   # loans of each type a stratum needs to enter a standardized comparison
+WINDOWS = (35, 36, 37, 48)
+BOOT_REPS = 2000   # bootstrap resamples for the dollar intervals
+SEED = 20261222    # fixed, so the intervals are reproducible
+BAND_LABELS = {1: "up to $50K", 2: "$50K–$150K", 3: "$150K–$350K", 4: "$350K–$1M", 5: "above $1M"}
+
+# Test labels shared by the robustness matrix and the construction dollar tests.
+BASE = "Base case (36 months, FY2014–FY2023)"
+NO_PANDEMIC = "Drop FY2020–FY2021 cohorts"
+NO_DUPLICATES = "Drop exact duplicate rows (D-011)"
+EXCLUDE_FLAGGED = "Exclude 36-month charge-offs above approval (D-013)"
+CAP_FLAGGED = "Cap charge-offs at the approved amount (D-013)"
+LEAVE_OUT = "Dollar benchmark leaves the sector out of its own peer cells"
+
+
+def window_label(k: int) -> str:
+    return f"{k}-month window (FY2014–FY2022)"
 
 
 # ------------------------------------------------------------------ data
@@ -40,10 +60,13 @@ def load() -> pd.DataFrame:
     db = connect()
     df = pd.read_sql_query(
         """SELECT l.loan_id, l.fy, l.band, l.facility, l.program_group, l.sector, l.sector_code,
-                  l.subsector_code, l.status, l.co36, l.chargeoff_month, l.has48, l.co48,
+                  l.subsector_code, COALESCE(n.subsector, 'NAICS ' || l.subsector_code) AS subsector,
+                  l.status, l.co36, l.chargeoff_month, l.has48, l.co48,
                   l.amount_cents, l.gross_cents, l.gross36_cents, l.duplicate_rank,
-                  e.exp_industry
-           FROM loans AS l JOIN loan_expected AS e ON e.loan_id = l.loan_id""", db)
+                  e.exp_industry, e.exp_gross36_cents, e.exp_gross36_excl_sector_cents
+           FROM loans AS l
+           JOIN loan_expected AS e ON e.loan_id = l.loan_id
+           LEFT JOIN ref_subsector AS n ON n.subsector_code = l.subsector_code""", db)
     db.close()
     return df
 
@@ -54,13 +77,16 @@ def stratified(df: pd.DataFrame, exposure: str, exposed, unexposed, strata: list
     """Direct standardization and the Mantel-Haenszel risk ratio of exposed vs unexposed.
 
     Only strata with at least `min_n` loans of each kind enter (common support). The standard
-    population is all loans of both kinds in those strata.
+    (reference) population is all loans of both kinds in those strata, so both adjusted rates
+    are weighted to the same mix of strata.
     """
     d = df[df[exposure].isin([exposed, unexposed])]
     g = d.groupby(strata + [exposure])[outcome].agg(["sum", "count"]).unstack(exposure).fillna(0)
     a, n1 = g[("sum", exposed)], g[("count", exposed)]
     b, n0 = g[("sum", unexposed)], g[("count", unexposed)]
     keep = (n1 >= min_n) & (n0 >= min_n)
+    n1_all, n0_all = int((d[exposure] == exposed).sum()), int((d[exposure] == unexposed).sum())
+    dropped = list(keep.index[~keep])
     a, n1, b, n0 = a[keep], n1[keep], b[keep], n0[keep]
     big_n = n1 + n0
     w = big_n / big_n.sum()
@@ -73,9 +99,11 @@ def stratified(df: pd.DataFrame, exposure: str, exposed, unexposed, strata: list
     var = float(((n1 * n0 * (a + b) - a * b * big_n) / big_n ** 2).sum()) / (r_sum * s_sum)  # Greenland-Robins
     half = Z95 * math.sqrt(var)
     return {
-        "strata_used": int(keep.sum()), "strata_total": int(len(keep)),
-        "coverage_exposed": float(n1.sum() / (d[exposure] == exposed).sum()),
-        "coverage_unexposed": float(n0.sum() / (d[exposure] == unexposed).sum()),
+        "strata_used": int(keep.sum()), "strata_total": int(len(keep)), "dropped_strata": dropped,
+        "coverage_exposed": float(n1.sum() / n1_all), "coverage_unexposed": float(n0.sum() / n0_all),
+        "dropped_exposed": int(n1_all - n1.sum()), "dropped_unexposed": int(n0_all - n0.sum()),
+        "total_exposed": n1_all, "total_unexposed": n0_all,
+        "reference_weights": w, "exposed_counts": n1, "unexposed_counts": n0,
         "adj_exposed": adj1, "adj_unexposed": adj0,
         "adj_exposed_ci": (adj1 - Z95 * se1, adj1 + Z95 * se1),
         "adj_unexposed_ci": (adj0 - Z95 * se0, adj0 + Z95 * se0),
@@ -108,6 +136,38 @@ def sector_table(d: pd.DataFrame, outcome: str = "co36", bench: tuple = ("fy", "
     t["rankable"] = (t.loans >= min_loans) & (t.expected >= 20)
     t["rate_rank"] = t.rate.where(t.rankable).rank(ascending=False, method="min")
     return t
+
+
+def peer_dollars(d: pd.DataFrame, gross: str, cells: tuple = ("fy", "band", "facility"),
+                 leave_out: str | None = None) -> pd.Series:
+    """Expected charged-off dollars of each loan (decision D-017).
+
+    The loan's approved amount times the dollars charged off per approved dollar in its peer
+    cell. With `leave_out`, the loan's own group (its sector) is removed from the cell first.
+    The SQL pipeline computes the same quantity independently (loan_expected.exp_gross36_cents).
+    """
+    keys = list(cells)
+    g = d.groupby(keys)[gross].transform("sum").astype(float)
+    a = d.groupby(keys)["amount_cents"].transform("sum").astype(float)
+    if leave_out:
+        g = g - d.groupby(keys + [leave_out])[gross].transform("sum")
+        a = a - d.groupby(keys + [leave_out])["amount_cents"].transform("sum")
+    return d.amount_cents * (g / a.where(a > 0))
+
+
+def bootstrap_ratio(observed: np.ndarray, expected: np.ndarray, reps: int = BOOT_REPS,
+                    seed: int = SEED) -> tuple[float, float]:
+    """95% percentile interval of sum(observed) / sum(expected), resampling loans with replacement.
+
+    Peer-cell rates are held fixed, as the exact Poisson intervals hold expected counts fixed.
+    """
+    rng = np.random.default_rng(seed)
+    n, draws = len(observed), []
+    for start in range(0, reps, 100):
+        idx = rng.integers(0, n, size=(min(100, reps - start), n))
+        draws.append(observed[idx].sum(axis=1) / expected[idx].sum(axis=1))
+    low, high = np.percentile(np.concatenate(draws), [2.5, 97.5])
+    return float(low), float(high)
 
 
 # ------------------------------------------------------------------ analyses
@@ -152,7 +212,7 @@ def size_within_programs(df: pd.DataFrame) -> pd.DataFrame:
 def window_sensitivity(df: pd.DataFrame) -> pd.DataFrame:
     base = df[df.has48 == 1].copy()   # FY2014-FY2022: every loan observed for at least 48 months
     rows = []
-    for k in (35, 36, 37, 48):
+    for k in WINDOWS:
         base[f"w{k}"] = (base.chargeoff_month <= k).astype(int)
         t = sector_table(base, f"w{k}")
         for sector, r in t.iterrows():
@@ -164,7 +224,70 @@ def window_sensitivity(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def robustness_matrix(df: pd.DataFrame) -> pd.DataFrame:
+DOLLAR_GROUPS = {  # label -> (column, value); comparison groups are computed for the base case only
+    CONSTRUCTION: ("sector", CONSTRUCTION),
+    TRANSPORT: ("sector", TRANSPORT),
+    "Restaurants (NAICS 722)": ("subsector_code", "722"),
+    ACCOMMODATION: ("sector", ACCOMMODATION),
+}
+
+
+def construction_dollar_tests(df: pd.DataFrame) -> pd.DataFrame:
+    """Construction's charged-off dollars under each robustness test (decision D-017).
+
+    For each test: its share of charged-off dollars, its share of approvals, the concentration
+    index, and its charged-off dollars against those expected from its peer cells, with a
+    bootstrap interval.
+    """
+    flagged = (df.co36 == 1) & (df.gross_cents > df.amount_cents)
+    window_base = df[df.has48 == 1].copy()
+    for k in WINDOWS:
+        window_base[f"g{k}"] = np.where(window_base.chargeoff_month <= k, window_base.gross_cents, 0)
+    tests = [
+        (BASE, df, "gross36_cents", None),
+        (LEAVE_OUT, df, "gross36_cents", "sector"),
+        (EXCLUDE_FLAGGED, df.assign(g=np.where(flagged, 0, df.gross36_cents)), "g", None),
+        (CAP_FLAGGED, df.assign(g=np.where(flagged, df.amount_cents, df.gross36_cents)), "g", None),
+        (NO_PANDEMIC, df[~df.fy.isin([2020, 2021])], "gross36_cents", None),
+        (NO_DUPLICATES, df[df.duplicate_rank == 1], "gross36_cents", None),
+        *[(window_label(k), window_base, f"g{k}", None) for k in WINDOWS],
+    ]
+    rows = []
+    for test, d, gross, leave_out in tests:
+        expected = peer_dollars(d, gross, leave_out=leave_out).to_numpy(float)
+        total_gross, total_amount = float(d[gross].sum()), float(d.amount_cents.sum())
+        groups = DOLLAR_GROUPS if test == BASE else {CONSTRUCTION: DOLLAR_GROUPS[CONSTRUCTION]}
+        for label, (column, value) in groups.items():
+            mask = (d[column] == value).to_numpy()
+            obs, exp = d[gross].to_numpy(float)[mask], expected[mask]
+            low, high = bootstrap_ratio(obs, exp)
+            share_gross = obs.sum() / total_gross
+            share_approved = float(d.amount_cents.to_numpy()[mask].sum()) / total_amount
+            rows.append({"test": test, "group": label, "loans": int(mask.sum()), "gross_usd": obs.sum() / 100,
+                         "share_of_gross": share_gross, "share_of_approvals": share_approved,
+                         "concentration_index": share_gross / share_approved, "expected_gross_usd": exp.sum() / 100,
+                         "dollar_oe": obs.sum() / exp.sum(), "oe_low": low, "oe_high": high})
+    return pd.DataFrame(rows)
+
+
+def construction_detail(df: pd.DataFrame) -> dict:
+    """Base-case detail: by funding year, by subsector, the largest charge-offs, and frequency."""
+    c = df.assign(exp_g=peer_dollars(df, "gross36_cents"))
+    c = c[c.sector == CONSTRUCTION]
+    by_year = c.groupby("fy").agg(gross=("gross36_cents", "sum"), expected=("exp_g", "sum"))
+    by_year["dollar_oe"] = by_year.gross / by_year.expected
+    subs = (c.groupby(["subsector_code", "subsector"])
+             .agg(loans=("loan_id", "size"), gross=("gross36_cents", "sum"), expected=("exp_g", "sum"))
+             .reset_index())
+    subs = subs[subs.loans >= 1000].copy()   # the 1997 codes 233 and 235 hold four loans between them
+    subs["dollar_oe"] = subs.gross / subs.expected
+    charged = c.loc[c.gross36_cents > 0, "gross36_cents"].sort_values(ascending=False)
+    return {"by_year": by_year, "subsectors": subs.sort_values("gross", ascending=False),
+            "top10_usd": charged.head(10).sum() / 100, "top10_share": charged.head(10).sum() / charged.sum(),
+            "chargeoffs": len(charged), "frequency_oe": c.co36.sum() / c.exp_industry.sum()}
+
+
+def robustness_matrix(df: pd.DataFrame, dollar_tests: pd.DataFrame) -> pd.DataFrame:
     rows = []
 
     def record(test: str, finding: str, holds: bool, detail: str) -> None:
@@ -198,42 +321,59 @@ def robustness_matrix(df: pd.DataFrame) -> pd.DataFrame:
         record(test, "F5 Smaller loans charge off more often", monotone,
                f"up to $50K {pct(r.iloc[0])} vs above $1M {pct(r.iloc[-1])} ({r.iloc[0] / r.iloc[-1]:.1f}×)")
 
-    frequency("Base case (36 months, FY2014–FY2023)", df)
-    dollars("Base case (36 months, FY2014–FY2023)", df)
-    cohorts("Base case (36 months, FY2014–FY2023)", df)
-    size("Base case (36 months, FY2014–FY2023)", df)
+    def construction(test: str, share: bool = True) -> None:
+        r = dollar_tests[(dollar_tests.test == test) & (dollar_tests.group == CONSTRUCTION)].iloc[0]
+        if share:
+            record(test, "F7 Construction's share of charged-off dollars exceeds its share of approvals",
+                   r.concentration_index > 1,
+                   f"{pct(r.share_of_gross, 1)} of charged-off dollars on {pct(r.share_of_approvals, 1)} of approvals "
+                   f"(index {ratio(r.concentration_index)})")
+        record(test, "F8 Construction loses more dollars than similar loans", r.oe_low > 1,
+               f"{usd_m(r.gross_usd)} charged off vs {usd_m(r.expected_gross_usd)} expected; dollar O/E "
+               f"{ratio(r.dollar_oe)} (95% CI {ratio(r.oe_low)}–{ratio(r.oe_high)})")
+
+    frequency(BASE, df)
+    dollars(BASE, df)
+    cohorts(BASE, df)
+    size(BASE, df)
     ex = express_investigation(df)
     raw_gap = ex["raw_all"]["diff"]
     adj_gap = ex["adj_express"]["adj_exposed"] - ex["adj_express"]["adj_unexposed"]
-    record("Base case (36 months, FY2014–FY2023)", "F6 Most of the revolving-loan gap is program and loan mix",
+    record(BASE, "F6 Most of the revolving-loan gap is associated with program and loan mix",
            adj_gap < 0.5 * raw_gap,
-           f"raw gap {pct(raw_gap)} → {pct(adj_gap)} within SBA Express at the same funding year and size "
-           f"({pct(1 - adj_gap / raw_gap, 0)} explained)")
+           f"raw gap {100 * raw_gap:.2f} → {100 * adj_gap:.2f} points within SBA Express at the same funding year and "
+           f"size ({pct(1 - adj_gap / raw_gap, 0)} of the gap is associated with program, year and size)")
+    construction(BASE)
 
     window_base = df[df.has48 == 1].copy()
-    for k in (35, 36, 37, 48):
+    for k in WINDOWS:
         window_base[f"w{k}"] = (window_base.chargeoff_month <= k).astype(int)
-        label = f"{k}-month window (FY2014–FY2022)"
+        label = window_label(k)
         frequency(label, window_base, f"w{k}")
         size(label, window_base, f"w{k}")
+        construction(label)
 
     no_pandemic = df[~df.fy.isin([2020, 2021])]
     for fn in (frequency, dollars, cohorts, size):
-        fn("Drop FY2020–FY2021 cohorts", no_pandemic)
+        fn(NO_PANDEMIC, no_pandemic)
+    construction(NO_PANDEMIC)
 
     unique = df[df.duplicate_rank == 1]
     for fn in (frequency, dollars, cohorts, size):
-        fn("Drop exact duplicate rows (D-011)", unique)
+        fn(NO_DUPLICATES, unique)
+    construction(NO_DUPLICATES)
 
     flagged = (df.co36 == 1) & (df.gross_cents > df.amount_cents)
-    dollars("Exclude 36-month charge-offs above approval (D-013)", df.assign(g=np.where(flagged, 0, df.gross36_cents)), "g")
-    dollars("Cap charge-offs at the approved amount (D-013)",
-            df.assign(g=np.where(flagged, df.amount_cents, df.gross36_cents)), "g")
+    dollars(EXCLUDE_FLAGGED, df.assign(g=np.where(flagged, 0, df.gross36_cents)), "g")
+    construction(EXCLUDE_FLAGGED)
+    dollars(CAP_FLAGGED, df.assign(g=np.where(flagged, df.amount_cents, df.gross36_cents)), "g")
+    construction(CAP_FLAGGED)
 
     frequency("Ranking threshold 500 loans", df, min_loans=500)
     frequency("Ranking threshold 2,000 loans", df, min_loans=2000)
     frequency("Benchmark adds program group (FY × size × loan type × program)", df,
               bench=("fy", "band", "facility", "program_group"))
+    construction(LEAVE_OUT, share=False)
     frequency("FY2023 cohort only (recorded dates are true dates)", df[df.fy == 2023])
 
     deciles = pd.qcut(df.amount_cents.rank(method="first"), 10, labels=False)
@@ -257,7 +397,8 @@ def adjusted_rates_table(ex: dict) -> pd.DataFrame:
             lo, hi = ci(x, n)
             rows.append({"Comparison": label, "LoanType": group, "Rate36": rate, "Lower": lo, "Upper": hi, "Loans": n})
     for label, key, note in (
-            ("SBA Express, same funding year and size", "adj_express", "Direct standardization over funding FY x size band"),
+            ("SBA Express, same funding year and size", "adj_express",
+             "Direct standardization over funding FY x size band; reference mix: all SBA Express loans in the strata used"),
             ("All programs, same funding year, size and program", "adj_all",
              "Direct standardization over funding FY x size band x program group")):
         r = ex[key]
@@ -270,7 +411,37 @@ def adjusted_rates_table(ex: dict) -> pd.DataFrame:
     return out
 
 
-def write_report(ex: dict, size_df: pd.DataFrame, windows: pd.DataFrame, matrix: pd.DataFrame) -> None:
+def reference_mix_text(ae: dict) -> str:
+    """Describe the reference mix and the strata the minimum-group-size rule removes (decision D-018)."""
+    w = ae["reference_weights"]
+    by_band = w.groupby(level="band").sum()
+    by_year = w.groupby(level="fy").sum()
+    rev = ae["exposed_counts"].groupby(level="band").sum()
+    term = ae["unexposed_counts"].groupby(level="band").sum()
+    bands = "; ".join(f"{pct(by_band[b], 1)} {BAND_LABELS[b]}" for b in by_band.index)
+    dropped_bands = sorted({b for _, b in ae["dropped_strata"]})
+    dropped_years = sorted({y for y, _ in ae["dropped_strata"]})
+    where = (f"all {len(ae['dropped_strata'])} are {', '.join(BAND_LABELS[b] for b in dropped_bands)} strata in "
+             f"FY{dropped_years[0]}–FY{dropped_years[-1]}") if ae["dropped_strata"] else "none"
+    return (f"- **Reference mix.** Both adjusted rates apply each loan type's stratum rates to the same reference "
+            f"mix: the {num(ae['reference_weights'].size)} funding-year × size strata holding "
+            f"{num(ae['total_exposed'] + ae['total_unexposed'] - ae['dropped_exposed'] - ae['dropped_unexposed'])} "
+            f"SBA Express loans, revolving and term together, each weighted by its share of those loans. By size band "
+            f"the mix is {bands}. By funding year it runs from {pct(by_year.min(), 1)} (FY{by_year.idxmin()}) to "
+            f"{pct(by_year.max(), 1)} (FY{by_year.idxmax()}). Revolving lines are smaller than Express term loans "
+            f"({pct(rev[1] / rev.sum(), 1)} vs {pct(term[1] / term.sum(), 1)} up to $50K), which is part of what the "
+            f"adjustment removes.\n"
+            f"- **Minimum group size.** A stratum enters only if it holds at least {MIN_STRATUM} revolving lines and "
+            f"{MIN_STRATUM} term loans. In the SBA Express comparison that rule drops "
+            f"{ae['strata_total'] - ae['strata_used']} of {ae['strata_total']} strata, which hold "
+            f"{num(ae['dropped_exposed'])} revolving lines and {num(ae['dropped_unexposed'])} term "
+            f"loan{'s' if ae['dropped_unexposed'] != 1 else ''} "
+            f"({num(ae['dropped_exposed'] + ae['dropped_unexposed'])} of "
+            f"{num(ae['total_exposed'] + ae['total_unexposed'])} Express loans; {where}).")
+
+
+def write_report(ex: dict, size_df: pd.DataFrame, windows: pd.DataFrame, matrix: pd.DataFrame,
+                 dollar_tests: pd.DataFrame, detail: dict) -> None:
     ra, re_, ae, aa = ex["raw_all"], ex["raw_express"], ex["adj_express"], ex["adj_all"]
     ra48, re48, ae48 = ex["raw_all_48"], ex["raw_express_48"], ex["adj_express_48"]
     comp = ex["composition"]
@@ -289,7 +460,8 @@ def write_report(ex: dict, size_df: pd.DataFrame, windows: pd.DataFrame, matrix:
     add(f"Generated by `python/robustness.py` on {stamp}. Rates are 36-month charge-off rates for loans first funded "
         "in FY2014–FY2023 unless stated. Comparisons that hold other factors constant use direct standardization and a "
         "stratified Mantel–Haenszel risk ratio (decision D-006). A stratum enters only if it has at least "
-        f"{MIN_STRATUM} loans of each kind being compared. Conclusions are **PROVISIONAL** (decision log D-018, D-019).\n")
+        f"{MIN_STRATUM} loans of each kind being compared. The conclusions were reviewed and accepted on 2026-12-22 "
+        "(decision log D-017 to D-019). All results are associations, not causes.\n")
 
     add("## 1. Revolving lines vs term loans: the SBA Express question\n")
     add("![Revolving vs term](../images/revolver_adjusted.png)\n")
@@ -307,20 +479,26 @@ def write_report(ex: dict, size_df: pd.DataFrame, windows: pd.DataFrame, matrix:
 - **SBA Express dominates revolving credit.** It accounts for {pct(rev_express, 1)} of revolving lines but only \
 {pct(term_express, 1)} of term loans, and for {pct(ex['express_share_small'], 1)} of loans up to $50K. The raw \
 comparison is therefore largely Express against everything else.
-- **Most of the raw gap is program and loan mix.** The raw gap is {100 * raw_gap:.2f} points (risk ratio \
-{ra['rr']:.2f}, z = {ra['z']:.1f}). It falls to {100 * express_gap:.2f} within SBA Express, and to \
+- **Most of the raw gap is associated with program and loan mix.** The raw gap is {100 * raw_gap:.2f} points (risk \
+ratio {ra['rr']:.2f}, z = {ra['z']:.1f}). It falls to {100 * express_gap:.2f} within SBA Express, and to \
 {100 * adj_gap:.2f} points once Express revolving and term loans are compared at the same funding year and size \
-(risk ratio {ae['mh_rr']:.2f}, 95% CI {ae['mh_rr_ci'][0]:.2f}–{ae['mh_rr_ci'][1]:.2f}). Program, funding year \
-and size therefore account for about {pct(1 - adj_gap / raw_gap, 0)} of the raw gap.
-- **A smaller revolving effect remains.** Its interval excludes 1, so within SBA Express, revolving lines still \
+(risk ratio {ae['mh_rr']:.2f}, 95% CI {ae['mh_rr_ci'][0]:.2f}–{ae['mh_rr_ci'][1]:.2f}). About \
+{pct(1 - adj_gap / raw_gap, 0)} of the raw gap is therefore associated with program, funding year and size. The \
+comparison shows association, not that these factors cause the gap.
+- **A smaller revolving difference remains.** Its interval excludes 1, so within SBA Express, revolving lines still \
 charge off about {pct(ae['mh_rr'] - 1, 0)} more often than comparable term loans.
-- **Coverage.** The standardized comparison covers {pct(ae['coverage_exposed'], 1)} of Express revolving lines and \
-{pct(ae['coverage_unexposed'], 1)} of Express term loans ({ae['strata_used']} of {ae['strata_total']} funding-year × \
-size strata). Across all programs it covers {pct(aa['coverage_exposed'], 1)} and {pct(aa['coverage_unexposed'], 1)}.
+{reference_mix_text(ae)}
+- **Coverage across all programs.** The all-programs comparison (funding year × size × program group) covers \
+{pct(aa['coverage_exposed'], 1)} of revolving lines and {pct(aa['coverage_unexposed'], 1)} of term loans. The \
+minimum-group-size rule drops {num(aa['dropped_exposed'])} revolving lines and {num(aa['dropped_unexposed'])} term \
+loans there ({aa['strata_total'] - aa['strata_used']} of {aa['strata_total']} strata), mostly Preferred Lenders loans \
+with no revolving counterpart, so it serves as a cross-check rather than the headline.
 - **The same pattern holds over 48 months (FY2014–FY2022).** The raw gap is {100 * ra48['diff']:.2f} points, \
 {100 * re48['diff']:.2f} within Express, and {100 * (ae48['adj_exposed'] - ae48['adj_unexposed']):.2f} adjusted \
-(risk ratio {ae48['mh_rr']:.2f}, {ae48['mh_rr_ci'][0]:.2f}–{ae48['mh_rr_ci'][1]:.2f}). The result is not an \
-artifact of revolving lines being charged off sooner.
+(risk ratio {ae48['mh_rr']:.2f}, {ae48['mh_rr_ci'][0]:.2f}–{ae48['mh_rr_ci'][1]:.2f}; the rule drops \
+{num(ae48['dropped_exposed'])} revolving lines and {num(ae48['dropped_unexposed'])} term \
+loan{'s' if ae48['dropped_unexposed'] != 1 else ''}). The result is not an artifact of revolving lines being charged \
+off sooner.
 """)
 
     add("## 2. Loan size within program groups\n")
@@ -343,11 +521,72 @@ artifact of revolving lines being charged off sooner.
         [f"{k} months", pct(tw.loc[k, "rate"]), int(tw.loc[k, "rate_rank"]),
          f"{ratio(tw.loc[k, 'observed_to_expected'])} ({ratio(tw.loc[k, 'oe_low'])}–{ratio(tw.loc[k, 'oe_high'])})",
          f"{top[top.window_months == k].iloc[1].sector} ({pct(top[top.window_months == k].iloc[1].rate)})"]
-        for k in (35, 36, 37, 48)]))
+        for k in WINDOWS]))
     add("\nA ±1-month window bounds the effect of the date-recording conventions (decision D-012); 48 months shows "
         "the ranking is not an artifact of a short window.\n")
 
-    add("## 4. Robustness matrix\n")
+    con = dollar_tests[dollar_tests.group == CONSTRUCTION].set_index("test")
+    base = dollar_tests[dollar_tests.test == BASE].set_index("group")
+    cb, rest, acc = base.loc[CONSTRUCTION], base.loc["Restaurants (NAICS 722)"], base.loc[ACCOMMODATION]
+    passed = ((con.concentration_index > 1) | con.index.isin([LEAVE_OUT])) & (con.oe_low > 1)
+    weakest = con.oe_low.idxmin()
+    by_year, subs = detail["by_year"], detail["subsectors"].set_index("subsector_code")
+    add("## 4. Construction's charged-off dollars (decision D-017)\n")
+    add(f"Construction lost {pct(cb.share_of_gross, 1)} of the dollars charged off within 36 months on "
+        f"{pct(cb.share_of_approvals, 1)} of the dollars approved (concentration index {ratio(cb.concentration_index)}). "
+        "These tests ask whether that survives the same alternative assumptions as the other findings, and whether it "
+        "is more than loan mix.\n")
+    add("**Loan-mix control.** Each loan's expected charged-off dollars are its approved amount times the dollars "
+        "charged off per approved dollar in its peer cell: funding year × size band × loan type, the cells of the "
+        "frequency benchmark. A dollar O/E of 1.00 means construction lost as many dollars as similar loans would "
+        "have; 1.40 means 40% more. Intervals are 95% percentile intervals from "
+        f"{num(BOOT_REPS)} bootstrap resamples of the group's loans, with peer-cell rates held fixed (as the Poisson "
+        "intervals hold expected counts fixed). The SQL pipeline computes the same expected dollars independently, "
+        "and the two agree to the cent.\n")
+    add("**Rule.** Construction holds up if, in every test, its share of charged-off dollars is above its share of "
+        "approvals and the 95% interval of its dollar O/E lies above 1. Otherwise the balance review stays with "
+        "restaurants.\n")
+    add(md_table(["Test", "Charged off", "Share of charged-off dollars", "Share of approvals", "Concentration index",
+                  "Expected from peers", "Dollar O/E (95% CI)"], [
+        [t, usd_m(r.gross_usd), pct(r.share_of_gross, 1), pct(r.share_of_approvals, 1), ratio(r.concentration_index),
+         usd_m(r.expected_gross_usd), f"{ratio(r.dollar_oe)} ({ratio(r.oe_low)}–{ratio(r.oe_high)})"]
+        for t, r in con.iterrows()]))
+    add("\nBase case, for comparison:\n")
+    add(md_table(["Group", "Charged off", "Share of charged-off dollars", "Share of approvals", "Concentration index",
+                  "Expected from peers", "Dollar O/E (95% CI)"], [
+        [g, usd_m(r.gross_usd), pct(r.share_of_gross, 1), pct(r.share_of_approvals, 1), ratio(r.concentration_index),
+         usd_m(r.expected_gross_usd), f"{ratio(r.dollar_oe)} ({ratio(r.oe_low)}–{ratio(r.oe_high)})"]
+        for g, r in base.iterrows()]))
+    shares = con.drop(index=LEAVE_OUT).concentration_index
+    verdict = (f"holds up in all {len(con)} tests" if passed.all()
+               else f"fails {int((~passed).sum())} of {len(con)} tests: {', '.join(con.index[~passed])}")
+    add(f"""
+- **Construction {verdict}.** Its concentration index stays between {ratio(shares.min())} and \
+{ratio(shares.max())}, and its dollar O/E between {ratio(con.dollar_oe.min())} and {ratio(con.dollar_oe.max())}. The \
+weakest test is "{weakest}": {ratio(con.loc[weakest, 'dollar_oe'])} \
+({ratio(con.loc[weakest, 'oe_low'])}–{ratio(con.loc[weakest, 'oe_high'])}).
+- **The excess is in the size of charge-offs, not their number.** Construction loans charge off about as often as \
+similar loans (O/E {ratio(detail['frequency_oe'])}), but the balances charged off are larger: \
+{usd_m(cb.gross_usd)} against {usd_m(cb.expected_gross_usd)} expected, {usd_m(cb.gross_usd - cb.expected_gross_usd)} \
+more than similar loans would have lost.
+- **It is above its dollar benchmark in {int((by_year.dollar_oe > 1).sum())} of {len(by_year)} funding years** \
+(dollar O/E {ratio(by_year.dollar_oe.min())}–{ratio(by_year.dollar_oe.max())}).
+- **Building construction stands out.** Construction of buildings (NAICS 236) lost \
+{ratio(subs.loc['236', 'dollar_oe'])} times the dollars of similar loans. Specialty trade contractors (238), the \
+largest pool at {usd_m(subs.loc['238', 'gross'] / 100)}, lost {ratio(subs.loc['238', 'dollar_oe'])} times, and heavy \
+and civil engineering (237) {ratio(subs.loc['237', 'dollar_oe'])} times.
+- **No handful of loans drives it.** The 10 largest of its {num(detail['chargeoffs'])} charge-offs total \
+{usd_m(detail['top10_usd'])}, {pct(detail['top10_share'], 0)} of its {usd_m(cb.gross_usd)}.
+- **Restaurants are the largest pool, mostly through volume.** Restaurants lost {pct(rest.share_of_gross, 1)} of \
+charged-off dollars on {pct(rest.share_of_approvals, 1)} of approvals, but against similar loans their dollar O/E is \
+{ratio(rest.dollar_oe)} ({ratio(rest.oe_low)}–{ratio(rest.oe_high)}), {usd_m(rest.gross_usd - rest.expected_gross_usd)} \
+above expected. {usd_m(rest.expected_gross_usd)} of their {usd_m(rest.gross_usd)} \
+({pct(rest.expected_gross_usd / rest.gross_usd, 0)}) is what similar loans would have lost, so most of the restaurant \
+total reflects how much is lent to restaurants, and in small loans. The whole accommodation and food sector is \
+{ratio(acc.dollar_oe)} ({ratio(acc.oe_low)}–{ratio(acc.oe_high)}), in line with similar loans.
+""")
+
+    add("## 5. Robustness matrix\n")
     add(f"**{held} of {len(matrix)} test results hold.**\n")
     add(md_table(["Test", "Finding", "Result", "Detail"], [[r.test, r.finding, r.holds, r.detail]
                                                          for _, r in matrix.iterrows()]))
@@ -360,17 +599,36 @@ artifact of revolving lines being charged off sooner.
     OUT_MD.write_text("\n".join(md), encoding="utf-8")
 
 
+def check_against_sql(df: pd.DataFrame) -> None:
+    """The pandas dollar benchmark must reproduce the SQL one (loan_expected) to the cent."""
+    cons = (df.sector == CONSTRUCTION).to_numpy()
+    peer = peer_dollars(df, "gross36_cents").to_numpy(float)
+    peer_out = peer_dollars(df, "gross36_cents", leave_out="sector").to_numpy(float)
+    pairs = {
+        "expected dollars, whole portfolio": (peer.sum(), df.exp_gross36_cents.sum()),
+        "expected dollars, construction": (peer[cons].sum(), df.exp_gross36_cents.to_numpy()[cons].sum()),
+        "expected dollars, construction left out of its cells":
+            (peer_out[cons].sum(), df.exp_gross36_excl_sector_cents.to_numpy()[cons].sum()),
+    }
+    bad = {k: v for k, v in pairs.items() if abs(v[0] - v[1]) > 1.0}   # one cent
+    if bad:
+        raise SystemExit(f"pandas and SQL dollar benchmarks disagree: {bad}")
+
+
 def main() -> int:
     df = load()
     if len(df) != 490_984 or int(df.co36.sum()) != 8_775:
         raise SystemExit("loans table does not match the validated totals; rebuild first")
+    check_against_sql(df)
     ex = express_investigation(df)
     if ex["raw_all"]["events_exposed"] != 3_633 or ex["raw_all"]["events_unexposed"] != 5_142:
         raise SystemExit("revolving/term counts do not match the validated figures")
     size_df = size_within_programs(df)
     windows = window_sensitivity(df)
     base36 = windows[(windows.window_months == 36) & (windows.sector == TRANSPORT)].iloc[0]
-    matrix = robustness_matrix(df)
+    dollar_tests = construction_dollar_tests(df)
+    detail = construction_detail(df)
+    matrix = robustness_matrix(df, dollar_tests)
 
     ANALYSIS.mkdir(parents=True, exist_ok=True)
     adjusted = adjusted_rates_table(ex)
@@ -383,6 +641,14 @@ def main() -> int:
     ex["composition"].to_csv(ANALYSIS / "p5_express_composition.csv", index=False, lineterminator="\n")
     size_df.to_csv(ANALYSIS / "p5_size_within_program.csv", index=False, lineterminator="\n")
     matrix.to_csv(ANALYSIS / "p5_robustness_matrix.csv", index=False, lineterminator="\n")
+    dollar_tests.to_csv(ANALYSIS / "p5_construction_dollars.csv", index=False, lineterminator="\n")
+    pd.concat([
+        detail["by_year"].reset_index().assign(breakdown="funding_fy").rename(columns={"fy": "value"}),
+        detail["subsectors"].drop(columns="loans").assign(breakdown="subsector")
+              .rename(columns={"subsector_code": "value", "subsector": "label"}),
+    ], ignore_index=True)[["breakdown", "value", "label", "gross", "expected", "dollar_oe"]].assign(
+        gross_usd=lambda x: x.gross / 100, expected_usd=lambda x: x.expected / 100
+    ).drop(columns=["gross", "expected"]).to_csv(ANALYSIS / "p5_construction_detail.csv", index=False, lineterminator="\n")
     summary = []
     for key in ("raw_all", "raw_express", "raw_all_48", "raw_express_48"):
         r = ex[key]
@@ -392,7 +658,9 @@ def main() -> int:
         r = ex[key]
         summary.append({"comparison": key, "revolver_rate": r["adj_exposed"], "term_rate": r["adj_unexposed"],
                         "risk_ratio": r["mh_rr"], "rr_low": r["mh_rr_ci"][0], "rr_high": r["mh_rr_ci"][1],
-                        "coverage_revolver": r["coverage_exposed"], "coverage_term": r["coverage_unexposed"]})
+                        "coverage_revolver": r["coverage_exposed"], "coverage_term": r["coverage_unexposed"],
+                        "dropped_revolver": r["dropped_exposed"], "dropped_term": r["dropped_unexposed"],
+                        "strata_used": r["strata_used"], "strata_total": r["strata_total"]})
     pd.DataFrame(summary).to_csv(ANALYSIS / "p5_revolver_vs_term.csv", index=False, lineterminator="\n")
 
     chart_rows = pd.DataFrame([
@@ -407,9 +675,11 @@ def main() -> int:
     portfolio = (by_window.chargeoffs / by_window.loans).to_dict()
     charts.window_sensitivity(windows.rename(columns={"window_months": "window"}), IMAGES / "window_sensitivity.png",
                               top_two, portfolio)
-    write_report(ex, size_df, windows, matrix)
-    print(f"transportation FY2014-22 36-month rate {base36.rate:.4f}; "
-          f"{(matrix.holds == 'Holds').sum()} of {len(matrix)} robustness results hold; wrote reports/robustness.md")
+    write_report(ex, size_df, windows, matrix, dollar_tests, detail)
+    cb = dollar_tests[(dollar_tests.test == BASE) & (dollar_tests.group == CONSTRUCTION)].iloc[0]
+    print(f"transportation FY2014-22 36-month rate {base36.rate:.4f}; construction dollar O/E {cb.dollar_oe:.3f} "
+          f"({cb.oe_low:.2f}-{cb.oe_high:.2f}); {(matrix.holds == 'Holds').sum()} of {len(matrix)} robustness "
+          "results hold; wrote reports/robustness.md")
     return 0
 
 

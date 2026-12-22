@@ -8,7 +8,9 @@ CREATE TABLE bench_industry AS
 SELECT fy, band, facility,
        COUNT(*)                   AS loans,
        SUM(co36)                  AS events,
-       1.0 * SUM(co36) / COUNT(*) AS rate
+       1.0 * SUM(co36) / COUNT(*) AS rate,
+       SUM(amount_cents)          AS amount_cents,
+       SUM(gross36_cents)         AS gross36_cents
 FROM loans
 GROUP BY fy, band, facility;
 
@@ -19,12 +21,20 @@ CREATE TABLE bench_industry_sector AS
 SELECT fy, band, facility, sector_code,
        COUNT(*)                   AS loans,
        SUM(co36)                  AS events,
-       1.0 * SUM(co36) / COUNT(*) AS rate
+       1.0 * SUM(co36) / COUNT(*) AS rate,
+       SUM(amount_cents)          AS amount_cents,
+       SUM(gross36_cents)         AS gross36_cents
 FROM loans
 GROUP BY fy, band, facility, sector_code;
 
 -- Expected 36-month charge-off probability of each loan under each benchmark.
 -- Summing these over any group of loans gives that group's expected number of events.
+--
+-- Expected charged-off dollars (decision D-017): the loan's approved amount times the gross
+-- charged off within 36 months per approved dollar in its peer cell. Summed over a group,
+-- observed / expected dollars shows whether the group lost more dollars than similar loans;
+-- summed over the whole portfolio it equals the actual total. The ratio is computed before
+-- the multiplication so that the product cannot overflow an integer.
 DROP TABLE IF EXISTS loan_expected;
 CREATE TABLE loan_expected AS
 SELECT
@@ -32,7 +42,11 @@ SELECT
     b.rate AS exp_industry,
     CASE WHEN b.loans > s.loans
          THEN 1.0 * (b.events - s.events) / (b.loans - s.loans) END AS exp_industry_excl_sector,
-    s.rate AS exp_geography
+    s.rate AS exp_geography,
+    l.amount_cents * (1.0 * b.gross36_cents / b.amount_cents) AS exp_gross36_cents,
+    CASE WHEN b.amount_cents > s.amount_cents
+         THEN l.amount_cents * (1.0 * (b.gross36_cents - s.gross36_cents) / (b.amount_cents - s.amount_cents))
+    END AS exp_gross36_excl_sector_cents
 FROM loans AS l
 JOIN bench_industry AS b
   ON b.fy = l.fy AND b.band = l.band AND b.facility = l.facility

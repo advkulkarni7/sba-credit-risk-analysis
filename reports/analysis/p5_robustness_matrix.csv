@@ -4,37 +4,56 @@ test,finding,holds,detail
 "Base case (36 months, FY2014–FY2023)",F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($145.6M); second: Construction ($126.4M)
 "Base case (36 months, FY2014–FY2023)",F4 FY2023 has the highest 36-month rate,Holds,highest: FY2023 (2.96%); FY2014 1.48%
 "Base case (36 months, FY2014–FY2023)",F5 Smaller loans charge off more often,Holds,up to $50K 3.12% vs above $1M 0.16% (19.6×)
-"Base case (36 months, FY2014–FY2023)",F6 Most of the revolving-loan gap is program and loan mix,Holds,raw gap 1.09% → 0.38% within SBA Express at the same funding year and size (65% explained)
+"Base case (36 months, FY2014–FY2023)",F6 Most of the revolving-loan gap is associated with program and loan mix,Holds,"raw gap 1.09 → 0.38 points within SBA Express at the same funding year and size (65% of the gap is associated with program, year and size)"
+"Base case (36 months, FY2014–FY2023)",F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,13.8% of charged-off dollars on 6.8% of approvals (index 2.03)
+"Base case (36 months, FY2014–FY2023)",F8 Construction loses more dollars than similar loans,Holds,$126.4M charged off vs $90.4M expected; dollar O/E 1.40 (95% CI 1.22–1.58)
 35-month window (FY2014–FY2022),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (2.76%); transportation 2.76%, rank 1"
 35-month window (FY2014–FY2022),F2 Transportation charges off more than similar loans,Holds,O/E 1.37 (95% CI 1.28–1.47)
 35-month window (FY2014–FY2022),F5 Smaller loans charge off more often,Holds,up to $50K 2.71% vs above $1M 0.14% (19.5×)
+35-month window (FY2014–FY2022),F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,13.3% of charged-off dollars on 6.5% of approvals (index 2.04)
+35-month window (FY2014–FY2022),F8 Construction loses more dollars than similar loans,Holds,$93.4M charged off vs $65.1M expected; dollar O/E 1.43 (95% CI 1.23–1.66)
 36-month window (FY2014–FY2022),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (2.92%); transportation 2.92%, rank 1"
 36-month window (FY2014–FY2022),F2 Transportation charges off more than similar loans,Holds,O/E 1.37 (95% CI 1.27–1.47)
 36-month window (FY2014–FY2022),F5 Smaller loans charge off more often,Holds,up to $50K 2.85% vs above $1M 0.15% (19.3×)
+36-month window (FY2014–FY2022),F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,13.4% of charged-off dollars on 6.5% of approvals (index 2.05)
+36-month window (FY2014–FY2022),F8 Construction loses more dollars than similar loans,Holds,$101.0M charged off vs $69.9M expected; dollar O/E 1.45 (95% CI 1.25–1.66)
 37-month window (FY2014–FY2022),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.06%); transportation 3.06%, rank 1"
 37-month window (FY2014–FY2022),F2 Transportation charges off more than similar loans,Holds,O/E 1.36 (95% CI 1.27–1.46)
 37-month window (FY2014–FY2022),F5 Smaller loans charge off more often,Holds,up to $50K 2.98% vs above $1M 0.16% (18.4×)
+37-month window (FY2014–FY2022),F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,13.3% of charged-off dollars on 6.5% of approvals (index 2.04)
+37-month window (FY2014–FY2022),F8 Construction loses more dollars than similar loans,Holds,$106.4M charged off vs $73.9M expected; dollar O/E 1.44 (95% CI 1.25–1.64)
 48-month window (FY2014–FY2022),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (4.76%); transportation 4.76%, rank 1"
 48-month window (FY2014–FY2022),F2 Transportation charges off more than similar loans,Holds,O/E 1.32 (95% CI 1.25–1.39)
 48-month window (FY2014–FY2022),F5 Smaller loans charge off more often,Holds,up to $50K 4.52% vs above $1M 0.40% (11.4×)
+48-month window (FY2014–FY2022),F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,11.5% of charged-off dollars on 6.5% of approvals (index 1.77)
+48-month window (FY2014–FY2022),F8 Construction loses more dollars than similar loans,Holds,$170.8M charged off vs $131.2M expected; dollar O/E 1.30 (95% CI 1.16–1.45)
 Drop FY2020–FY2021 cohorts,F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.66%); transportation 3.66%, rank 1"
 Drop FY2020–FY2021 cohorts,F2 Transportation charges off more than similar loans,Holds,O/E 1.43 (95% CI 1.34–1.53)
 Drop FY2020–FY2021 cohorts,F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($134.9M); second: Construction ($114.3M)
 Drop FY2020–FY2021 cohorts,F4 FY2023 has the highest 36-month rate,Holds,highest: FY2023 (2.96%); FY2014 1.48%
 Drop FY2020–FY2021 cohorts,F5 Smaller loans charge off more often,Holds,up to $50K 3.31% vs above $1M 0.20% (16.7×)
+Drop FY2020–FY2021 cohorts,F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,13.5% of charged-off dollars on 6.6% of approvals (index 2.06)
+Drop FY2020–FY2021 cohorts,F8 Construction loses more dollars than similar loans,Holds,$114.3M charged off vs $82.2M expected; dollar O/E 1.39 (95% CI 1.20–1.60)
 Drop exact duplicate rows (D-011),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.29%); transportation 3.29%, rank 1"
 Drop exact duplicate rows (D-011),F2 Transportation charges off more than similar loans,Holds,O/E 1.41 (95% CI 1.33–1.50)
 Drop exact duplicate rows (D-011),F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($145.6M); second: Construction ($126.4M)
 Drop exact duplicate rows (D-011),F4 FY2023 has the highest 36-month rate,Holds,highest: FY2023 (2.96%); FY2014 1.48%
 Drop exact duplicate rows (D-011),F5 Smaller loans charge off more often,Holds,up to $50K 3.12% vs above $1M 0.16% (19.6×)
+Drop exact duplicate rows (D-011),F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,13.8% of charged-off dollars on 6.8% of approvals (index 2.03)
+Drop exact duplicate rows (D-011),F8 Construction loses more dollars than similar loans,Holds,$126.4M charged off vs $90.4M expected; dollar O/E 1.40 (95% CI 1.23–1.59)
 Exclude 36-month charge-offs above approval (D-013),F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($133.2M); second: Construction ($120.6M)
+Exclude 36-month charge-offs above approval (D-013),F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,13.9% of charged-off dollars on 6.8% of approvals (index 2.05)
+Exclude 36-month charge-offs above approval (D-013),F8 Construction loses more dollars than similar loans,Holds,$120.6M charged off vs $84.5M expected; dollar O/E 1.43 (95% CI 1.24–1.62)
 Cap charge-offs at the approved amount (D-013),F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($144.1M); second: Construction ($125.9M)
+Cap charge-offs at the approved amount (D-013),F7 Construction's share of charged-off dollars exceeds its share of approvals,Holds,13.8% of charged-off dollars on 6.8% of approvals (index 2.03)
+Cap charge-offs at the approved amount (D-013),F8 Construction loses more dollars than similar loans,Holds,$125.9M charged off vs $89.8M expected; dollar O/E 1.40 (95% CI 1.22–1.59)
 Ranking threshold 500 loans,F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.27%); transportation 3.27%, rank 1"
 Ranking threshold 500 loans,F2 Transportation charges off more than similar loans,Holds,O/E 1.41 (95% CI 1.32–1.50)
 "Ranking threshold 2,000 loans",F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.27%); transportation 3.27%, rank 1"
 "Ranking threshold 2,000 loans",F2 Transportation charges off more than similar loans,Holds,O/E 1.41 (95% CI 1.32–1.50)
 Benchmark adds program group (FY × size × loan type × program),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.27%); transportation 3.27%, rank 1"
 Benchmark adds program group (FY × size × loan type × program),F2 Transportation charges off more than similar loans,Holds,O/E 1.51 (95% CI 1.42–1.61)
+Dollar benchmark leaves the sector out of its own peer cells,F8 Construction loses more dollars than similar loans,Holds,$126.4M charged off vs $87.7M expected; dollar O/E 1.44 (95% CI 1.26–1.63)
 FY2023 cohort only (recorded dates are true dates),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (6.25%); transportation 6.25%, rank 1"
 FY2023 cohort only (recorded dates are true dates),F2 Transportation charges off more than similar loans,Holds,O/E 1.58 (95% CI 1.37–1.81)
 Size measured in deciles instead of five bands,F5 Smaller loans charge off more often,Holds,"lowest decile 3.77%, highest decile 0.16%, Spearman ρ -0.94"

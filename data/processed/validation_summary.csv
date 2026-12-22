@@ -4,10 +4,10 @@ AreaOrder,Area,Checks,Passed
 3,Eligible population,23,23
 4,36-month measure,25,25
 5,Invariants,9,9
-6,Benchmarks,14,14
+6,Benchmarks,24,24
 7,Size and loan type,17,17
-8,Sectors,30,30
+8,Sectors,35,35
 9,Geography,12,12
-10,Reporting tables,38,38
+10,Reporting tables,40,40
 11,Power BI model,7,7
 12,Python profile vs SQL,12,12

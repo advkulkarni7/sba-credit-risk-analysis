@@ -61,7 +61,8 @@ SELECT
     SUM(e.exp_industry_excl_sector)              AS Expected36ExclSector,
     SUM(l.status = 'CHGOFF')                     AS EverChargedOff,
     SUM(l.has48)                                 AS Loans48,
-    SUM(CASE WHEN l.has48 THEN l.co48 ELSE 0 END) AS Events48
+    SUM(CASE WHEN l.has48 THEN l.co48 ELSE 0 END) AS Events48,
+    SUM(e.exp_gross36_cents) / 100.0             AS ExpectedGross36USD
 FROM loans AS l
 JOIN loan_expected AS e ON e.loan_id = l.loan_id
 GROUP BY l.fy, l.sector_code, l.sector, l.band, l.band_label, l.facility, l.franchise, l.program_group;
@@ -82,7 +83,8 @@ SELECT
     SUM(l.amount_cents) / 100.0  AS ApprovedUSD,
     SUM(l.co36)                  AS Events36,
     SUM(l.gross36_cents) / 100.0 AS Gross36USD,
-    SUM(e.exp_industry)          AS Expected36
+    SUM(e.exp_industry)          AS Expected36,
+    SUM(e.exp_gross36_cents) / 100.0 AS ExpectedGross36USD
 FROM loans AS l
 JOIN loan_expected AS e ON e.loan_id = l.loan_id
 LEFT JOIN ref_subsector AS n ON n.subsector_code = l.subsector_code

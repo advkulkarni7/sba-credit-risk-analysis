@@ -130,6 +130,13 @@ MEASURES = [
      "Expected charge-offs with the loan's own sector left out of its peer cells."),
     ("LoanRisk", "Observed to Expected Excl Sector", "DIVIDE ( [Charge-offs 36m], [Expected Excl Sector] )", "0.00",
      "Benchmark", "Observed to expected with the sector left out of its own benchmark."),
+    ("LoanRisk", "Expected Gross Charge-offs", "SUM ( LoanRisk[ExpectedGross36USD] )", "\\$#,0", "Benchmark",
+     "Gross charged off within 36 months if each loan lost what loans with the same funding year, size band and loan "
+     "type lose per approved dollar (decision D-017)."),
+    ("LoanRisk", "Dollars Observed to Expected", "DIVIDE ( [Gross Charge-offs], [Expected Gross Charge-offs] )", "0.00",
+     "Benchmark", "1.00 = lost as many dollars as similar loans; 1.40 = 40% more. Holds the loan mix constant."),
+    ("LoanRisk", "Excess Gross Charge-offs", "[Gross Charge-offs] - [Expected Gross Charge-offs]", "\\$#,0", "Benchmark",
+     "Charged-off dollars above (or, if negative, below) what similar loans would have lost."),
     ("LoanRisk", "Rankable", "IF ( [Loans] >= 1000 && [Expected Charge-offs] >= 20, 1, 0 )", "0", "Benchmark",
      "1 when a group is large enough to rank (1,000 loans and 20 expected charge-offs)."),
     ("LoanRisk", "Rate Rank", RANK, "0", "Benchmark", "Rank of the 36-month rate among rankable sectors."),
@@ -143,8 +150,9 @@ MEASURES = [
      "IF ( SELECTEDVALUE ( DimSector[Sector] ) = \"Transportation and warehousing\", \"#257de0\", \"#c9ced3\" )",
      None, "Formatting", "Bar color for the frequency ranking: the focus sector in the first theme color, the rest gray."),
     ("LoanRisk", "Dollars Highlight Color",
-     "IF ( SELECTEDVALUE ( DimSector[Sector] ) = \"Accommodation and food services\", \"#257de0\", \"#c9ced3\" )",
-     None, "Formatting", "Bar color for the dollar ranking: the focus sector in the first theme color, the rest gray."),
+     "IF ( SELECTEDVALUE ( DimSector[Sector] ) = \"Construction\", \"#257de0\", \"#c9ced3\" )",
+     None, "Formatting", "Bar color for the dollar ranking: construction, the balance-review sector (decision D-017), "
+     "in the first theme color, the rest gray."),
     ("CohortCurve", "Cohort Cumulative Rate",
      "IF (\n    HASONEVALUE ( CohortCurve[MonthsSinceFunding] ),\n    DIVIDE ( SUM ( CohortCurve[CumEvents] ), SUM ( CohortCurve[LoanCount] ) )\n)",
      "0.00%", "Cohorts", "Share of the selected loans charged off by this month of loan life; put MonthsSinceFunding on the axis."),
@@ -156,6 +164,10 @@ MEASURES = [
      "Subsectors", "Observed to expected."),
     ("SubsectorRisk", "Subsector Excess", "[Subsector Charge-offs] - [Subsector Expected]", "#,0", "Subsectors", "Excess charge-offs."),
     ("SubsectorRisk", "Subsector Gross", "SUM ( SubsectorRisk[Gross36USD] )", "\\$#,0", "Subsectors", "Gross charged off within 36 months."),
+    ("SubsectorRisk", "Subsector Expected Gross", "SUM ( SubsectorRisk[ExpectedGross36USD] )", "\\$#,0", "Subsectors",
+     "Gross charged off that similar loans would have lost (same funding year, size band and loan type)."),
+    ("SubsectorRisk", "Subsector Dollars Observed to Expected", "DIVIDE ( [Subsector Gross], [Subsector Expected Gross] )",
+     "0.00", "Subsectors", "Charged-off dollars relative to similar loans; 1.00 = the same."),
     ("AdjustedRates", "Adjusted Rate",
      "IF (\n    HASONEVALUE ( AdjustedRates[Comparison] ) && HASONEVALUE ( AdjustedRates[LoanType] ),\n    SUM ( AdjustedRates[Rate36] )\n)",
      "0.00%", "Phase 5", "36-month rate for one comparison and loan type."),
@@ -176,7 +188,7 @@ MEASURES = [
      "Data quality", "Card text for the methodology page."),
 ]
 
-PAGES = ["Executive overview", "Credit risk and cohorts", "What explains the risk", "Methodology and data quality"]
+PAGES = ["Executive overview", "Credit risk and cohorts", "Loan type, size and program", "Methodology and data quality"]
 
 
 def quote(name: str) -> str:

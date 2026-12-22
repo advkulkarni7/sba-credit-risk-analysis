@@ -18,7 +18,7 @@ matplotlib.use("Agg")
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)  # fallback-font notices are harmless
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
-from matplotlib.ticker import FuncFormatter, PercentFormatter  # noqa: E402
+from matplotlib.ticker import MultipleLocator, PercentFormatter  # noqa: E402
 
 # validated categorical slots (light mode, fixed order)
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
@@ -180,19 +180,40 @@ def sector_oe(freq: pd.DataFrame, path: Path) -> None:
     _save(fig, path)
 
 
-def sector_dollars(dollars: pd.DataFrame, path: Path, focus: str = "Accommodation and food services") -> None:
-    d = dollars.head(10).iloc[::-1]
-    fig, ax = _figure(height=5.6, left=0.30)
-    colors = [SERIES[0] if s == focus else CONTEXT for s in d.sector]
-    ax.barh(d.sector, d.gross_36m_usd, color=colors, height=0.62, zorder=2)
-    top = d[d.sector == focus].iloc[0]
-    ax.annotate(f"${top.gross_36m_usd / 1e6:,.1f}M", (top.gross_36m_usd, len(d) - 1), xytext=(5, 0),
-                textcoords="offset points", va="center", fontsize=9.3, color=INK)
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"${v / 1e6:,.0f}M"))
-    ax.grid(axis="y", visible=False)
+def sector_dollars(dollars: pd.DataFrame, path: Path, focus: str = "Construction",
+                   largest: str = "Accommodation and food services") -> None:
+    """dollars: q04 rows, largest charged-off balance first. Paired bars: share of charged-off dollars
+    (the measure) against share of approved dollars (the reference, in gray)."""
+    d = dollars.head(10).iloc[::-1].reset_index(drop=True)
+    fig, ax = _figure(height=6.0, left=0.30, top=0.78)
+    y = list(range(len(d)))
+    h, gap = 0.36, 0.02
+    up = [i + h / 2 + gap for i in y]
+    down = [i - h / 2 - gap for i in y]
+    ax.barh(up, d.share_of_gross, height=h, color=SERIES[0], zorder=2, label="Share of charged-off dollars")
+    ax.barh(down, d.share_of_approvals, height=h, color=CONTEXT, zorder=2, label="Share of approved dollars")
+    for name in (focus, largest):
+        i = int(d.index[d.sector == name][0])
+        r = d.loc[i]
+        ax.annotate(f"{r.share_of_gross:.1%}", (r.share_of_gross, up[i]), xytext=(4, 0), textcoords="offset points",
+                    va="center", fontsize=9, color=INK)
+        ax.annotate(f"{r.share_of_approvals:.1%}", (r.share_of_approvals, down[i]), xytext=(4, 0),
+                    textcoords="offset points", va="center", fontsize=9, color=INK_2)
+    ax.set_yticks(y)
+    ax.set_yticklabels(d.sector)
     ax.tick_params(axis="y", labelcolor=INK)
-    _title(fig, "Accommodation and food services carries the largest charged-off balances",
-           "Gross balance charged off within 36 months of first disbursement, ten largest sectors; restaurants hold 92% of the leader's total")
+    for label in ax.get_yticklabels():
+        if label.get_text() == focus:
+            label.set_fontweight("semibold")
+    ax.set_ylim(-0.6, len(d) - 0.4)
+    ax.xaxis.set_major_locator(MultipleLocator(0.05))
+    ax.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    ax.grid(axis="y", visible=False)
+    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=9.3, handlelength=1.2,
+              borderaxespad=0.3)
+    _title(fig, "Construction loses twice its share of lending",
+           "Share of gross dollars charged off within 36 months vs share of dollars approved, for the ten sectors with the\n"
+           "largest charged-off balances. Accommodation and food services, the largest pool, loses less than its share.")
     _save(fig, path)
 
 
@@ -241,8 +262,8 @@ def revolver_adjusted(rows: pd.DataFrame, path: Path) -> None:
     ax.set_ylim(0, rows[["revolver_rate", "term_rate"]].max().max() * 1.25)
     ax.grid(axis="x", visible=False)
     ax.legend(frameon=False, loc="upper right", fontsize=9.3)
-    _title(fig, "Most of the revolving-loan gap is SBA Express and loan mix",
-           "36-month charge-off rate. Adjusted: SBA Express loans reweighted to the same funding-year and size mix")
+    _title(fig, "Most of the revolving-loan gap is associated with SBA Express and loan mix",
+           "36-month charge-off rate. Adjusted: both loan types weighted to the funding-year and size mix of all SBA Express loans")
     _save(fig, path)
 
 

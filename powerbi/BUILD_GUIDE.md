@@ -3,7 +3,7 @@
 Most of the dashboard is ready before you open Power BI Desktop:
 - the data: 16 CSVs in `data/processed/`, aggregated, with no borrower-level data;
 - a star schema with 16 relationships;
-- 49 DAX measures in `measures.dax`;
+- 54 DAX measures in `measures.dax`;
 - a validated color theme in `theme.json`;
 - an attempted Power BI project, `SBA_Credit_Risk.pbip`.
 
@@ -71,7 +71,7 @@ Put the slicers in one row at the top of each page. All charts on a page respond
 | 1–4 | Card × 4 | `[Loans]` · `[Approved]` (display units: billions) · `[Rate 36m]` · `[Gross Charge-offs]` (display units: millions) | Labels: "Eligible loans", "Approved", "36-month charge-off rate", "Gross charged off (36 months)" |
 | 5 | Line chart | X: `DimFiscalYear[FYLabel]`; Y: `[Rate 36m]` and `[Status-only Rate]` | "With equal follow-up, FY2023 is the worst cohort". Data labels off; label only the FY2014 and FY2023 points, or rely on the tooltip |
 | 6 | Bar chart | Y: `DimSector[Sector]`; X: `[Rate 36m]`. Visual filter: `[Rankable]` is 1; sort descending | "Transportation has the highest early charge-off rate". Bars > Color > fx > Field value > `[Frequency Highlight Color]`. Analytics: constant line from `[Portfolio Rate 36m]`, labeled "Portfolio" |
-| 7 | Bar chart | Y: `DimSector[Sector]`; X: `[Gross Charge-offs]`. Visual filter: Top N 10 by `[Gross Charge-offs]` | "Accommodation and food services carries the largest charged-off balances". Color fx: `[Dollars Highlight Color]` |
+| 7 | Bar chart | Y: `DimSector[Sector]`; X: `[Gross Charge-offs]`. Visual filter: Top N 10 by `[Gross Charge-offs]`. Tooltips: `[Share of Gross]`, `[Share of Approvals]`, `[Dollars Observed to Expected]` | "Construction lost $126M, twice its share of lending". Color fx: `[Dollars Highlight Color]` (construction blue, the rest gray). Label only the construction bar |
 | 8 | Bar chart | Y: `DimProgramGroup[ProgramGroup]`; X: `[Loans]` | "SBA Express and Preferred Lenders make up 85% of loans" |
 
 Slicers: `DimSizeBand[SizeBand]`, `DimLoanType[Facility]`, `DimFranchise[FranchiseTag]` and `DimFiscalYear[FYLabel]` (dropdown).
@@ -82,26 +82,26 @@ Slicers: `DimSizeBand[SizeBand]`, `DimLoanType[Facility]`, `DimFranchise[Franchi
 | 1 | Line chart | X: `CohortCurve[MonthsSinceFunding]` (continuous); Y: `[Cohort Cumulative Rate]`; Legend: `DimFiscalYear[FYLabel]` | "Loans funded in FY2023 charged off fastest in their first three years". Visual filter: FY2014, FY2021, FY2022 and FY2023, so at most four lines. X-axis 0–60 |
 | 2 | Bar chart | Y: `DimSector[Sector]`; X: `[Observed to Expected]`. Visual filter: `[Rankable]` is 1 | "Transportation and wholesale trade charge off about 40% more than similar loans". Analytics: constant line at 1.0, labeled "Same as similar loans"; error bars from `[Observed to Expected Lower]` and `[Observed to Expected Upper]` |
 | 3 | Matrix | Rows: `DimSector[Sector]`; Columns: `DimFiscalYear[FYLabel]`; Values: `[Observed to Expected]` | "Transportation and wholesale trade exceed their benchmark in every year". Cell background: diverging scale, minimum blue `#257de0`, center **1.0** gray `#efefef`, maximum red `#ec4647`. Filter out Utilities, Mining, Public administration and Management of companies (too small to rank) |
-| 4 | Table | `DimSubsector[Subsector]`, `[Subsector Loans]`, `[Subsector Rate 36m]`, `[Subsector Observed to Expected]`, `[Subsector Excess]`, `[Subsector Gross]`. Visual filter: `[Subsector Loans]` ≥ 200; sort by Excess, descending | "Within transportation, trucking holds 72% of the excess charge-offs" |
+| 4 | Table | `DimSubsector[Subsector]`, `[Subsector Loans]`, `[Subsector Rate 36m]`, `[Subsector Observed to Expected]`, `[Subsector Excess]`, `[Subsector Gross]`, `[Subsector Dollars Observed to Expected]`. Visual filter: `[Subsector Loans]` ≥ 200; sort by Excess, descending | "Within transportation, trucking holds 72% of the excess charge-offs" (it follows the sector slicer; with Construction selected, building construction shows dollars at 1.91 times similar loans) |
 | 5 | Line chart | X: `WindowSensitivity[WindowMonths]` (categorical); Y: `[Window Rate]`; Legend: `DimSector[Sector]`, filtered to Transportation and warehousing and Wholesale trade | "Transportation stays first at every observation window" |
 
 Slicers: `DimSector[Sector]` (single select, default *Transportation and warehousing*), `DimSizeBand[SizeBand]` and `DimLoanType[Facility]`. Tooltip text for the ratio: "Observed ÷ expected. Expected = what loans with the same funding year, size band and loan type charged off. 1.0 = same as similar loans."
 
-### Page 3 — What explains the risk
+### Page 3 — Loan type, size and program
 | # | Visual | Fields | Title / settings |
 |---|---|---|---|
-| 1 | Clustered column | X: `AdjustedRates[Comparison]`; Y: `[Adjusted Rate]`; Legend: `AdjustedRates[LoanType]` | "Most of the revolving-loan gap is SBA Express and loan mix". Data labels on (one number per bar) |
+| 1 | Clustered column | X: `AdjustedRates[Comparison]`; Y: `[Adjusted Rate]`; Legend: `AdjustedRates[LoanType]` | "Most of the revolving-loan gap is associated with SBA Express and loan mix". Data labels on (one number per bar) |
 | 2 | 100% stacked bar | Y: `DimLoanType[Facility]`; X: `[Loans]`; Legend: `DimProgramGroup[ProgramGroup]` | "97% of revolving lines are SBA Express loans" |
 | 3 | Clustered column | X: `DimSizeBand[SizeBand]`; Y: `[Rate 36m]` and `[Rate 48m]` | "Smaller loans charge off far more often; the gap narrows with longer follow-up" |
 | 4 | Clustered bar | Y: `DimFranchise[FranchiseTag]`; X: `[Rate 36m]` and `[Benchmark Rate]` | "Franchise loans look average but run 42% above their benchmark" |
-| 5 | Text box | Copy the two recommendations from `reports/memo.md` | Mark as PROVISIONAL until you approve them |
+| 5 | Text box | Copy the two recommendations from `reports/memo.md`: transportation (starting with trucking) for frequency, construction for charged-off balances | Title: "Recommendations" |
 
 ### Page 4 — Methodology and data quality (optional)
 | # | Visual | Fields | Title / settings |
 |---|---|---|---|
 | 1 | Bar chart | Y: `Audit[Decision]`; X: `[Records]`. Exclude `16 Eligible` | "From 949,395 records to 490,984 eligible loans" |
 | 2 | Line chart | X: `DateConventions[FundingFY]`; Y: `[Share Dated First of Month]` and `[Share Dated Month-end]` | "Disbursement dates were recorded three different ways" |
-| 3 | Card | `[Validation Status]` | Shows "211 of 211 checks pass" |
+| 3 | Card | `[Validation Status]` | Shows "228 of 228 checks pass" |
 | 4 | Text box | Definitions: 36-month window, observed/expected, the ranking rule (1,000 loans and 20 expected), gross ≠ loss | Source: SBA 7(a) FOIA data as of 2026-09-30 |
 
 ---
@@ -112,10 +112,12 @@ Slicers: `DimSector[Sector]` (single select, default *Transportation and warehou
 | Page 1 cards | none | 490,984 loans · $224.76B approved · 1.79% · $917.30M |
 | Page 1 | Loan type = Revolver | 141,979 loans · 3,633 charge-offs · 2.56% |
 | Page 1, chart 6 | none | Transportation and warehousing 3.27%; portfolio line 1.79% |
-| Page 1, chart 7 | none | Accommodation and food services $145.6M, then Construction $126.4M |
+| Page 1, chart 7 | none | Accommodation and food services $145.6M (longest bar), then Construction $126.4M (blue). Construction tooltip: share of gross 13.8%, share of approvals 6.8%, dollars observed to expected 1.40 |
 | Page 2, chart 1 | — | FY2023 at month 36 = 2.96%; FY2014 at month 36 = 1.48% |
 | Page 2, chart 2 | none | Transportation 1.41 (CI 1.32–1.50); Wholesale trade 1.41 |
 | Page 2, chart 4 | Sector = Transportation | Truck transportation: 22,528 loans · 3.38% · O/E 1.38 · excess 210 |
+| Page 2, chart 4 | Sector = Construction | Construction of buildings: dollars observed to expected 1.91; Specialty trade contractors $78.5M, 1.23 |
+| Page 2, chart 4 | Sector = Accommodation and food services | Food services and drinking places: gross $133.5M, dollars observed to expected 1.18 |
 | Page 3, chart 1 | — | 2.56% / 1.47% · 2.63% / 1.83% · 2.45% / 2.07% · 2.41% / 2.04% |
 | Page 4, chart 2 | — | FY2018 month-end 94.6%; FY2015 first-of-month 59.7% |
 

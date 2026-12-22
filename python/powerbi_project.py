@@ -356,7 +356,7 @@ def _line(category: tuple, measures: list[tuple[str, str | None]], title: str, p
 
 def _columns(kind: str, category: tuple, measures: list[tuple[str, str | None]], title: str, pos: tuple,
              table: str = "LoanRisk", series: tuple | None = None, labels: bool = False, legend: bool = True,
-             margin: int | None = None, filters: tuple = ()) -> dict:
+             margin: int | None = None, filters: tuple = (), label_units: float | None = None) -> dict:
     """Clustered or stacked column/bar chart; kind is the Power BI visual type. Sorted by the category."""
     roles = {"Category": [("Column", *category, None)], "Y": [("Measure", table, m, label) for m, label in measures]}
     if series:
@@ -365,6 +365,8 @@ def _columns(kind: str, category: tuple, measures: list[tuple[str, str | None]],
     objects["legend"] = [{"properties": {"show": _lit(legend), "position": _lit("Top"), "showTitle": _lit(False)}}]
     if labels:
         objects["labels"] = [{"properties": {"show": _lit(True)}}]
+        if label_units:   # 1 = exact values, no K or M
+            objects["labels"][0]["properties"]["labelDisplayUnits"] = _lit(float(label_units))
     return {"type": kind, "pos": pos, "title": title, "roles": roles,
             "sort": ("Column", category[0], category[1], 1), "objects": objects, "filters": list(filters)}
 
@@ -517,16 +519,16 @@ PAGE_VISUALS = {
         _slicer("DimSizeBand", "SizeBand", "Size band", (435, 8, 410, 48)),
         _slicer("DimLoanType", "Facility", "Loan type", (860, 8, 403, 48)),
         _matrix(("DimSector", "Sector"), ("DimFiscalYear", "FYLabel"), "Observed to Expected",
-                "Transportation and wholesale trade exceed their benchmark in every year", (10, 62, 800, 380),
+                "Transportation and wholesale trade exceed their benchmark in every year", (10, 62, 800, 410),
                 filters=(_in("DimSector", "Sector", SMALL_SECTORS, invert=True),),
                 scale=((0.4, "#257de0"), (1.0, "#efefef"), (1.6, "#ec4647"))),
         _bar(("DimSector", "Sector"), "Observed to Expected",
-             "Transportation and wholesale trade charge off about 40% more than similar loans", (820, 62, 443, 380),
+             "Transportation and wholesale trade charge off about 40% more than similar loans", (820, 62, 443, 410),
              tooltips=("Observed to Expected Lower", "Observed to Expected Upper", "Charge-offs 36m",
                        "Expected Charge-offs"),
              filters=(_measure_cmp("Rankable", 1),), constant=(1.0, "Same as similar loans"), margin=45),
         _line(("CohortCurve", "MonthsSinceFunding"), [("Cohort Cumulative Rate", None)],
-              "Loans funded in FY2023 charged off fastest in their first three years", (10, 450, 500, 262),
+              "Loans funded in FY2023 charged off fastest in their first three years", (10, 480, 500, 232),
               table="CohortCurve", series=("DimFiscalYear", "FYLabel"), x_range=(0, 60),
               filters=(_in("DimFiscalYear", "FYLabel", ["FY2014", "FY2021", "FY2022", "FY2023"]),)),
         _table([("Column", "DimSubsector", "Subsector", "Subsector"),
@@ -536,7 +538,7 @@ PAGE_VISUALS = {
                 ("Measure", "SubsectorRisk", "Subsector Excess", "Excess"),
                 ("Measure", "SubsectorRisk", "Subsector Gross", "Gross charged off"),
                 ("Measure", "SubsectorRisk", "Subsector Dollars Observed to Expected", "Dollar O/E")],
-               "Subsectors ranked by excess charge-offs", (520, 450, 743, 262),
+               "Subsectors ranked by excess charge-offs", (520, 480, 743, 232),
                sort=("Measure", "SubsectorRisk", "Subsector Excess", 2),
                filters=(_measure_cmp("Subsector Loans", 200, kind=2, table="SubsectorRisk"),),
                title_measure=("SubsectorRisk", "Subsector Table Title")),
@@ -558,7 +560,7 @@ PAGE_VISUALS = {
     4: [
         _columns("clusteredBarChart", ("Audit", "Decision"), [("Record Count", "Records removed")],
                  "From 949,395 records to 490,984 eligible loans", (10, 10, 620, 350), table="Audit",
-                 legend=False, labels=True, margin=45,
+                 legend=False, labels=True, margin=45, label_units=1,
                  filters=(_in("Audit", "Decision", ["16 Eligible"], invert=True),)),
         _line(("DateConventions", "FundingFY"),
               [("Share Dated First of Month", "Dated the 1st"), ("Share Dated Month-end", "Dated the last day")],

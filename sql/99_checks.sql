@@ -58,7 +58,10 @@ l AS (
         SUM(SUBSTR(funded, 6) = '02-29' AND end36 <> DATE(funded, '-1 day', '+3 years')) AS leap_anchor_errors,
         SUM(amount_cents IN (5000000, 15000000, 35000000, 100000000)
             AND band <> CASE amount_cents WHEN 5000000 THEN 1 WHEN 15000000 THEN 2
-                                          WHEN 35000000 THEN 3 ELSE 4 END) AS boundary_band_errors
+                                          WHEN 35000000 THEN 3 ELSE 4 END) AS boundary_band_errors,
+        SUM(funded >  '2022-09-30' AND co48 IS NOT NULL)  AS co48_too_early,
+        SUM(funded <= '2022-09-30' AND co48 IS NULL)      AS co48_missing,
+        SUM(co48 IS NOT NULL AND end48 > '2026-09-30')    AS co48_unobserved
     FROM loans
 ),
 fy AS (
@@ -213,6 +216,9 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
     UNION ALL SELECT 'I04', 'Invariants', 'Charge-offs one day after the third anniversary counted', 0, day_after_included, 0 FROM l
     UNION ALL SELECT 'I05', 'Invariants', 'February 29 loans without a February 28 third anniversary', 0, leap_anchor_errors, 0 FROM l
     UNION ALL SELECT 'I06', 'Invariants', 'Loans exactly on a size-band boundary placed in the higher band', 0, boundary_band_errors, 0 FROM l
+    UNION ALL SELECT 'I07', 'Invariants', 'Loans funded after 2022-09-30 that carry a 48-month flag', 0, co48_too_early, 0 FROM l
+    UNION ALL SELECT 'I08', 'Invariants', 'Loans funded by 2022-09-30 without a 48-month flag', 0, co48_missing, 0 FROM l
+    UNION ALL SELECT 'I09', 'Invariants', 'Loans with a 48-month flag whose 48-month window ends after the snapshot', 0, co48_unobserved, 0 FROM l
     -- Benchmarks
     UNION ALL SELECT 'E01', 'Benchmarks', 'Industry benchmark cells (FY x size band x loan type)', 100, (SELECT COUNT(*) FROM bench_industry), 0
     UNION ALL SELECT 'E02', 'Benchmarks', 'Expected minus actual 36-month charge-offs, whole portfolio', 0, (SELECT gap FROM et), 0.000001
@@ -330,6 +336,21 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
     UNION ALL SELECT 'R29', 'Reporting tables', 'Working capital and trade: all records', 12748, (SELECT all_records FROM pg WHERE ProgramGroup = 'Working capital and trade'), 0
     UNION ALL SELECT 'R30', 'Reporting tables', 'Audit: records remaining after the last exclusion', 490984,
         (SELECT RemainingAfter FROM Audit WHERE Decision LIKE '16 %'), 0
+    -- Only observed follow-up: 48-month figures from loans funded by 2022-09-30 (FY2014-FY2022),
+    -- and each cohort curve ends exactly where its follow-up ends
+    UNION ALL SELECT 'R31', 'Reporting tables', 'LoanRisk: loans with 48 months of follow-up (FY2014-FY2022)', 442449,
+        (SELECT SUM(Loans48) FROM LoanRisk), 0
+    UNION ALL SELECT 'R32', 'Reporting tables', 'LoanRisk: FY2023 loans or charge-offs counted in 48-month figures', 0,
+        (SELECT SUM(Loans48 + Events48) FROM LoanRisk WHERE FundingFY = 2023), 0
+    UNION ALL SELECT 'R33', 'Reporting tables', 'bench_cells: loans with 48 months of follow-up', 442449,
+        (SELECT SUM(loans48) FROM bench_cells), 0
+    UNION ALL SELECT 'R34', 'Reporting tables', 'Funding years whose cohort curve does not end exactly at its full follow-up', 0,
+        (SELECT COUNT(*) FROM (SELECT FundingFY, MAX(MonthsSinceFunding) AS last_month FROM CohortCurve GROUP BY FundingFY)
+          WHERE last_month <> (2026 - FundingFY) * 12), 0
+    UNION ALL SELECT 'R35', 'Reporting tables', 'Last month of the FY2023 cohort curve', 36,
+        (SELECT MAX(MonthsSinceFunding) FROM CohortCurve WHERE FundingFY = 2023), 0
+    UNION ALL SELECT 'R36', 'Reporting tables', 'Last month of the FY2022 cohort curve', 48,
+        (SELECT MAX(MonthsSinceFunding) FROM CohortCurve WHERE FundingFY = 2022), 0
 )
 SELECT
     check_id, area, description, expected, actual, tolerance,

@@ -86,8 +86,11 @@ SELECT
     (w.charged IS NOT NULL AND w.charged <= w.end12) AS co12,
     (w.charged IS NOT NULL AND w.charged <= w.end24) AS co24,
     (w.charged IS NOT NULL AND w.charged <= w.end36) AS co36,
-    (w.charged IS NOT NULL AND w.charged <= w.end48) AS co48,
-    (w.funded <= '2022-09-30')                       AS has48,  -- full 48 months observed by the snapshot
+    -- 48-month flag only where 48 months have passed by the snapshot (funded by 2022-09-30);
+    -- NULL otherwise, so a half-observed window can never be counted by accident
+    CASE WHEN w.funded <= '2022-09-30'
+         THEN (w.charged IS NOT NULL AND w.charged <= w.end48) END AS co48,
+    (w.funded <= '2022-09-30')                       AS has48,
     w.chargeoff_month,
     CASE WHEN w.charged IS NOT NULL AND w.charged <= w.end36 THEN w.gross_cents ELSE 0 END AS gross36_cents,
     (w.status = 'CHGOFF' AND w.gross_cents > w.amount_cents) AS flag_gross_above_approval,

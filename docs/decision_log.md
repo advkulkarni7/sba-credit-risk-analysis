@@ -70,11 +70,21 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 ## D-009 Reference figures
 - **Decision:** Figures from earlier exploratory work are references for validation only. Every result is computed from the raw files first and compared afterwards. Each mismatch is logged with its cause and never tuned away.
 - **Phase 1 result:** An independent Python implementation of the eligibility rules (`python/profile_raw.py`, section 9 of `reports/data_profile.md`) reproduced every reference figure exactly. That covers the population funnel, 490,984 eligible loans, 373 / 3,426 / 8,775 charge-offs at 12 / 24 / 36 months and $917,295,439.61 charged off within 36 months. The SQL pipeline in Phase 2 will be the second, independent implementation.
+- **Phase 3 result:** The SQL pipeline passed all 193 validation checks (`reports/validation.md`). They cover:
+  - record counts and every exclusion rule;
+  - eligible totals, 36-month events and benchmarks;
+  - segment figures against the earlier references;
+  - rules that must hold by construction;
+  - reporting-table totals;
+  - a rule-by-rule comparison with the Python implementation.
+
+  The only difference found was the one-cent rounding gap described in D-010. The Python profile was corrected.
 
 ---
 
 ## D-010 Value normalization at ingestion
 - **Decision:** Trim every value and store blanks as NULL. Remove the spaces inside `LoanStatus` (`P I F` → `PIF`). Read `RevolverStatus` Y as a revolving line and N as a term loan. Convert whole numbers stored as text (`120.0`) to integers and dollar amounts to integer cents.
+- **Money rounding:** Cents are rounded half up. One eligible SBA-guaranteed amount is published with a fraction of a cent ($3,749,992.425). With half-up rounding the guaranteed total is $168,364,237,826.87; Python's default round-half-to-even would make it one cent lower. Phase 3 validation found this difference between the two implementations, and both now round half up.
 - **Treated as unknown for analysis:**
   - `InitialInterestRate` = 0 (95 rows)
   - `TermInMonths` = 0 (249 rows) or above 360 (14 rows)

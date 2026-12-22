@@ -1,0 +1,194 @@
+check_id,area,description,expected,actual,tolerance,status
+A01,Inputs,Records in the FY2010-FY2019 file,545751,545751,0,PASS
+A02,Inputs,Records in the FY2020-Present file,403644,403644,0,PASS
+A03,Inputs,Records in both files,949395,949395,0,PASS
+A04,Inputs,Distinct AsOfDate values (one release),1,1,0,PASS
+A05,Inputs,Records whose trimmed Program is not 7A,0,0,0,PASS
+A06,Inputs,Exact duplicate rows (repeats of an earlier row),1532,1532,0,PASS
+A07,Inputs,Borrower name or address columns stored in the database,0,0,0,PASS
+B01,Population funnel,01 Wrong release or program,0,0,0,PASS
+B02,Population funnel,02 Cancelled,119685,119685,0,PASS
+B03,Population funnel,03 Never disbursed,21523,21523,0,PASS
+B04,Population funnel,04 No disbursement date,266,266,0,PASS
+B05,Population funnel,05 Funded before FY2014,156798,156798,0,PASS
+B06,Population funnel,06 Funded after the snapshot,5,5,0,PASS
+B07,Population funnel,07 Under 36 months of follow-up,160068,160068,0,PASS
+B08,Population funnel,08 Funded before approval,22,22,0,PASS
+B09,Population funnel,09 Charge-off date missing,18,18,0,PASS
+B10,Population funnel,10 Charged off after the snapshot,15,15,0,PASS
+B11,Population funnel,11 Charged off before funding,0,0,0,PASS
+B12,Population funnel,12 Paid off before funding,10,10,0,PASS
+B13,Population funnel,13 Paid off after the snapshot,0,0,0,PASS
+B14,Population funnel,14 Status conflict,1,1,0,PASS
+B15,Population funnel,15 Invalid amount,0,0,0,PASS
+B16,Population funnel,16 Eligible,490984,490984,0,PASS
+B17,Population funnel,Records across all rules equal the records loaded,949395,949395,0,PASS
+C01,Eligible population,Paid in full,320119,320119,0,PASS
+C02,Eligible population,"EXEMPT (disbursed, status withheld)",140607,140607,0,PASS
+C03,Eligible population,Charged off at any time by the snapshot,30258,30258,0,PASS
+C04,Eligible population,Loans first funded in FY2014,45332,45332,0,PASS
+C05,Eligible population,Loans first funded in FY2015,52836,52836,0,PASS
+C06,Eligible population,Loans first funded in FY2016,56709,56709,0,PASS
+C07,Eligible population,Loans first funded in FY2017,57212,57212,0,PASS
+C08,Eligible population,Loans first funded in FY2018,55669,55669,0,PASS
+C09,Eligible population,Loans first funded in FY2019,47503,47503,0,PASS
+C10,Eligible population,Loans first funded in FY2020,39849,39849,0,PASS
+C11,Eligible population,Loans first funded in FY2021,43782,43782,0,PASS
+C12,Eligible population,Loans first funded in FY2022,43557,43557,0,PASS
+C13,Eligible population,Loans first funded in FY2023,48535,48535,0,PASS
+C14,Eligible population,Approved amount (USD),224756951543.0,224756951543.0,0.005,PASS
+C15,Eligible population,SBA-guaranteed amount (USD),168364237826.87,168364237826.87,0.005,PASS
+C16,Eligible population,Revolving lines,141979,141979,0,PASS
+C17,Eligible population,Term loans,349005,349005,0,PASS
+C18,Eligible population,Loans with an unknown loan type,0,0,0,PASS
+C19,Eligible population,Loans without a sector,0,0,0,PASS
+C20,Eligible population,Loans without a program group,0,0,0,PASS
+C21,Eligible population,Loans with a franchise code or name,57470,57470,0,PASS
+C22,Eligible population,Exact duplicate rows among eligible loans,264,264,0,PASS
+C23,Eligible population,Duplicate loan IDs,0,0,0,PASS
+D01,36-month measure,Charge-offs within 12 months,373,373,0,PASS
+D02,36-month measure,Charge-offs within 24 months,3426,3426,0,PASS
+D03,36-month measure,Charge-offs within 36 months,8775,8775,0,PASS
+D04,36-month measure,Charged off after month 36,21483,21483,0,PASS
+D05,36-month measure,Gross charged off within 36 months (USD),917295439.61,917295439.61,0.005,PASS
+D06,36-month measure,36-month charge-offs above the approved amount,351,351,0,PASS
+D07,36-month measure,Gross amount of those charge-offs (USD),51168127.91,51168127.91,0.005,PASS
+D08,36-month measure,Gross within 36 months excluding them ($ millions),866.13,866.1273117,0.005,PASS
+D09,36-month measure,Charge-offs dated exactly on the third anniversary,18,18,0,PASS
+D10,36-month measure,Eligible loans first disbursed on February 29,2930,2930,0,PASS
+D11,36-month measure,"36-month charge-offs, FY2014",671,671,0,PASS
+D12,36-month measure,"36-month charge-offs, FY2015",949,949,0,PASS
+D13,36-month measure,"36-month charge-offs, FY2016",1187,1187,0,PASS
+D14,36-month measure,"36-month charge-offs, FY2017",1131,1131,0,PASS
+D15,36-month measure,"36-month charge-offs, FY2018",1029,1029,0,PASS
+D16,36-month measure,"36-month charge-offs, FY2019",827,827,0,PASS
+D17,36-month measure,"36-month charge-offs, FY2020",381,381,0,PASS
+D18,36-month measure,"36-month charge-offs, FY2021",353,353,0,PASS
+D19,36-month measure,"36-month charge-offs, FY2022",810,810,0,PASS
+D20,36-month measure,"36-month charge-offs, FY2023",1437,1437,0,PASS
+D21,36-month measure,FY2014 charge-off rate using status only (%),6.33,6.331068560840024,0.005,PASS
+D22,36-month measure,FY2023 charge-off rate using status only (%),4.38,4.378283712784588,0.005,PASS
+D23,36-month measure,36-month charge-off rate (%),1.79,1.7872272823554332,0.005,PASS
+D24,36-month measure,Gross 36-month charge-offs as a share of approvals (%),0.408,0.40812772789121277,0.0005,PASS
+D25,36-month measure,Average 36-month charged-off balance (USD),104535,104535.09283304843,0.5,PASS
+I01,Invariants,Loans whose 12/24/36/48-month flags are out of order,0,0,0,PASS
+I02,Invariants,Loans whose charge-off month disagrees with the window flags,0,0,0,PASS
+I03,Invariants,Charge-offs on the third anniversary left out of the 36-month count,0,0,0,PASS
+I04,Invariants,Charge-offs one day after the third anniversary counted,0,0,0,PASS
+I05,Invariants,February 29 loans without a February 28 third anniversary,0,0,0,PASS
+I06,Invariants,Loans exactly on a size-band boundary placed in the higher band,0,0,0,PASS
+E01,Benchmarks,Industry benchmark cells (FY x size band x loan type),100,100,0,PASS
+E02,Benchmarks,"Expected minus actual 36-month charge-offs, whole portfolio",0,0.0,1e-06,PASS
+E03,Benchmarks,Transportation and warehousing: loans,30627,30627,0,PASS
+E04,Benchmarks,Transportation and warehousing: 36-month charge-offs,1003,1003,0,PASS
+E05,Benchmarks,Transportation and warehousing: expected charge-offs,713.01,713.0095792257132,0.005,PASS
+E06,Benchmarks,Transportation and warehousing: observed / expected,1.407,1.4067132184804578,0.0005,PASS
+E07,Benchmarks,Transportation: expected with the sector left out of its peer cells (reference: about 692),692,691.5248754186844,0.5,PASS
+E08,Benchmarks,Funding years in which transportation exceeds its benchmark,10,10,0,PASS
+E09,Benchmarks,Truck transportation (NAICS 484): loans,22528,22528,0,PASS
+E10,Benchmarks,Truck transportation: 36-month charge-offs,761,761,0,PASS
+E11,Benchmarks,Truck transportation: expected charge-offs,551.17,551.1671508646983,0.005,PASS
+E12,Benchmarks,Transportation excluding trucking: 36-month charge-offs,242,242,0,PASS
+E13,Benchmarks,Franchise-tagged loans: observed / expected,1.416,1.4157125534846036,0.0005,PASS
+E14,Benchmarks,Untagged loans: observed / expected,0.962,0.9621776734246529,0.0005,PASS
+F01,Size and loan type,Loans up to $50K,143113,143113,0,PASS
+F02,Size and loan type,Loans $50K to $150K,114979,114979,0,PASS
+F03,Size and loan type,Loans $150K to $350K,89216,89216,0,PASS
+F04,Size and loan type,Loans $350K to $1M,81397,81397,0,PASS
+F05,Size and loan type,Loans above $1M,62279,62279,0,PASS
+F06,Size and loan type,"36-month rate, up to $50K (%)",3.118,3.1178159915591177,0.0005,PASS
+F07,Size and loan type,"36-month rate, $50K to $150K (%)",2.411,2.4108750293531864,0.0005,PASS
+F08,Size and loan type,"36-month rate, $150K to $350K (%)",1.28,1.2800394548063128,0.0005,PASS
+F09,Size and loan type,"36-month rate, $350K to $1M (%)",0.369,0.3685639519884025,0.0005,PASS
+F10,Size and loan type,"36-month rate, above $1M (%)",0.159,0.15896208995006342,0.0005,PASS
+F11,Size and loan type,"Gross charged off, up to $50K ($ millions)",99.32,99.3178933,0.005,PASS
+F12,Size and loan type,"Gross charged off, $50K to $150K ($ millions)",282.59,282.58859861,0.005,PASS
+F13,Size and loan type,"Gross charged off, $150K to $350K ($ millions)",257.63,257.63440193,0.005,PASS
+F14,Size and loan type,"Gross charged off, $350K to $1M ($ millions)",136.87,136.87114957,0.005,PASS
+F15,Size and loan type,"Gross charged off, above $1M ($ millions)",140.88,140.8833962,0.005,PASS
+F16,Size and loan type,Revolving lines: 36-month charge-offs,3633,3633,0,PASS
+F17,Size and loan type,Term loans: 36-month charge-offs,5142,5142,0,PASS
+S01,Sectors,Transportation and warehousing: loans,30627,30627,0,PASS
+S02,Sectors,Transportation and warehousing: 36-month rate (%),3.275,3.2748881705684525,0.0005,PASS
+S03,Sectors,Transportation and warehousing: gross ($ millions),67.94,67.94173584,0.005,PASS
+S04,Sectors,Wholesale trade: loans,23116,23116,0,PASS
+S05,Sectors,Wholesale trade: 36-month rate (%),2.237,2.236546115244852,0.0005,PASS
+S06,Sectors,Wholesale trade: gross ($ millions),64.11,64.10661452,0.005,PASS
+S07,Sectors,Construction: loans,55355,55355,0,PASS
+S08,Sectors,Construction: 36-month rate (%),2.074,2.0738867310992686,0.0005,PASS
+S09,Sectors,Construction: gross ($ millions),126.44,126.44330512,0.005,PASS
+S10,Sectors,Educational services: loans,6983,6983,0,PASS
+S11,Sectors,Educational services: 36-month rate (%),2.034,2.0335099527423743,0.0005,PASS
+S12,Sectors,Educational services: gross ($ millions),13.32,13.32419603,0.005,PASS
+S13,Sectors,Retail trade: loans,64535,64535,0,PASS
+S14,Sectors,Retail trade: 36-month rate (%),1.873,1.8734020299062524,0.0005,PASS
+S15,Sectors,Retail trade: gross ($ millions),119.92,119.92155451,0.005,PASS
+S16,Sectors,Accommodation and food services: loans,65177,65177,0,PASS
+S17,Sectors,Accommodation and food services: 36-month rate (%),1.583,1.5833806404099606,0.0005,PASS
+S18,Sectors,Accommodation and food services: gross ($ millions),145.64,145.63512141,0.005,PASS
+S19,Sectors,Manufacturing: loans,35151,35151,0,PASS
+S20,Sectors,Manufacturing: 36-month rate (%),1.141,1.1407925805809223,0.0005,PASS
+S21,Sectors,Manufacturing: gross ($ millions),51.59,51.59148806,0.005,PASS
+S22,Sectors,Health care and social assistance: loans,43857,43857,0,PASS
+S23,Sectors,Health care and social assistance: 36-month rate (%),0.958,0.957657842533689,0.0005,PASS
+S24,Sectors,Health care and social assistance: gross ($ millions),50.04,50.04015116,0.005,PASS
+S25,Sectors,Agriculture: loans,7089,7089,0,PASS
+S26,Sectors,Agriculture: 36-month rate (%),0.607,0.6065735646776697,0.0005,PASS
+S27,Sectors,Agriculture: gross ($ millions),2.39,2.38977987,0.005,PASS
+S28,Sectors,Accommodation and food services: approved amount ($ billions),42.05,42.0518064,0.005,PASS
+S29,Sectors,Accommodation and food services: share of 36-month gross charge-offs (%),15.88,15.876577503963025,0.005,PASS
+S30,Sectors,Transportation 36-month rate excluding FY2020-FY2021 (%),3.66,3.65999046256557,0.005,PASS
+N01,Geography,Massachusetts: loans,16159,16159,0,PASS
+N02,Geography,Massachusetts: 36-month charge-offs,260,260,0,PASS
+N03,Geography,Connecticut: loans,5650,5650,0,PASS
+N04,Geography,Connecticut: 36-month charge-offs,80,80,0,PASS
+N05,Geography,Rhode Island: loans,2396,2396,0,PASS
+N06,Geography,Rhode Island: 36-month charge-offs,31,31,0,PASS
+N07,Geography,Maine: loans,2739,2739,0,PASS
+N08,Geography,Maine: 36-month charge-offs,22,22,0,PASS
+N09,Geography,Vermont: loans,1848,1848,0,PASS
+N10,Geography,Vermont: 36-month charge-offs,12,12,0,PASS
+N11,Geography,New Hampshire: loans,4081,4081,0,PASS
+N12,Geography,New Hampshire: 36-month charge-offs,26,26,0,PASS
+R01,Reporting tables,LoanRisk: loans,490984,490984,0,PASS
+R02,Reporting tables,LoanRisk: 36-month charge-offs,8775,8775,0,PASS
+R03,Reporting tables,LoanRisk: gross charged off within 36 months (USD),917295439.61,917295439.61,0.005,PASS
+R04,Reporting tables,LoanRisk: approved amount (USD),224756951543.0,224756951543.0,0.005,PASS
+R05,Reporting tables,LoanRisk: expected charge-offs,8775,8775.0,1e-06,PASS
+R06,Reporting tables,"Non-empty cells at FY x sector x band x loan type x franchise (reference: 3,000)",3000,3000,0,PASS
+R07,Reporting tables,LoanRisk filtered to revolving lines: loans,141979,141979,0,PASS
+R08,Reporting tables,LoanRisk filtered to revolving lines: charge-offs,3633,3633,0,PASS
+R09,Reporting tables,LoanRisk filtered to revolving lines: rate (%),2.56,2.558829122616725,0.005,PASS
+R10,Reporting tables,CohortCurve at month 12: cumulative charge-offs,373,373,0,PASS
+R11,Reporting tables,CohortCurve at month 24: cumulative charge-offs,3426,3426,0,PASS
+R12,Reporting tables,CohortCurve at month 36: cumulative charge-offs,8775,8775,0,PASS
+R13,Reporting tables,CohortCurve at month 48 equals the 48-month charge-offs of FY2014-FY2022,12583,12583,0,PASS
+R14,Reporting tables,CohortCurve cumulative counts that fall from one month to the next,0,0,0,PASS
+R15,Reporting tables,CohortCurve months beyond a cohort's full follow-up,0,0,0,PASS
+R16,Reporting tables,SubsectorRisk: loans,490984,490984,0,PASS
+R17,Reporting tables,SubsectorRisk: 36-month charge-offs,8775,8775,0,PASS
+R18,Reporting tables,Processing methods mapped to a program group,30,30,0,PASS
+R19,Reporting tables,Processing methods in the data without a program group,0,0,0,PASS
+R20,Reporting tables,SBA Express: eligible loans,224273,224273,0,PASS
+R21,Reporting tables,Preferred Lenders: eligible loans,194415,194415,0,PASS
+R22,Reporting tables,Other standard 7(a): eligible loans,34043,34043,0,PASS
+R23,Reporting tables,Small-loan and mission: eligible loans,31579,31579,0,PASS
+R24,Reporting tables,Working capital and trade: eligible loans,6674,6674,0,PASS
+R25,Reporting tables,SBA Express: all records,414397,414397,0,PASS
+R26,Reporting tables,Preferred Lenders: all records,398555,398555,0,PASS
+R27,Reporting tables,Other standard 7(a): all records,67089,67089,0,PASS
+R28,Reporting tables,Small-loan and mission: all records,56606,56606,0,PASS
+R29,Reporting tables,Working capital and trade: all records,12748,12748,0,PASS
+R30,Reporting tables,Audit: records remaining after the last exclusion,490984,490984,0,PASS
+X02,Python profile vs SQL,Records whose first failed rule is 02,119685,119685,0,PASS
+X03,Python profile vs SQL,Records whose first failed rule is 03,21523,21523,0,PASS
+X04,Python profile vs SQL,Records whose first failed rule is 04,266,266,0,PASS
+X05,Python profile vs SQL,Records whose first failed rule is 05,156798,156798,0,PASS
+X06,Python profile vs SQL,Records whose first failed rule is 06,5,5,0,PASS
+X07,Python profile vs SQL,Records whose first failed rule is 07,160068,160068,0,PASS
+X08,Python profile vs SQL,Records whose first failed rule is 08,22,22,0,PASS
+X09,Python profile vs SQL,Records whose first failed rule is 09,18,18,0,PASS
+X10,Python profile vs SQL,Records whose first failed rule is 10,15,15,0,PASS
+X12,Python profile vs SQL,Records whose first failed rule is 12,10,10,0,PASS
+X14,Python profile vs SQL,Records whose first failed rule is 14,1,1,0,PASS
+X16,Python profile vs SQL,Records whose first failed rule is 16,490984,490984,0,PASS

@@ -22,6 +22,7 @@ import time
 from array import array
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +89,16 @@ def write_csv(name: str, headers: list[str], rows: list[list]) -> None:
 def short(text: str, width: int = 60) -> str:
     text = " ".join(str(text).split())
     return text if len(text) <= width else text[: width - 1] + "…"
+
+
+def to_cents(dollars: float) -> int:
+    """Dollars to integer cents, rounding half up on the published decimal value.
+
+    Python's round() rounds half to even, and one SBA-guaranteed amount is published with a
+    fraction of a cent ($3,749,992.425), so round() would differ from standard money
+    rounding and from SQLite's ROUND() by one cent.
+    """
+    return int((Decimal(repr(dollars)) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 def band_of(cents: int) -> int:
@@ -516,13 +527,13 @@ def analyze(R: dict) -> dict:
             continue
 
         fy, _, month_end, _ = day_info(f)
-        cents = round(amt * 100)
+        cents = to_cents(amt)
         band = band_of(cents)
         method = meth_a[i]
         e["loans"] += 1
         e["approved_cents"] += cents
         if guar == guar:
-            e["guaranteed_cents"] += round(guar * 100)
+            e["guaranteed_cents"] += to_cents(guar)
         e["franchise_tag"] += fr_a[i] > 0
         e_fy[fy] += 1
         e_fy_me[fy] += month_end
@@ -540,7 +551,7 @@ def analyze(R: dict) -> dict:
                 e["co12"] += c <= end12
                 e["boundary_day"] += c == end36
                 if gross == gross:
-                    gross_cents = round(gross * 100)
+                    gross_cents = to_cents(gross)
                     e["gross36_cents"] += gross_cents
                     if gross_cents > cents:
                         e["flagged"] += 1

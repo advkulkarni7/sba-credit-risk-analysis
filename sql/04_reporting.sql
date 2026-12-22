@@ -74,6 +74,7 @@ SELECT
     l.sector_code                AS SectorCode,
     l.sector                     AS Sector,
     l.subsector_code             AS SubsectorCode,
+    COALESCE(n.subsector, 'NAICS ' || l.subsector_code) AS Subsector,
     l.band                       AS SizeOrder,
     l.band_label                 AS SizeBand,
     l.facility                   AS Facility,
@@ -84,7 +85,8 @@ SELECT
     SUM(e.exp_industry)          AS Expected36
 FROM loans AS l
 JOIN loan_expected AS e ON e.loan_id = l.loan_id
-GROUP BY l.fy, l.sector_code, l.sector, l.subsector_code, l.band, l.band_label, l.facility;
+LEFT JOIN ref_subsector AS n ON n.subsector_code = l.subsector_code
+GROUP BY l.fy, l.sector_code, l.sector, l.subsector_code, n.subsector, l.band, l.band_label, l.facility;
 
 -- Monthly cumulative cohort curves: share of each cohort charged off by month m of loan life.
 -- Each funding year runs to the month every one of its loans has reached by the

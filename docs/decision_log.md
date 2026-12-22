@@ -19,6 +19,8 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 | D-013 | Report charge-off amounts as published; flag those above approval; test excluding and capping | Accepted |
 | D-014 | Group the 30 processing methods into five program groups for benchmarks | Accepted |
 | D-015 | Treat fields with known limits cautiously (term, business age, jobs, geography, NAICS) | Accepted |
+| D-016 | Frequency review: transportation and warehousing, starting with truck transportation | PROVISIONAL |
+| D-017 | Balance review: accommodation and food services, focused on restaurants | PROVISIONAL |
 
 ---
 
@@ -184,3 +186,30 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 - **SoldSecMrktInd:** blank in 74% of rows. Blank means "not reported as sold".
 - **Geography:** use `ProjectState`, not `BorrState`; they differ in 1,512 rows. `ProjectState` includes the territories PR, GU, VI, MP, FM, AS and MH.
 - **NAICS:** all codes are 6-digit and map to a valid sector. Three-digit subsectors can move between NAICS revisions, so subsector work stays inside stable codes such as 484, 721 and 722.
+
+## D-016 Frequency review sector (PROVISIONAL)
+- **Status:** PROVISIONAL. Chosen on 2026-12-22 under the owner's instruction to pick what the evidence best supports; awaiting review. Evidence: `reports/findings.md` sections 3–4. Robustness: `reports/robustness.md` (Phase 5).
+- **Decision:** Recommend transportation and warehousing for a review of charge-off frequency, starting with truck transportation (NAICS 484).
+- **Evidence:**
+  - It has the highest 36-month rate of the 16 rankable sectors: 3.27% (95% CI 3.08–3.48%), against 1.79% for the portfolio.
+  - It has the highest observed/expected ratio: 1.41 (95% CI 1.32–1.50), or 1.45 when the sector is left out of its own peer cells.
+  - It exceeds its benchmark in all 10 funding years.
+  - Truck transportation accounts for 210 of the sector's 290 excess charge-offs (72%) and 70% of its charged-off dollars.
+  - Trucking cohorts deteriorated sharply: loans funded in FY2023 charged off at 7.01% within 36 months (O/E 1.68) and FY2022 at 4.23%, against 1.4–1.5% for FY2020–FY2021.
+- **Alternatives considered:**
+  - *Wholesale trade* has almost the same ratio (1.41, CI 1.29–1.53) and is above benchmark in 10 of 10 years. But its raw rate is lower (2.24%) and its excess is about half (149 charge-offs). It is a strong runner-up.
+  - *Construction* has the third-highest raw rate (2.07%), but its ratio is 0.97, so its loan mix explains it.
+- **Limits:** The ratios control for funding year, size band and loan type only (D-006). Terms, collateral, servicing and borrower credit quality are unobserved.
+
+## D-017 Balance review sector (PROVISIONAL)
+- **Status:** PROVISIONAL. Chosen on 2026-12-22 under the owner's instruction; awaiting review. Evidence: `reports/findings.md` section 5.
+- **Decision:** Recommend accommodation and food services for a review of large charged-off balances, focused on restaurants (NAICS 722). Frame it as exposure concentration, not elevated risk.
+- **Evidence:**
+  - It has the largest gross charged-off balance within 36 months: $145.6M, 15.9% of the portfolio total.
+  - Restaurants hold $133.5M of that (92%) from 1,017 charge-offs, the most of any subsector by both count and dollars. The next subsector is specialty trade contractors at $78.5M.
+  - The sector's share of charged-off dollars (15.9%) is below its share of approvals (18.7%), giving a concentration index of 0.85.
+  - Restaurants charge off slightly more than similar loans (O/E 1.08), while hotels (721) rarely do (O/E 0.34).
+- **Alternatives considered:**
+  - *Construction* lost $126.4M on just 6.8% of approvals: concentration index 2.03, with gross charged off at 0.83% of approvals, twice the portfolio rate. It is the better choice if the review is meant to target loss per dollar lent rather than absolute dollars.
+  - *Transportation* has the highest concentration index (2.31), but its total is smaller ($67.9M).
+- **Limits:** Gross charge-offs include guaranteed and unguaranteed portions and are not realized losses. 351 of the 36-month amounts exceed their approval; Phase 5 tests whether excluding or capping them changes the ranking.

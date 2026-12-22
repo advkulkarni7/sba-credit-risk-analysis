@@ -351,6 +351,10 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
         (SELECT MAX(MonthsSinceFunding) FROM CohortCurve WHERE FundingFY = 2023), 0
     UNION ALL SELECT 'R36', 'Reporting tables', 'Last month of the FY2022 cohort curve', 48,
         (SELECT MAX(MonthsSinceFunding) FROM CohortCurve WHERE FundingFY = 2022), 0
+    UNION ALL SELECT 'R37', 'Reporting tables', 'Eligible loans whose subsector has no name', 0,
+        (SELECT COUNT(*) FROM loans WHERE subsector_code NOT IN (SELECT subsector_code FROM ref_subsector)), 0
+    UNION ALL SELECT 'R38', 'Reporting tables', 'SubsectorRisk rows without a subsector name', 0,
+        (SELECT COUNT(*) FROM SubsectorRisk WHERE Subsector LIKE 'NAICS %'), 0
 )
 SELECT
     check_id, area, description, expected, actual, tolerance,

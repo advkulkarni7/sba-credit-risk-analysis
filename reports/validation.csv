@@ -189,6 +189,8 @@ R33,Reporting tables,bench_cells: loans with 48 months of follow-up,442449,44244
 R34,Reporting tables,Funding years whose cohort curve does not end exactly at its full follow-up,0,0,0,PASS
 R35,Reporting tables,Last month of the FY2023 cohort curve,36,36,0,PASS
 R36,Reporting tables,Last month of the FY2022 cohort curve,48,48,0,PASS
+R37,Reporting tables,Eligible loans whose subsector has no name,0,0,0,PASS
+R38,Reporting tables,SubsectorRisk rows without a subsector name,0,0,0,PASS
 X02,Python profile vs SQL,Records whose first failed rule is 02,119685,119685,0,PASS
 X03,Python profile vs SQL,Records whose first failed rule is 03,21523,21523,0,PASS
 X04,Python profile vs SQL,Records whose first failed rule is 04,266,266,0,PASS

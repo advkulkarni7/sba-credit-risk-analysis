@@ -25,14 +25,14 @@ A commercial lender wants to grow small-business lending without taking on avoid
 ## Approach
 ```mermaid
 flowchart LR
-    A[SBA 7(a) FOIA CSVs<br/>949,395 records] --> B[Python ingestion<br/>trim, NULLs, row hash]
-    B --> C[SQLite: screening rules<br/>490,984 eligible loans]
-    C --> D[Cohorts and<br/>36-month flags]
-    D --> E[Peer benchmarks<br/>observed ÷ expected]
-    E --> F[SQL analysis +<br/>Python statistics]
-    F --> G[Power BI dashboard]
-    F --> H[Excel reconciliation]
-    F --> I[Decision memo]
+    A["SBA 7(a) FOIA CSVs<br/>949,395 records"] --> B["Python ingestion<br/>trim, NULLs, row hash"]
+    B --> C["SQLite screening rules<br/>490,984 eligible loans"]
+    C --> D["Cohorts and<br/>36-month flags"]
+    D --> E["Peer benchmarks<br/>observed ÷ expected"]
+    E --> F["SQL analysis and<br/>Python statistics"]
+    F --> G["Power BI dashboard"]
+    F --> H["Excel reconciliation"]
+    F --> I["Decision memo"]
 ```
 1. **An equal observation window.** A loan counts as charged off only if the charge-off falls within **36 months of first disbursement**. Every loan gets the same follow-up, so older and newer cohorts are compared fairly.
 2. **A defensible population.**

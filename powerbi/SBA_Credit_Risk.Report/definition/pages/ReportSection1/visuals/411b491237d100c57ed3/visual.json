@@ -46,7 +46,7 @@
                 }
               },
               "queryRef": "LoanRisk.Rate 36m",
-              "nativeQueryRef": "36-month rate",
+              "nativeQueryRef": "Rate 36m",
               "displayName": "36-month rate"
             },
             {
@@ -61,7 +61,7 @@
                 }
               },
               "queryRef": "LoanRisk.Status-only Rate",
-              "nativeQueryRef": "Current status",
+              "nativeQueryRef": "Status-only Rate",
               "displayName": "Current status"
             }
           ]
@@ -127,6 +127,13 @@
               "expr": {
                 "Literal": {
                   "Value": "'Top'"
+                }
+              }
+            },
+            "showTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

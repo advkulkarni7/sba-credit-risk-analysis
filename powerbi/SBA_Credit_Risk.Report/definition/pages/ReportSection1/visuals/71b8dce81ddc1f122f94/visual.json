@@ -27,7 +27,7 @@
                 }
               },
               "queryRef": "LoanRisk.Rate 36m",
-              "nativeQueryRef": "36-month charge-off rate",
+              "nativeQueryRef": "Rate 36m",
               "displayName": "36-month charge-off rate"
             }
           ]

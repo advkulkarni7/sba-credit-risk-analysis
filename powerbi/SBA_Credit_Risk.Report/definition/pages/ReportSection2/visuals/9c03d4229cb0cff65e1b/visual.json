@@ -2,70 +2,123 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "9c03d4229cb0cff65e1b",
   "position": {
-    "x": 10,
-    "y": 366,
+    "x": 520,
+    "y": 450,
     "z": 7000,
-    "height": 346,
-    "width": 640,
+    "height": 262,
+    "width": 743,
     "tabOrder": 7000
   },
   "visual": {
-    "visualType": "pivotTable",
+    "visualType": "tableEx",
     "query": {
       "queryState": {
-        "Rows": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "DimSector"
-                    }
-                  },
-                  "Property": "Sector"
-                }
-              },
-              "queryRef": "DimSector.Sector",
-              "nativeQueryRef": "Sector",
-              "active": true
-            }
-          ]
-        },
-        "Columns": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "DimFiscalYear"
-                    }
-                  },
-                  "Property": "FYLabel"
-                }
-              },
-              "queryRef": "DimFiscalYear.FYLabel",
-              "nativeQueryRef": "FYLabel",
-              "active": true
-            }
-          ]
-        },
         "Values": {
           "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimSubsector"
+                    }
+                  },
+                  "Property": "Subsector"
+                }
+              },
+              "queryRef": "DimSubsector.Subsector",
+              "nativeQueryRef": "Subsector",
+              "displayName": "Subsector"
+            },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "LoanRisk"
+                      "Entity": "SubsectorRisk"
                     }
                   },
-                  "Property": "Observed to Expected"
+                  "Property": "Subsector Loans"
                 }
               },
-              "queryRef": "LoanRisk.Observed to Expected",
-              "nativeQueryRef": "Observed to Expected"
+              "queryRef": "SubsectorRisk.Subsector Loans",
+              "nativeQueryRef": "Subsector Loans",
+              "displayName": "Loans"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Rate 36m"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Rate 36m",
+              "nativeQueryRef": "Subsector Rate 36m",
+              "displayName": "Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Observed to Expected"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Observed to Expected",
+              "nativeQueryRef": "Subsector Observed to Expected",
+              "displayName": "O/E"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Excess"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Excess",
+              "nativeQueryRef": "Subsector Excess",
+              "displayName": "Excess"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Gross"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Gross",
+              "nativeQueryRef": "Subsector Gross",
+              "displayName": "Gross charged off"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Dollars Observed to Expected"
+                }
+              },
+              "queryRef": "SubsectorRisk.Subsector Dollars Observed to Expected",
+              "nativeQueryRef": "Subsector Dollars Observed to Expected",
+              "displayName": "Dollar O/E"
             }
           ]
         }
@@ -77,10 +130,10 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "LoanRisk"
+                    "Entity": "SubsectorRisk"
                   }
                 },
-                "Property": "Observed to Expected"
+                "Property": "Subsector Excess"
               }
             },
             "direction": "Descending"
@@ -90,106 +143,16 @@
       }
     },
     "objects": {
-      "subTotals": [
+      "total": [
         {
           "properties": {
-            "rowSubtotals": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            },
-            "columnSubtotals": {
+            "totals": {
               "expr": {
                 "Literal": {
                   "Value": "false"
                 }
               }
             }
-          }
-        }
-      ],
-      "values": [
-        {
-          "properties": {
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "FillRule": {
-                      "Input": {
-                        "Measure": {
-                          "Expression": {
-                            "SourceRef": {
-                              "Entity": "LoanRisk"
-                            }
-                          },
-                          "Property": "Observed to Expected"
-                        }
-                      },
-                      "FillRule": {
-                        "linearGradient3": {
-                          "min": {
-                            "color": {
-                              "Literal": {
-                                "Value": "'#257de0'"
-                              }
-                            },
-                            "value": {
-                              "Literal": {
-                                "Value": "0.4D"
-                              }
-                            }
-                          },
-                          "mid": {
-                            "color": {
-                              "Literal": {
-                                "Value": "'#efefef'"
-                              }
-                            },
-                            "value": {
-                              "Literal": {
-                                "Value": "1.0D"
-                              }
-                            }
-                          },
-                          "max": {
-                            "color": {
-                              "Literal": {
-                                "Value": "'#ec4647'"
-                              }
-                            },
-                            "value": {
-                              "Literal": {
-                                "Value": "1.6D"
-                              }
-                            }
-                          },
-                          "nullColoringStrategy": {
-                            "strategy": {
-                              "Literal": {
-                                "Value": "'asZero'"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "dataViewWildcard": {
-                  "matchingOption": 1
-                }
-              }
-            ],
-            "metadata": "LoanRisk.Observed to Expected"
           }
         }
       ]
@@ -207,8 +170,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Transportation and wholesale trade exceed their benchmark in every year'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "SubsectorRisk"
+                    }
+                  },
+                  "Property": "Subsector Table Title"
                 }
               }
             },
@@ -230,73 +198,43 @@
       {
         "name": "Filterccf599fc13054d44",
         "field": {
-          "Column": {
+          "Measure": {
             "Expression": {
               "SourceRef": {
-                "Entity": "DimSector"
+                "Entity": "SubsectorRisk"
               }
             },
-            "Property": "Sector"
+            "Property": "Subsector Loans"
           }
         },
-        "type": "Categorical",
+        "type": "Advanced",
         "filter": {
           "Version": 2,
           "From": [
             {
-              "Name": "d",
-              "Entity": "DimSector",
+              "Name": "m",
+              "Entity": "SubsectorRisk",
               "Type": 0
             }
           ],
           "Where": [
             {
               "Condition": {
-                "Not": {
-                  "Expression": {
-                    "In": {
-                      "Expressions": [
-                        {
-                          "Column": {
-                            "Expression": {
-                              "SourceRef": {
-                                "Source": "d"
-                              }
-                            },
-                            "Property": "Sector"
-                          }
+                "Comparison": {
+                  "ComparisonKind": 2,
+                  "Left": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "m"
                         }
-                      ],
-                      "Values": [
-                        [
-                          {
-                            "Literal": {
-                              "Value": "'Utilities'"
-                            }
-                          }
-                        ],
-                        [
-                          {
-                            "Literal": {
-                              "Value": "'Mining, oil and gas'"
-                            }
-                          }
-                        ],
-                        [
-                          {
-                            "Literal": {
-                              "Value": "'Public administration'"
-                            }
-                          }
-                        ],
-                        [
-                          {
-                            "Literal": {
-                              "Value": "'Management of companies'"
-                            }
-                          }
-                        ]
-                      ]
+                      },
+                      "Property": "Subsector Loans"
+                    }
+                  },
+                  "Right": {
+                    "Literal": {
+                      "Value": "200L"
                     }
                   }
                 }
@@ -304,22 +242,7 @@
             }
           ]
         },
-        "howCreated": "User",
-        "objects": {
-          "general": [
-            {
-              "properties": {
-                "isInvertedSelectionMode": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "true"
-                    }
-                  }
-                }
-              }
-            }
-          ]
-        }
+        "howCreated": "User"
       }
     ]
   }

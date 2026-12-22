@@ -2,15 +2,15 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "35a9b151dadab89692d6",
   "position": {
-    "x": 475,
+    "x": 820,
     "y": 62,
     "z": 5000,
-    "height": 296,
-    "width": 390,
+    "height": 380,
+    "width": 443,
     "tabOrder": 5000
   },
   "visual": {
-    "visualType": "lineChart",
+    "visualType": "clusteredBarChart",
     "query": {
       "queryState": {
         "Category": {
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "CohortCurve"
+                      "Entity": "DimSector"
                     }
                   },
-                  "Property": "MonthsSinceFunding"
+                  "Property": "Sector"
                 }
               },
-              "queryRef": "CohortCurve.MonthsSinceFunding",
-              "nativeQueryRef": "MonthsSinceFunding",
+              "queryRef": "DimSector.Sector",
+              "nativeQueryRef": "Sector",
               "active": true
             }
           ]
@@ -39,33 +39,74 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "CohortCurve"
+                      "Entity": "LoanRisk"
                     }
                   },
-                  "Property": "Cohort Cumulative Rate"
+                  "Property": "Observed to Expected"
                 }
               },
-              "queryRef": "CohortCurve.Cohort Cumulative Rate",
-              "nativeQueryRef": "Cohort Cumulative Rate"
+              "queryRef": "LoanRisk.Observed to Expected",
+              "nativeQueryRef": "Observed to Expected"
             }
           ]
         },
-        "Series": {
+        "Tooltips": {
           "projections": [
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "DimFiscalYear"
+                      "Entity": "LoanRisk"
                     }
                   },
-                  "Property": "FYLabel"
+                  "Property": "Observed to Expected Lower"
                 }
               },
-              "queryRef": "DimFiscalYear.FYLabel",
-              "nativeQueryRef": "FYLabel",
-              "active": true
+              "queryRef": "LoanRisk.Observed to Expected Lower",
+              "nativeQueryRef": "Observed to Expected Lower"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LoanRisk"
+                    }
+                  },
+                  "Property": "Observed to Expected Upper"
+                }
+              },
+              "queryRef": "LoanRisk.Observed to Expected Upper",
+              "nativeQueryRef": "Observed to Expected Upper"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LoanRisk"
+                    }
+                  },
+                  "Property": "Charge-offs 36m"
+                }
+              },
+              "queryRef": "LoanRisk.Charge-offs 36m",
+              "nativeQueryRef": "Charge-offs 36m"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LoanRisk"
+                    }
+                  },
+                  "Property": "Expected Charge-offs"
+                }
+              },
+              "queryRef": "LoanRisk.Expected Charge-offs",
+              "nativeQueryRef": "Expected Charge-offs"
             }
           ]
         }
@@ -74,16 +115,16 @@
         "sort": [
           {
             "field": {
-              "Column": {
+              "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "CohortCurve"
+                    "Entity": "LoanRisk"
                   }
                 },
-                "Property": "MonthsSinceFunding"
+                "Property": "Observed to Expected"
               }
             },
-            "direction": "Ascending"
+            "direction": "Descending"
           }
         ],
         "isDefaultSort": false
@@ -100,24 +141,10 @@
                 }
               }
             },
-            "axisType": {
+            "maxMarginFactor": {
               "expr": {
                 "Literal": {
-                  "Value": "'Scalar'"
-                }
-              }
-            },
-            "start": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
-                }
-              }
-            },
-            "end": {
-              "expr": {
-                "Literal": {
-                  "Value": "60D"
+                  "Value": "45L"
                 }
               }
             }
@@ -137,7 +164,7 @@
           }
         }
       ],
-      "legend": [
+      "y1AxisReferenceLine": [
         {
           "properties": {
             "show": {
@@ -147,13 +174,55 @@
                 }
               }
             },
-            "position": {
+            "displayName": {
               "expr": {
                 "Literal": {
-                  "Value": "'Top'"
+                  "Value": "'Same as similar loans'"
+                }
+              }
+            },
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "1.0D"
+                }
+              }
+            },
+            "lineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#666666'"
+                    }
+                  }
+                }
+              }
+            },
+            "style": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            },
+            "dataLabelShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "dataLabelText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'NameAndValue'"
                 }
               }
             }
+          },
+          "selector": {
+            "id": "0"
           }
         }
       ]
@@ -172,7 +241,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Loans funded in FY2023 charged off fastest in their first three years'"
+                  "Value": "'Transportation and wholesale trade charge off about 40% more than similar loans'"
                 }
               }
             },
@@ -194,71 +263,45 @@
       {
         "name": "Filter094d4f8b8c7f9e23",
         "field": {
-          "Column": {
+          "Measure": {
             "Expression": {
               "SourceRef": {
-                "Entity": "DimFiscalYear"
+                "Entity": "LoanRisk"
               }
             },
-            "Property": "FYLabel"
+            "Property": "Rankable"
           }
         },
-        "type": "Categorical",
+        "type": "Advanced",
         "filter": {
           "Version": 2,
           "From": [
             {
-              "Name": "d",
-              "Entity": "DimFiscalYear",
+              "Name": "m",
+              "Entity": "LoanRisk",
               "Type": 0
             }
           ],
           "Where": [
             {
               "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "d"
-                          }
-                        },
-                        "Property": "FYLabel"
-                      }
+                "Comparison": {
+                  "ComparisonKind": 0,
+                  "Left": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "m"
+                        }
+                      },
+                      "Property": "Rankable"
                     }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'FY2014'"
-                        }
-                      }
-                    ],
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'FY2021'"
-                        }
-                      }
-                    ],
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'FY2022'"
-                        }
-                      }
-                    ],
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'FY2023'"
-                        }
-                      }
-                    ]
-                  ]
+                  },
+                  "Right": {
+                    "Literal": {
+                      "Value": "1L"
+                    }
+                  }
                 }
               }
             }

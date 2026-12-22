@@ -65,7 +65,7 @@ The report folder uses Power BI's PBIR format: a `definition` folder of small JS
 
 ## Part C — Build the pages (canvas 1280 × 720)
 
-**Pages 1 and 2 are already in the report file**, written by `python/powerbi_project.py --pages 1 2` from the tables below. Open the project, click **Refresh**, apply the theme (Part A, step 5) and check the pages against Part D. Pages 3 and 4 are written the same way, one at a time. Close the project in Power BI Desktop before the script runs again, or Desktop overwrites the files when it saves.
+**Pages 1, 2 and 3 are already in the report file**, written by `python/powerbi_project.py --pages 1 2 3` from the tables below. Open the project, click **Refresh**, apply the theme (Part A, step 5) and check the pages against Part D. Page 4 is written the same way. Close the project in Power BI Desktop before the script runs again, or Desktop overwrites the files when it saves.
 
 Put the slicers in one row at the top of each page. All charts on a page respond to the same slicers.
 
@@ -89,11 +89,10 @@ Layout in the file: slicers across the top, then the four cards; chart 6 fills t
 | 2 | Bar chart | Y: `DimSector[Sector]`; X: `[Observed to Expected]`. Visual filter: `[Rankable]` is 1 | "Transportation and wholesale trade charge off about 40% more than similar loans". Analytics: constant line at 1.0, labeled "Same as similar loans". Tooltips: the 95% interval (`[Observed to Expected Lower]`, `[Observed to Expected Upper]`), charge-offs and expected. Error bars are not in the file; add them under Analytics > Error bars if wanted |
 | 3 | Matrix | Rows: `DimSector[Sector]`; Columns: `DimFiscalYear[FYLabel]`; Values: `[Observed to Expected]` | "Transportation and wholesale trade exceed their benchmark in every year". Cell background: diverging scale, minimum blue `#257de0`, center **1.0** gray `#efefef`, maximum red `#ec4647`. Filter out Utilities, Mining, Public administration and Management of companies (too small to rank) |
 | 4 | Table | `DimSubsector[Subsector]`, `[Subsector Loans]`, `[Subsector Rate 36m]`, `[Subsector Observed to Expected]`, `[Subsector Excess]`, `[Subsector Gross]`, `[Subsector Dollars Observed to Expected]`. Visual filter: `[Subsector Loans]` ≥ 200; sort by Excess, descending | Title from `[Subsector Table Title]`, so it stays true for any sector; by default "Within transportation and warehousing, truck transportation holds 72% of the excess charge-offs". With Construction selected, building construction shows dollars at 1.91 times similar loans |
-| 5 | Line chart | X: `WindowSensitivity[WindowMonths]` (categorical); Y: `[Window Rate]`; Legend: `DimSector[Sector]`, filtered to Transportation and warehousing and Wholesale trade | "Transportation stays first at every observation window" |
 
-Slicers, all dropdowns: `DimSector[Sector]` (single select, default *Transportation and warehousing*, headed "Sector (subsector table)"), `DimSizeBand[SizeBand]` and `DimLoanType[Facility]`. The sector slicer drives only chart 4: charts 1, 2, 3 and 5 have their interaction with it set to None (Format > Edit interactions), so they always show every sector.
+Slicers, all dropdowns: `DimSector[Sector]` (single select, default *Transportation and warehousing*, headed "Sector (subsector table)"), `DimSizeBand[SizeBand]` and `DimLoanType[Facility]`. The sector slicer drives only chart 4: charts 1, 2 and 3 have their interaction with it set to None (Format > Edit interactions), so they always show every sector.
 
-Layout in the file: slicers across the top; charts 2, 1 and 5 in the top row; the matrix (3) and the subsector table (4) in the bottom row. Tooltip text for the ratio: "Observed ÷ expected. Expected = what loans with the same funding year, size band and loan type charged off. 1.0 = same as similar loans."
+Layout in the file: slicers across the top; the matrix (3) and the sector chart (2) in the top row, both tall enough to show all 16 sectors without scrolling; the cohort curves (1) and the subsector table (4) in the bottom row. The observation-window chart is on page 4 with the other robustness checks. Tooltip text for the ratio: "Observed ÷ expected. Expected = what loans with the same funding year, size band and loan type charged off. 1.0 = same as similar loans."
 
 ### Page 3 — Loan type, size and program
 | # | Visual | Fields | Title / settings |
@@ -102,7 +101,9 @@ Layout in the file: slicers across the top; charts 2, 1 and 5 in the top row; th
 | 2 | 100% stacked bar | Y: `DimLoanType[Facility]`; X: `[Loans]`; Legend: `DimProgramGroup[ProgramGroup]` | "97% of revolving lines are SBA Express loans" |
 | 3 | Clustered column | X: `DimSizeBand[SizeBand]`; Y: `[Rate 36m]` and `[Rate 48m]` | "Smaller loans charge off far more often; the gap narrows with longer follow-up" |
 | 4 | Clustered bar | Y: `DimFranchise[FranchiseTag]`; X: `[Rate 36m]` and `[Benchmark Rate]` | "Franchise loans look average but run 42% above their benchmark" |
-| 5 | Text box | Copy the two recommendations from `reports/memo.md`: transportation (starting with trucking) for frequency, construction for charged-off balances | Title: "Recommendations" |
+| 5 | Text box | The two recommendations from `reports/memo.md`: transportation (starting with trucking) for frequency, construction for charged-off balances; restaurants as the largest pool | Heading "Recommendations" |
+
+No slicers on this page. Layout in the file: charts 1 and 2 in the top row; charts 3 and 4 and the text box in the bottom row. Legend titles are hidden on every chart.
 
 ### Page 4 — Methodology and data quality (optional)
 | # | Visual | Fields | Title / settings |
@@ -111,6 +112,7 @@ Layout in the file: slicers across the top; charts 2, 1 and 5 in the top row; th
 | 2 | Line chart | X: `DateConventions[FundingFY]`; Y: `[Share Dated First of Month]` and `[Share Dated Month-end]` | "Disbursement dates were recorded three different ways" |
 | 3 | Card | `[Validation Status]` | Shows "228 of 228 checks pass" |
 | 4 | Text box | Definitions: 36-month window, observed/expected, the ranking rule (1,000 loans and 20 expected), gross ≠ loss | Source: SBA 7(a) FOIA data as of 2026-09-30 |
+| 5 | Line chart | X: `WindowSensitivity[WindowMonths]` (categorical); Y: `[Window Rate]`; Legend: `DimSector[Sector]`, filtered to Transportation and warehousing and Wholesale trade | "Transportation stays first at every observation window" (moved here from page 2) |
 
 ---
 

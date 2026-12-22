@@ -27,7 +27,7 @@
                 }
               },
               "queryRef": "LoanRisk.Loans",
-              "nativeQueryRef": "Eligible loans",
+              "nativeQueryRef": "Loans",
               "displayName": "Eligible loans"
             }
           ]

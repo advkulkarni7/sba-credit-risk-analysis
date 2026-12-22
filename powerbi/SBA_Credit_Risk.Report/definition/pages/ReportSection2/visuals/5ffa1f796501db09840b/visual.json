@@ -27,7 +27,7 @@
                 }
               },
               "queryRef": "DimSizeBand.SizeBand",
-              "nativeQueryRef": "Size band",
+              "nativeQueryRef": "SizeBand",
               "displayName": "Size band",
               "active": true
             }

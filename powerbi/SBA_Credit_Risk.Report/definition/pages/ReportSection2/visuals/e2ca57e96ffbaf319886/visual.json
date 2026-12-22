@@ -5,15 +5,15 @@
     "x": 10,
     "y": 62,
     "z": 4000,
-    "height": 296,
-    "width": 455,
+    "height": 380,
+    "width": 800,
     "tabOrder": 4000
   },
   "visual": {
-    "visualType": "clusteredBarChart",
+    "visualType": "pivotTable",
     "query": {
       "queryState": {
-        "Category": {
+        "Rows": {
           "projections": [
             {
               "field": {
@@ -32,7 +32,26 @@
             }
           ]
         },
-        "Y": {
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimFiscalYear"
+                    }
+                  },
+                  "Property": "FYLabel"
+                }
+              },
+              "queryRef": "DimFiscalYear.FYLabel",
+              "nativeQueryRef": "FYLabel",
+              "active": true
+            }
+          ]
+        },
+        "Values": {
           "projections": [
             {
               "field": {
@@ -47,66 +66,6 @@
               },
               "queryRef": "LoanRisk.Observed to Expected",
               "nativeQueryRef": "Observed to Expected"
-            }
-          ]
-        },
-        "Tooltips": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "LoanRisk"
-                    }
-                  },
-                  "Property": "Observed to Expected Lower"
-                }
-              },
-              "queryRef": "LoanRisk.Observed to Expected Lower",
-              "nativeQueryRef": "Observed to Expected Lower"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "LoanRisk"
-                    }
-                  },
-                  "Property": "Observed to Expected Upper"
-                }
-              },
-              "queryRef": "LoanRisk.Observed to Expected Upper",
-              "nativeQueryRef": "Observed to Expected Upper"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "LoanRisk"
-                    }
-                  },
-                  "Property": "Charge-offs 36m"
-                }
-              },
-              "queryRef": "LoanRisk.Charge-offs 36m",
-              "nativeQueryRef": "Charge-offs 36m"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "LoanRisk"
-                    }
-                  },
-                  "Property": "Expected Charge-offs"
-                }
-              },
-              "queryRef": "LoanRisk.Expected Charge-offs",
-              "nativeQueryRef": "Expected Charge-offs"
             }
           ]
         }
@@ -131,30 +90,17 @@
       }
     },
     "objects": {
-      "categoryAxis": [
+      "subTotals": [
         {
           "properties": {
-            "showAxisTitle": {
+            "rowSubtotals": {
               "expr": {
                 "Literal": {
                   "Value": "false"
                 }
               }
             },
-            "maxMarginFactor": {
-              "expr": {
-                "Literal": {
-                  "Value": "40L"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "valueAxis": [
-        {
-          "properties": {
-            "showAxisTitle": {
+            "columnSubtotals": {
               "expr": {
                 "Literal": {
                   "Value": "false"
@@ -164,65 +110,86 @@
           }
         }
       ],
-      "y1AxisReferenceLine": [
+      "values": [
         {
           "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "displayName": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Same as similar loans'"
-                }
-              }
-            },
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "1.0D"
-                }
-              }
-            },
-            "lineColor": {
+            "backColor": {
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#666666'"
+                    "FillRule": {
+                      "Input": {
+                        "Measure": {
+                          "Expression": {
+                            "SourceRef": {
+                              "Entity": "LoanRisk"
+                            }
+                          },
+                          "Property": "Observed to Expected"
+                        }
+                      },
+                      "FillRule": {
+                        "linearGradient3": {
+                          "min": {
+                            "color": {
+                              "Literal": {
+                                "Value": "'#257de0'"
+                              }
+                            },
+                            "value": {
+                              "Literal": {
+                                "Value": "0.4D"
+                              }
+                            }
+                          },
+                          "mid": {
+                            "color": {
+                              "Literal": {
+                                "Value": "'#efefef'"
+                              }
+                            },
+                            "value": {
+                              "Literal": {
+                                "Value": "1.0D"
+                              }
+                            }
+                          },
+                          "max": {
+                            "color": {
+                              "Literal": {
+                                "Value": "'#ec4647'"
+                              }
+                            },
+                            "value": {
+                              "Literal": {
+                                "Value": "1.6D"
+                              }
+                            }
+                          },
+                          "nullColoringStrategy": {
+                            "strategy": {
+                              "Literal": {
+                                "Value": "'asZero'"
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                   }
-                }
-              }
-            },
-            "style": {
-              "expr": {
-                "Literal": {
-                  "Value": "'dashed'"
-                }
-              }
-            },
-            "dataLabelShow": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "dataLabelText": {
-              "expr": {
-                "Literal": {
-                  "Value": "'NameAndValue'"
                 }
               }
             }
           },
           "selector": {
-            "id": "0"
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "LoanRisk.Observed to Expected"
           }
         }
       ]
@@ -241,7 +208,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Transportation and wholesale trade charge off about 40% more than similar loans'"
+                  "Value": "'Transportation and wholesale trade exceed their benchmark in every year'"
                 }
               }
             },
@@ -263,43 +230,73 @@
       {
         "name": "Filter37568082b6364fd5",
         "field": {
-          "Measure": {
+          "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "LoanRisk"
+                "Entity": "DimSector"
               }
             },
-            "Property": "Rankable"
+            "Property": "Sector"
           }
         },
-        "type": "Advanced",
+        "type": "Categorical",
         "filter": {
           "Version": 2,
           "From": [
             {
-              "Name": "m",
-              "Entity": "LoanRisk",
+              "Name": "d",
+              "Entity": "DimSector",
               "Type": 0
             }
           ],
           "Where": [
             {
               "Condition": {
-                "Comparison": {
-                  "ComparisonKind": 0,
-                  "Left": {
-                    "Measure": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Source": "m"
+                "Not": {
+                  "Expression": {
+                    "In": {
+                      "Expressions": [
+                        {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "d"
+                              }
+                            },
+                            "Property": "Sector"
+                          }
                         }
-                      },
-                      "Property": "Rankable"
-                    }
-                  },
-                  "Right": {
-                    "Literal": {
-                      "Value": "1L"
+                      ],
+                      "Values": [
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'Utilities'"
+                            }
+                          }
+                        ],
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'Mining, oil and gas'"
+                            }
+                          }
+                        ],
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'Public administration'"
+                            }
+                          }
+                        ],
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'Management of companies'"
+                            }
+                          }
+                        ]
+                      ]
                     }
                   }
                 }
@@ -307,7 +304,22 @@
             }
           ]
         },
-        "howCreated": "User"
+        "howCreated": "User",
+        "objects": {
+          "general": [
+            {
+              "properties": {
+                "isInvertedSelectionMode": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "true"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
       }
     ]
   }

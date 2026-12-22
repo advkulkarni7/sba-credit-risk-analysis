@@ -27,7 +27,7 @@
                 }
               },
               "queryRef": "DimSector.Sector",
-              "nativeQueryRef": "Sector (subsector table)",
+              "nativeQueryRef": "Sector",
               "displayName": "Sector (subsector table)",
               "active": true
             }

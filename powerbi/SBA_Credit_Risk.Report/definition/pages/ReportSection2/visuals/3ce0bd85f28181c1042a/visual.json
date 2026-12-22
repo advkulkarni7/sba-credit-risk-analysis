@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "3ce0bd85f28181c1042a",
   "position": {
-    "x": 875,
-    "y": 62,
+    "x": 10,
+    "y": 450,
     "z": 6000,
-    "height": 296,
-    "width": 388,
+    "height": 262,
+    "width": 500,
     "tabOrder": 6000
   },
   "visual": {
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "WindowSensitivity"
+                      "Entity": "CohortCurve"
                     }
                   },
-                  "Property": "WindowMonths"
+                  "Property": "MonthsSinceFunding"
                 }
               },
-              "queryRef": "WindowSensitivity.WindowMonths",
-              "nativeQueryRef": "WindowMonths",
+              "queryRef": "CohortCurve.MonthsSinceFunding",
+              "nativeQueryRef": "MonthsSinceFunding",
               "active": true
             }
           ]
@@ -39,14 +39,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "WindowSensitivity"
+                      "Entity": "CohortCurve"
                     }
                   },
-                  "Property": "Window Rate"
+                  "Property": "Cohort Cumulative Rate"
                 }
               },
-              "queryRef": "WindowSensitivity.Window Rate",
-              "nativeQueryRef": "Window Rate"
+              "queryRef": "CohortCurve.Cohort Cumulative Rate",
+              "nativeQueryRef": "Cohort Cumulative Rate"
             }
           ]
         },
@@ -57,14 +57,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "DimSector"
+                      "Entity": "DimFiscalYear"
                     }
                   },
-                  "Property": "Sector"
+                  "Property": "FYLabel"
                 }
               },
-              "queryRef": "DimSector.Sector",
-              "nativeQueryRef": "Sector",
+              "queryRef": "DimFiscalYear.FYLabel",
+              "nativeQueryRef": "FYLabel",
               "active": true
             }
           ]
@@ -77,10 +77,10 @@
               "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "WindowSensitivity"
+                    "Entity": "CohortCurve"
                   }
                 },
-                "Property": "WindowMonths"
+                "Property": "MonthsSinceFunding"
               }
             },
             "direction": "Ascending"
@@ -103,7 +103,21 @@
             "axisType": {
               "expr": {
                 "Literal": {
-                  "Value": "'Categorical'"
+                  "Value": "'Scalar'"
+                }
+              }
+            },
+            "start": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "end": {
+              "expr": {
+                "Literal": {
+                  "Value": "60D"
                 }
               }
             }
@@ -139,6 +153,13 @@
                   "Value": "'Top'"
                 }
               }
+            },
+            "showTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
             }
           }
         }
@@ -158,7 +179,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Transportation stays first at every observation window'"
+                  "Value": "'Loans funded in FY2023 charged off fastest in their first three years'"
                 }
               }
             },
@@ -183,10 +204,10 @@
           "Column": {
             "Expression": {
               "SourceRef": {
-                "Entity": "DimSector"
+                "Entity": "DimFiscalYear"
               }
             },
-            "Property": "Sector"
+            "Property": "FYLabel"
           }
         },
         "type": "Categorical",
@@ -195,7 +216,7 @@
           "From": [
             {
               "Name": "d",
-              "Entity": "DimSector",
+              "Entity": "DimFiscalYear",
               "Type": 0
             }
           ],
@@ -211,7 +232,7 @@
                             "Source": "d"
                           }
                         },
-                        "Property": "Sector"
+                        "Property": "FYLabel"
                       }
                     }
                   ],
@@ -219,14 +240,28 @@
                     [
                       {
                         "Literal": {
-                          "Value": "'Transportation and warehousing'"
+                          "Value": "'FY2014'"
                         }
                       }
                     ],
                     [
                       {
                         "Literal": {
-                          "Value": "'Wholesale trade'"
+                          "Value": "'FY2021'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'FY2022'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'FY2023'"
                         }
                       }
                     ]

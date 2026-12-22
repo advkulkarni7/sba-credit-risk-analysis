@@ -194,7 +194,7 @@ MEASURES = [
      "0.00", "Subsectors", "Charged-off dollars relative to similar loans; 1.00 = the same."),
     ("SubsectorRisk", "Subsector Table Title",
      "VAR SectorName = SELECTEDVALUE ( DimSector[Sector] )\n"
-     "VAR TotalExcess = [Subsector Excess]\n"
+     "VAR TotalExcess = CALCULATE ( [Subsector Excess], REMOVEFILTERS ( DimSubsector ) )\n"
      "VAR TopRow =\n"
      "    TOPN (\n"
      "        1,\n"
@@ -348,9 +348,32 @@ def _line(category: tuple, measures: list[tuple[str, str | None]], title: str, p
     if categorical:     # evenly spaced categories, even for numbers
         axis = {"axisType": _lit("Categorical")}
     objects = _axes(category=axis)
-    objects["legend"] = [{"properties": {"show": _lit(True), "position": _lit("Top")}}]
+    objects["legend"] = [{"properties": {"show": _lit(True), "position": _lit("Top"), "showTitle": _lit(False)}}]
     return {"type": "lineChart", "pos": pos, "title": title, "roles": roles,
             "sort": ("Column", category[0], category[1], 1), "objects": objects, "filters": list(filters)}
+
+
+def _columns(kind: str, category: tuple, measures: list[tuple[str, str | None]], title: str, pos: tuple,
+             table: str = "LoanRisk", series: tuple | None = None, labels: bool = False) -> dict:
+    """Clustered or stacked column/bar chart; kind is the Power BI visual type. Sorted by the category."""
+    roles = {"Category": [("Column", *category, None)], "Y": [("Measure", table, m, label) for m, label in measures]}
+    if series:
+        roles["Series"] = [("Column", *series, None)]
+    objects = _axes()
+    objects["legend"] = [{"properties": {"show": _lit(True), "position": _lit("Top"), "showTitle": _lit(False)}}]
+    if labels:
+        objects["labels"] = [{"properties": {"show": _lit(True)}}]
+    return {"type": kind, "pos": pos, "title": title, "roles": roles,
+            "sort": ("Column", category[0], category[1], 1), "objects": objects, "filters": []}
+
+
+def _textbox(paragraphs: list[tuple[str, str]], pos: tuple) -> dict:
+    """Static text. paragraphs: (text, style) with style 'heading', 'body' or 'note'."""
+    styles = {"heading": {"fontWeight": "bold", "fontSize": "14pt"}, "body": {"fontSize": "11pt"},
+              "note": {"fontSize": "9pt", "color": GRAY}}
+    return {"type": "textbox", "pos": pos, "roles": {},
+            "objects": {"general": [{"properties": {"paragraphs": [
+                {"textRuns": [{"value": text, "textStyle": styles[style]}]} for text, style in paragraphs]}}]}}
 
 
 def _matrix(rows: tuple, columns: tuple, measure: str, title: str, pos: tuple, filters: tuple = (),
@@ -422,7 +445,25 @@ def _top_n(table: str, column: str, measure: str, n: int) -> dict:
 SMALL_SECTORS = ["Utilities", "Mining, oil and gas", "Public administration", "Management of companies"]
 
 # BUILD_GUIDE.md part C. Page 1, Executive overview: visuals 1-8 and the slicer row.
-# Page 2, Credit risk and cohorts: visuals 1-5 and three slicers.
+# Page 2, Credit risk and cohorts: four visuals and three slicers (the window chart is on page 4).
+# Page 3, Loan type, size and program: four charts and the recommendations.
+WINDOW_CHART = _line(("WindowSensitivity", "WindowMonths"), [("Window Rate", None)],
+                     "Transportation stays first at every observation window", (0, 0, 400, 300),
+                     table="WindowSensitivity", series=("DimSector", "Sector"), categorical=True,
+                     filters=(_in("DimSector", "Sector", ["Transportation and warehousing", "Wholesale trade"]),))
+
+RECOMMENDATIONS = [
+    ("Recommendations", "heading"),
+    ("1. Frequency review: transportation, starting with trucking. It charges off 41% more often than similar "
+     "loans, in every funding year. Trucking holds 210 of the 290 excess charge-offs, and the rest of the sector "
+     "is also elevated (1.50 times similar loans).", "body"),
+    ("2. Balance review: construction. It lost 13.8% of charged-off dollars on 6.8% of approved dollars, 40% "
+     "more than similar loans would have lost.", "body"),
+    ("Restaurants hold the largest pool of charged-off dollars ($133.5M), but 85% of it is what similar loans "
+     "would have lost.", "body"),
+    ("From the decision memo, reports/memo.md. Associations, not causes.", "note"),
+]
+
 PAGE_VISUALS = {
     1: [
         _slicer("DimSizeBand", "SizeBand", "Size band", (10, 8, 302, 52)),
@@ -450,23 +491,19 @@ PAGE_VISUALS = {
                 default="Transportation and warehousing"),
         _slicer("DimSizeBand", "SizeBand", "Size band", (435, 8, 410, 48)),
         _slicer("DimLoanType", "Facility", "Loan type", (860, 8, 403, 48)),
-        _bar(("DimSector", "Sector"), "Observed to Expected",
-             "Transportation and wholesale trade charge off about 40% more than similar loans", (10, 62, 455, 296),
-             tooltips=("Observed to Expected Lower", "Observed to Expected Upper", "Charge-offs 36m",
-                       "Expected Charge-offs"),
-             filters=(_measure_cmp("Rankable", 1),), constant=(1.0, "Same as similar loans"), margin=40),
-        _line(("CohortCurve", "MonthsSinceFunding"), [("Cohort Cumulative Rate", None)],
-              "Loans funded in FY2023 charged off fastest in their first three years", (475, 62, 390, 296),
-              table="CohortCurve", series=("DimFiscalYear", "FYLabel"), x_range=(0, 60),
-              filters=(_in("DimFiscalYear", "FYLabel", ["FY2014", "FY2021", "FY2022", "FY2023"]),)),
-        _line(("WindowSensitivity", "WindowMonths"), [("Window Rate", None)],
-              "Transportation stays first at every observation window", (875, 62, 388, 296),
-              table="WindowSensitivity", series=("DimSector", "Sector"), categorical=True,
-              filters=(_in("DimSector", "Sector", ["Transportation and warehousing", "Wholesale trade"]),)),
         _matrix(("DimSector", "Sector"), ("DimFiscalYear", "FYLabel"), "Observed to Expected",
-                "Transportation and wholesale trade exceed their benchmark in every year", (10, 366, 640, 346),
+                "Transportation and wholesale trade exceed their benchmark in every year", (10, 62, 800, 380),
                 filters=(_in("DimSector", "Sector", SMALL_SECTORS, invert=True),),
                 scale=((0.4, "#257de0"), (1.0, "#efefef"), (1.6, "#ec4647"))),
+        _bar(("DimSector", "Sector"), "Observed to Expected",
+             "Transportation and wholesale trade charge off about 40% more than similar loans", (820, 62, 443, 380),
+             tooltips=("Observed to Expected Lower", "Observed to Expected Upper", "Charge-offs 36m",
+                       "Expected Charge-offs"),
+             filters=(_measure_cmp("Rankable", 1),), constant=(1.0, "Same as similar loans"), margin=45),
+        _line(("CohortCurve", "MonthsSinceFunding"), [("Cohort Cumulative Rate", None)],
+              "Loans funded in FY2023 charged off fastest in their first three years", (10, 450, 500, 262),
+              table="CohortCurve", series=("DimFiscalYear", "FYLabel"), x_range=(0, 60),
+              filters=(_in("DimFiscalYear", "FYLabel", ["FY2014", "FY2021", "FY2022", "FY2023"]),)),
         _table([("Column", "DimSubsector", "Subsector", "Subsector"),
                 ("Measure", "SubsectorRisk", "Subsector Loans", "Loans"),
                 ("Measure", "SubsectorRisk", "Subsector Rate 36m", "Rate"),
@@ -474,17 +511,31 @@ PAGE_VISUALS = {
                 ("Measure", "SubsectorRisk", "Subsector Excess", "Excess"),
                 ("Measure", "SubsectorRisk", "Subsector Gross", "Gross charged off"),
                 ("Measure", "SubsectorRisk", "Subsector Dollars Observed to Expected", "Dollar O/E")],
-               "Subsectors ranked by excess charge-offs", (660, 366, 603, 346),
+               "Subsectors ranked by excess charge-offs", (520, 450, 743, 262),
                sort=("Measure", "SubsectorRisk", "Subsector Excess", 2),
                filters=(_measure_cmp("Subsector Loans", 200, kind=2, table="SubsectorRisk"),),
                title_measure=("SubsectorRisk", "Subsector Table Title")),
     ],
+    3: [
+        _columns("clusteredColumnChart", ("AdjustedRates", "Comparison"), [("Adjusted Rate", None)],
+                 "Most of the revolving-loan gap is associated with SBA Express and loan mix", (10, 10, 620, 340),
+                 table="AdjustedRates", series=("AdjustedRates", "LoanType"), labels=True),
+        _columns("hundredPercentStackedBarChart", ("DimLoanType", "Facility"), [("Loans", None)],
+                 "97% of revolving lines are SBA Express loans", (640, 10, 623, 340),
+                 series=("DimProgramGroup", "ProgramGroup")),
+        _columns("clusteredColumnChart", ("DimSizeBand", "SizeBand"), [("Rate 36m", "36 months"), ("Rate 48m", "48 months")],
+                 "Smaller loans charge off far more often; the gap narrows with longer follow-up", (10, 360, 410, 352)),
+        _columns("clusteredBarChart", ("DimFranchise", "FranchiseTag"),
+                 [("Rate 36m", "36-month rate"), ("Benchmark Rate", "Similar loans")],
+                 "Franchise loans look average but run 42% above their benchmark", (430, 360, 410, 352)),
+        _textbox(RECOMMENDATIONS, (850, 360, 413, 352)),
+    ],
 }
 
 # How a selection in one visual flows to another (page.json visualInteractions), by visual index.
-# On page 2 the sector slicer drives only the subsector table; the sector rankings, the matrix,
-# the cohort curves and the window chart always show every sector.
-PAGE_INTERACTIONS = {2: [(0, target, "NoFilter") for target in (3, 4, 5, 6)]}
+# On page 2 the sector slicer drives only the subsector table; the matrix, the sector ranking and
+# the cohort curves always show every sector.
+PAGE_INTERACTIONS = {2: [(0, target, "NoFilter") for target in (3, 4, 5)]}
 
 
 # PBIR (enhanced report format) schema versions; all published before this Power BI Desktop
@@ -514,11 +565,12 @@ def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
     for role, fields in spec["roles"].items():
         projections = []
         for kind, table, field, label in fields:
-            projection = {"field": _ref(kind, table, field), "queryRef": f"{table}.{field}",
-                          "nativeQueryRef": label or field}
+            projection = {"field": _ref(kind, table, field), "queryRef": f"{table}.{field}", "nativeQueryRef": field}
             if label:
                 projection["displayName"] = label
-            if kind == "Column":
+            # "active" marks the shown level of a drillable axis. Only axis-like roles take it: in a
+            # table's Values role it would leave every other column as a hidden drill level.
+            if kind == "Column" and (role in ("Category", "Rows", "Columns", "Series") or spec["type"] == "slicer"):
                 projection["active"] = True
             projections.append(projection)
         query_state[role] = {"projections": projections}
@@ -528,7 +580,9 @@ def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
         query["sortDefinition"] = {"sort": [{"field": _ref(kind, table, field),
                                              "direction": "Ascending" if direction == 1 else "Descending"}],
                                    "isDefaultSort": False}
-    visual = {"visualType": spec["type"], "query": query}
+    visual = {"visualType": spec["type"]}
+    if query_state:   # a text box has no data
+        visual["query"] = query
     if spec.get("objects"):
         visual["objects"] = spec["objects"]
     if spec.get("title"):

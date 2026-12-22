@@ -27,7 +27,7 @@
                 }
               },
               "queryRef": "LoanRisk.Gross Charge-offs",
-              "nativeQueryRef": "Gross charged off (36 months)",
+              "nativeQueryRef": "Gross Charge-offs",
               "displayName": "Gross charged off (36 months)"
             }
           ]

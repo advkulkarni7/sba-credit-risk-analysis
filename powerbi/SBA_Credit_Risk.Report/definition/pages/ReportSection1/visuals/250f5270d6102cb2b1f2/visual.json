@@ -27,7 +27,7 @@
                 }
               },
               "queryRef": "DimFiscalYear.FYLabel",
-              "nativeQueryRef": "Funding year",
+              "nativeQueryRef": "FYLabel",
               "displayName": "Funding year",
               "active": true
             }

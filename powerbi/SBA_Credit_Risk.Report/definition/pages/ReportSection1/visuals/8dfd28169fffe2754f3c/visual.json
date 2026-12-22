@@ -27,7 +27,7 @@
                 }
               },
               "queryRef": "DimLoanType.Facility",
-              "nativeQueryRef": "Loan type",
+              "nativeQueryRef": "Facility",
               "displayName": "Loan type",
               "active": true
             }

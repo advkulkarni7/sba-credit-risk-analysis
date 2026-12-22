@@ -252,7 +252,7 @@ DIVIDE ( [Subsector Gross], [Subsector Expected Gross] )
 // Title for the subsector table: the subsector holding the largest share of the selected sector's excess charge-offs, so the title stays true when the sector slicer changes.
 Subsector Table Title =
 VAR SectorName = SELECTEDVALUE ( DimSector[Sector] )
-VAR TotalExcess = [Subsector Excess]
+VAR TotalExcess = CALCULATE ( [Subsector Excess], REMOVEFILTERS ( DimSubsector ) )
 VAR TopRow =
     TOPN (
         1,

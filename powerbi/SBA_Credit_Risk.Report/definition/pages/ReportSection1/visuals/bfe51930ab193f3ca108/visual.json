@@ -27,7 +27,7 @@
                 }
               },
               "queryRef": "DimFranchise.FranchiseTag",
-              "nativeQueryRef": "Franchise tag",
+              "nativeQueryRef": "FranchiseTag",
               "displayName": "Franchise tag",
               "active": true
             }

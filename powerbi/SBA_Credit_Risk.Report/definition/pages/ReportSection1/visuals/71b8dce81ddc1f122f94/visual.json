@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "71b8dce81ddc1f122f94",
+  "position": {
+    "x": 644,
+    "y": 68,
+    "z": 7000,
+    "height": 88,
+    "width": 302,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "LoanRisk"
+                    }
+                  },
+                  "Property": "Rate 36m"
+                }
+              },
+              "queryRef": "LoanRisk.Rate 36m",
+              "nativeQueryRef": "36-month charge-off rate",
+              "displayName": "36-month charge-off rate"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

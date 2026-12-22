@@ -4,15 +4,15 @@ Writes
     powerbi/measures.dax                              every DAX measure, ready to paste
     powerbi/SBA_Credit_Risk.pbip                      the Power BI Project:
     powerbi/SBA_Credit_Risk.SemanticModel/            tables, relationships and measures in TMDL
-    powerbi/SBA_Credit_Risk.Report/report.json        four report pages; the visuals of the pages
-                                                      named with --pages (see PAGE_VISUALS)
+    powerbi/SBA_Credit_Risk.Report/definition/        the report in the PBIR format: four pages, and
+                                                      the visuals of the pages named with --pages
 
 The semantic model is regenerated on every run. The report is patched, not regenerated: only
 the pages named with --pages get their visuals rewritten, so changes saved in Power BI Desktop
-to other pages survive. The visuals follow powerbi/BUILD_GUIDE.md part C and use the legacy
-report.json layout, the format Power BI Desktop opened for this project. Before writing
-anything, the script checks that every column and measure referenced by a measure,
-relationship, sort setting or visual exists in the model.
+to other pages survive. The visuals follow powerbi/BUILD_GUIDE.md part C. The report uses the
+PBIR format, whose JSON schemas Microsoft publishes, with Power BI's built-in CY24SU10 base
+theme in StaticResources. Before writing anything, the script checks that every column and
+measure referenced by a measure, relationship, sort setting or visual exists in the model.
 
 Usage, from the project root, after build.py and robustness.py:
     .venv\\Scripts\\python.exe -I python\\powerbi_project.py              model and measures only
@@ -204,7 +204,7 @@ PAGES = ["Executive overview", "Credit risk and cohorts", "Loan type, size and p
 
 
 # ------------------------------------------------------------------ report visuals
-# Each visual is a small spec that _container() turns into a report.json visual container.
+# Each visual is a small spec that _visual() turns into a PBIR visual.json.
 # Fields are (kind, table, name, display name or None); positions are (x, y, width, height)
 # on the 1280 x 720 canvas. Every field a visual uses is recorded in _USED and checked against
 # the model before anything is written.
@@ -268,7 +268,7 @@ def _bar(category: tuple, measure: str, title: str, pos: tuple, color_measure: s
                            "value": {"expr": _ref("Measure", "LoanRisk", ref_measure)},
                            "lineColor": {"solid": {"color": _lit(GRAY)}}, "style": _lit("dashed"),
                            "dataLabelShow": _lit(True), "dataLabelText": _lit("NameAndValue")},
-            "selector": {"id": "1"}}]
+            "selector": {"id": "0"}}]
     return {"type": "clusteredBarChart", "pos": pos, "title": title, "roles": roles,
             "sort": ("Measure", "LoanRisk", measure, 2), "objects": objects, "filters": list(filters)}
 
@@ -334,50 +334,59 @@ PAGE_VISUALS = {
 }
 
 
-def _container(page: int, index: int, spec: dict) -> dict:
-    """One visual container in the legacy report.json layout (the config is a JSON string)."""
+# PBIR (enhanced report format) schema versions; all published before this Power BI Desktop
+# build (2.161). Files are checked against these schemas before they are committed.
+SCHEMAS = "https://developer.microsoft.com/json-schemas/fabric/item/report/"
+PBIR = {
+    "definitionProperties": SCHEMAS + "definitionProperties/2.0.0/schema.json",
+    "version": SCHEMAS + "definition/versionMetadata/1.0.0/schema.json",
+    "report": SCHEMAS + "definition/report/3.3.0/schema.json",
+    "pages": SCHEMAS + "definition/pagesMetadata/1.1.0/schema.json",
+    "page": SCHEMAS + "definition/page/2.1.0/schema.json",
+    "visual": SCHEMAS + "definition/visualContainer/2.13.0/schema.json",
+}
+BASE_THEME = "CY24SU10"   # a built-in Power BI base theme; its file ships in StaticResources
+
+
+def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
+    """One visual.json in the PBIR format: fields are bound by role in query.queryState."""
     name = hashlib.md5(f"{NAME}-page{page}-visual{index}".encode()).hexdigest()[:20]
     x, y, width, height = spec["pos"]
     z = 1000 * (index + 1)
-    aliases: dict[str, str] = {}
-
-    def alias(table: str) -> str:
-        return aliases.setdefault(table, f"t{len(aliases)}")
-
-    select, projections, renames = [], {}, {}
+    query_state = {}
     for role, fields in spec["roles"].items():
+        projections = []
         for kind, table, field, label in fields:
-            query_ref = f"{table}.{field}"
-            select.append({**_ref(kind, table, field, source=alias(table)), "Name": query_ref})
-            projection = {"queryRef": query_ref}
+            projection = {"field": _ref(kind, table, field), "queryRef": f"{table}.{field}",
+                          "nativeQueryRef": label or field}
+            if label:
+                projection["displayName"] = label
             if kind == "Column":
                 projection["active"] = True
-            projections.setdefault(role, []).append(projection)
-            if label:
-                renames[query_ref] = {"displayName": label}
-    query = {"Version": 2, "From": [], "Select": select}
+            projections.append(projection)
+        query_state[role] = {"projections": projections}
+    query = {"queryState": query_state}
     if "sort" in spec:
         kind, table, field, direction = spec["sort"]   # direction 1 = ascending, 2 = descending
-        query["OrderBy"] = [{"Direction": direction, "Expression": _ref(kind, table, field, source=alias(table))}]
-    query["From"] = [{"Name": a, "Entity": t, "Type": 0} for t, a in aliases.items()]
-    visual = {"visualType": spec["type"], "projections": projections, "prototypeQuery": query,
-              "drillFilterOtherVisuals": True, "hasDefaultSort": "sort" not in spec}
-    if renames:
-        visual["columnProperties"] = renames
+        query["sortDefinition"] = {"sort": [{"field": _ref(kind, table, field),
+                                             "direction": "Ascending" if direction == 1 else "Descending"}],
+                                   "isDefaultSort": False}
+    visual = {"visualType": spec["type"], "query": query}
     if spec.get("objects"):
         visual["objects"] = spec["objects"]
     if spec.get("title"):
-        visual["vcObjects"] = {"title": [{"properties": {
+        visual["visualContainerObjects"] = {"title": [{"properties": {
             "show": _lit(True), "text": _lit(spec["title"]), "titleWrap": _lit(True)}}]}
-    config = {"name": name,
-              "layouts": [{"id": 0, "position": {"x": x, "y": y, "z": z, "width": width, "height": height,
-                                                 "tabOrder": z}}],
-              "singleVisual": visual}
-    filters = [{"name": "Filter" + hashlib.md5(f"{name}-filter{i}".encode()).hexdigest()[:16],
-                "expression": f["expression"], "filter": f["filter"], "type": f["type"], "howCreated": 1}
-               for i, f in enumerate(spec.get("filters", []))]
-    return {"x": float(x), "y": float(y), "z": float(z), "width": float(width), "height": float(height),
-            "config": json.dumps(config), "filters": json.dumps(filters), "tabOrder": z}
+    visual["drillFilterOtherVisuals"] = True
+    doc = {"$schema": PBIR["visual"], "name": name,
+           "position": {"x": x, "y": y, "z": z, "height": height, "width": width, "tabOrder": z},
+           "visual": visual}
+    if spec.get("filters"):
+        doc["filterConfig"] = {"filters": [
+            {"name": "Filter" + hashlib.md5(f"{name}-filter{i}".encode()).hexdigest()[:16],
+             "field": f["expression"], "type": f["type"], "filter": f["filter"], "howCreated": "User"}
+            for i, f in enumerate(spec["filters"])]}
+    return name, doc
 
 
 def quote(name: str) -> str:
@@ -563,40 +572,61 @@ def write_semantic_model(schema: dict[str, dict]) -> None:
         (root / "definition" / "tables" / f"{table}.tmdl").write_text("\n".join(out), encoding="utf-8")
 
 
+def _write_json(path: Path, doc: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def write_report(pages: list[int]) -> int:
-    """Create the report if it is missing; rewrite the visuals of the given pages only."""
+    """Write the report in the PBIR format. Files that Power BI Desktop may have changed (report.json,
+    pages.json, page.json) are created only when missing; the visuals of the pages named in `pages`
+    are replaced; every other page is left as it is."""
     root = OUT / f"{NAME}.Report"
-    if (root / "definition").exists():
-        raise SystemExit("The report folder now uses the PBIR format (a definition folder, saved by Power BI "
-                         "Desktop). This script writes the legacy report.json and must be extended before it "
-                         "can add visuals to that format.")
-    root.mkdir(parents=True, exist_ok=True)
-    if not (root / "definition.pbir").exists():
-        (root / "definition.pbir").write_text(json.dumps(
-            {"version": "4.0", "datasetReference": {"byPath": {"path": f"../{NAME}.SemanticModel"}}}, indent=2),
-            encoding="utf-8")
-    path = root / "report.json"
-    if path.exists():
-        report = json.loads(path.read_text(encoding="utf-8"))
-    else:
-        sections = [{"config": "{}", "displayName": page, "displayOption": 1, "filters": "[]", "height": 720.0,
-                     "name": f"ReportSection{i + 1}", "ordinal": i, "visualContainers": [], "width": 1280.0}
-                    for i, page in enumerate(PAGES)]
-        report = {"config": json.dumps({"version": "5.55", "activeSectionIndex": 0}), "layoutOptimization": 0,
-                  "resourcePackages": [], "sections": sections}
-    by_name = {section["displayName"]: section for section in report["sections"]}
+    theme = root / "StaticResources" / "SharedResources" / "BaseThemes" / f"{BASE_THEME}.json"
+    if not theme.exists():
+        raise SystemExit(f"Base theme missing: {theme.relative_to(ROOT)}. It is Power BI's built-in {BASE_THEME} "
+                         "theme, which every saved report carries; restore it from git.")
+    legacy = root / "report.json"
+    if legacy.exists():   # the earlier legacy-format report; a report folder holds one format only
+        legacy.unlink()
+    _write_json(root / "definition.pbir", {
+        "$schema": PBIR["definitionProperties"], "version": "4.0",
+        "datasetReference": {"byPath": {"path": f"../{NAME}.SemanticModel"}}})
+    definition = root / "definition"
+    if not (definition / "version.json").exists():
+        _write_json(definition / "version.json", {"$schema": PBIR["version"], "version": "2.0.0"})
+    if not (definition / "report.json").exists():
+        _write_json(definition / "report.json", {
+            "$schema": PBIR["report"],
+            "themeCollection": {"baseTheme": {
+                "name": BASE_THEME, "type": "SharedResources",
+                "reportVersionAtImport": {"visual": "2.13.0", "page": "2.1.0", "report": "3.3.0"}}},
+            "resourcePackages": [{"name": "SharedResources", "type": "SharedResources", "items": [
+                {"name": BASE_THEME, "path": f"BaseThemes/{BASE_THEME}.json", "type": "BaseTheme"}]}],
+            "settings": {"useStylableVisualContainerHeader": True, "defaultDrillFilterOtherVisuals": True,
+                         "allowChangeFilterTypes": True, "useEnhancedTooltips": True,
+                         "useDefaultAggregateDisplayName": True}})
+    page_names = [f"ReportSection{i + 1}" for i in range(len(PAGES))]
+    if not (definition / "pages" / "pages.json").exists():
+        _write_json(definition / "pages" / "pages.json", {
+            "$schema": PBIR["pages"], "pageOrder": page_names, "activePageName": page_names[0]})
+    for page_name, display in zip(page_names, PAGES):
+        if not (definition / "pages" / page_name / "page.json").exists():
+            _write_json(definition / "pages" / page_name / "page.json", {
+                "$schema": PBIR["page"], "name": page_name, "displayName": display,
+                "displayOption": "FitToPage", "height": 720, "width": 1280})
     written = 0
     for page in pages:
-        section = by_name.get(PAGES[page - 1])
-        if section is None:
-            raise SystemExit(f"Page '{PAGES[page - 1]}' is not in report.json; was it renamed in Power BI Desktop?")
-        section["visualContainers"] = [_container(page, i, spec) for i, spec in enumerate(PAGE_VISUALS[page])]
-        written += len(section["visualContainers"])
-    path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        visuals = definition / "pages" / page_names[page - 1] / "visuals"
+        if visuals.exists():
+            shutil.rmtree(visuals)
+        for i, spec in enumerate(PAGE_VISUALS[page]):
+            name, doc = _visual(page, i, spec)
+            _write_json(visuals / name / "visual.json", doc)
+            written += 1
     if not (OUT / f"{NAME}.pbip").exists():
-        (OUT / f"{NAME}.pbip").write_text(json.dumps(
-            {"version": "1.0", "artifacts": [{"report": {"path": f"{NAME}.Report"}}],
-             "settings": {"enableAutoRecovery": True}}, indent=2), encoding="utf-8")
+        _write_json(OUT / f"{NAME}.pbip", {"version": "1.0", "artifacts": [{"report": {"path": f"{NAME}.Report"}}],
+                                           "settings": {"enableAutoRecovery": True}})
     return written
 
 

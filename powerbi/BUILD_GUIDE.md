@@ -26,7 +26,9 @@ What is left is visual layout, which needs your hands: about 2–4 hours. Every 
 5. **View > Themes > Browse for themes**, then select `powerbi/theme.json`.
 6. **File > Save**. Continue with Part C.
 
-**If the project does not open:** copy the error message into the chat for Claude, then use Part B. The `.pbip` was generated without access to Power BI Desktop, so it is untested.
+**If the project does not open:** copy the error message into the chat for Claude, then use Part B. For a generic "Failed to load the report", turn on **File > Options and settings > Options > Diagnostics > Enable tracing**, open the project again, and tell Claude; the trace log shows the cause.
+
+The report folder uses Power BI's PBIR format: a `definition` folder of small JSON files, checked against Microsoft's published schemas, with Power BI's built-in CY24SU10 base theme in `StaticResources`. The project's own colors still come from `theme.json` (step 5).
 
 ## Part B — Build the model by hand (fallback, about 20 minutes)
 1. **Get data > Text/CSV** for each file below, choose **Transform data**, rename the query and check its types.

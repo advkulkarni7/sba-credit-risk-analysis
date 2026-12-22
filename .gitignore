@@ -1,0 +1,24 @@
+# Raw SBA downloads and the local database are large and contain borrower-level records.
+data/raw/
+database/
+*.sqlite
+*.sqlite-journal
+*.db
+
+# Private working notes
+notes/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Power BI project caches
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,24 @@
+/// Approved-amount size bands.
+table DimSizeBand
+
+	column SizeOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: SizeOrder
+
+	column SizeBand
+		dataType: string
+		summarizeBy: none
+		sourceColumn: SizeBand
+		sortByColumn: SizeOrder
+
+	partition DimSizeBand = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_size_band.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"SizeOrder", Int64.Type}, {"SizeBand", type text}})
+				in
+				    Typed

@@ -1,0 +1,63 @@
+relationship LoanRisk_FundingFY_DimFiscalYear
+	fromColumn: LoanRisk.FundingFY
+	toColumn: DimFiscalYear.FundingFY
+
+relationship LoanRisk_SectorCode_DimSector
+	fromColumn: LoanRisk.SectorCode
+	toColumn: DimSector.SectorCode
+
+relationship LoanRisk_SizeOrder_DimSizeBand
+	fromColumn: LoanRisk.SizeOrder
+	toColumn: DimSizeBand.SizeOrder
+
+relationship LoanRisk_Facility_DimLoanType
+	fromColumn: LoanRisk.Facility
+	toColumn: DimLoanType.Facility
+
+relationship LoanRisk_ProgramGroup_DimProgramGroup
+	fromColumn: LoanRisk.ProgramGroup
+	toColumn: DimProgramGroup.ProgramGroup
+
+relationship LoanRisk_FranchiseTag_DimFranchise
+	fromColumn: LoanRisk.FranchiseTag
+	toColumn: DimFranchise.FranchiseTag
+
+relationship CohortCurve_FundingFY_DimFiscalYear
+	fromColumn: CohortCurve.FundingFY
+	toColumn: DimFiscalYear.FundingFY
+
+relationship CohortCurve_SectorCode_DimSector
+	fromColumn: CohortCurve.SectorCode
+	toColumn: DimSector.SectorCode
+
+relationship CohortCurve_SizeOrder_DimSizeBand
+	fromColumn: CohortCurve.SizeOrder
+	toColumn: DimSizeBand.SizeOrder
+
+relationship CohortCurve_Facility_DimLoanType
+	fromColumn: CohortCurve.Facility
+	toColumn: DimLoanType.Facility
+
+relationship SubsectorRisk_FundingFY_DimFiscalYear
+	fromColumn: SubsectorRisk.FundingFY
+	toColumn: DimFiscalYear.FundingFY
+
+relationship SubsectorRisk_SectorCode_DimSector
+	fromColumn: SubsectorRisk.SectorCode
+	toColumn: DimSector.SectorCode
+
+relationship SubsectorRisk_SubsectorCode_DimSubsector
+	fromColumn: SubsectorRisk.SubsectorCode
+	toColumn: DimSubsector.SubsectorCode
+
+relationship SubsectorRisk_SizeOrder_DimSizeBand
+	fromColumn: SubsectorRisk.SizeOrder
+	toColumn: DimSizeBand.SizeOrder
+
+relationship SubsectorRisk_Facility_DimLoanType
+	fromColumn: SubsectorRisk.Facility
+	toColumn: DimLoanType.Facility
+
+relationship WindowSensitivity_Sector_DimSector
+	fromColumn: WindowSensitivity.Sector
+	toColumn: DimSector.Sector

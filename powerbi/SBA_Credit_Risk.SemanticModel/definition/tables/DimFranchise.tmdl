@@ -1,0 +1,17 @@
+/// Franchise code or name present.
+table DimFranchise
+
+	column FranchiseTag
+		dataType: string
+		summarizeBy: none
+		sourceColumn: FranchiseTag
+
+	partition DimFranchise = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_franchise.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FranchiseTag", type text}})
+				in
+				    Typed

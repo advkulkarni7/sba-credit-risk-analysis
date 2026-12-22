@@ -21,6 +21,7 @@ CHECKS = ROOT / "sql" / "99_checks.sql"
 PROFILE_FUNNEL = ROOT / "reports" / "profile" / "preliminary_funnel.csv"
 OUT_CSV = ROOT / "reports" / "validation.csv"
 OUT_MD = ROOT / "reports" / "validation.md"
+SUMMARY_CSV = ROOT / "data" / "processed" / "validation_summary.csv"
 COLUMNS = ["check_id", "area", "description", "expected", "actual", "tolerance", "status"]
 
 
@@ -55,6 +56,16 @@ def main() -> int:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(COLUMNS)
         writer.writerows(rows)
+    # one row per area for the dashboard's methodology page
+    areas: dict[str, list[int]] = {}
+    for r in rows:
+        areas.setdefault(r[1], [0, 0])
+        areas[r[1]][0] += 1
+        areas[r[1]][1] += r[6] == "PASS"
+    with SUMMARY_CSV.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(["AreaOrder", "Area", "Checks", "Passed"])
+        writer.writerows([i + 1, area, n, p] for i, (area, (n, p)) in enumerate(areas.items()))
 
     passed = sum(r[6] == "PASS" for r in rows)
     failed = [r for r in rows if r[6] != "PASS"]

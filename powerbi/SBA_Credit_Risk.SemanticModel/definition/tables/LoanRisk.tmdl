@@ -1,0 +1,296 @@
+/// Main fact table: eligible loans aggregated by funding FY, sector, size band, loan type, franchise tag and program group. Counts and sums only.
+table LoanRisk
+
+	/// Eligible loans, first funded FY2014-FY2023.
+	measure Loans = SUM ( LoanRisk[LoanCount] )
+		formatString: #,0
+		displayFolder: Portfolio
+
+	/// Approved amount in dollars.
+	measure Approved = SUM ( LoanRisk[ApprovedUSD] )
+		formatString: \$#,0
+		displayFolder: Portfolio
+
+	/// SBA-guaranteed amount.
+	measure Guaranteed = SUM ( LoanRisk[GuaranteedUSD] )
+		formatString: \$#,0
+		displayFolder: Portfolio
+
+	/// Guaranteed share of approvals.
+	measure 'Guarantee Share' = DIVIDE ( [Guaranteed], [Approved] )
+		formatString: 0.0%
+		displayFolder: Portfolio
+
+	/// Share of loans made under SBA Express.
+	measure 'Express Share' = DIVIDE ( CALCULATE ( [Loans], DimProgramGroup[ProgramGroup] = "SBA Express" ), [Loans] )
+		formatString: 0.0%
+		displayFolder: Portfolio
+
+	/// Charged off within 12 months of first disbursement.
+	measure 'Charge-offs 12m' = SUM ( LoanRisk[Events12] )
+		formatString: #,0
+		displayFolder: Charge-offs
+
+	/// Charged off within 24 months.
+	measure 'Charge-offs 24m' = SUM ( LoanRisk[Events24] )
+		formatString: #,0
+		displayFolder: Charge-offs
+
+	/// Charged off within 36 months (the headline measure).
+	measure 'Charge-offs 36m' = SUM ( LoanRisk[Events36] )
+		formatString: #,0
+		displayFolder: Charge-offs
+
+	/// 12-month charge-off rate.
+	measure 'Rate 12m' = DIVIDE ( [Charge-offs 12m], [Loans] )
+		formatString: 0.00%
+		displayFolder: Charge-offs
+
+	/// 24-month charge-off rate.
+	measure 'Rate 24m' = DIVIDE ( [Charge-offs 24m], [Loans] )
+		formatString: 0.00%
+		displayFolder: Charge-offs
+
+	/// 36-month charge-off rate.
+	measure 'Rate 36m' = DIVIDE ( [Charge-offs 36m], [Loans] )
+		formatString: 0.00%
+		displayFolder: Charge-offs
+
+	/// 48-month charge-off rate; FY2014-FY2022 loans only, the cohorts observed for 48 months.
+	measure 'Rate 48m' = DIVIDE ( SUM ( LoanRisk[Events48] ), SUM ( LoanRisk[Loans48] ) )
+		formatString: 0.00%
+		displayFolder: Charge-offs
+
+	/// Share charged off at any time before the snapshot. Unequal follow-up: shown only to contrast with the 36-month rate.
+	measure 'Status-only Rate' = DIVIDE ( SUM ( LoanRisk[EverChargedOff] ), [Loans] )
+		formatString: 0.00%
+		displayFolder: Charge-offs
+
+	/// 36-month rate across all sectors in the current filter; use as a reference line.
+	measure 'Portfolio Rate 36m' = CALCULATE ( [Rate 36m], ALLSELECTED ( DimSector ) )
+		formatString: 0.00%
+		displayFolder: Charge-offs
+
+	/// Gross balance charged off within 36 months (guaranteed and unguaranteed; not realized loss).
+	measure 'Gross Charge-offs' = SUM ( LoanRisk[Gross36USD] )
+		formatString: \$#,0
+		displayFolder: Dollars
+
+	/// Gross charged off per dollar approved.
+	measure 'Gross to Approved' = DIVIDE ( [Gross Charge-offs], [Approved] )
+		formatString: 0.000%
+		displayFolder: Dollars
+
+	/// Average gross balance per 36-month charge-off.
+	measure 'Average Charged Balance' = DIVIDE ( [Gross Charge-offs], [Charge-offs 36m] )
+		formatString: \$#,0
+		displayFolder: Dollars
+
+	/// Sector share of gross charge-offs in the current filter.
+	measure 'Share of Gross' = DIVIDE ( [Gross Charge-offs], CALCULATE ( [Gross Charge-offs], ALLSELECTED ( DimSector ) ) )
+		formatString: 0.0%
+		displayFolder: Dollars
+
+	/// Sector share of approvals in the current filter.
+	measure 'Share of Approvals' = DIVIDE ( [Approved], CALCULATE ( [Approved], ALLSELECTED ( DimSector ) ) )
+		formatString: 0.0%
+		displayFolder: Dollars
+
+	/// Share of gross charge-offs divided by share of approvals; above 1 means more charged off than its share of lending.
+	measure 'Concentration Index' = DIVIDE ( [Share of Gross], [Share of Approvals] )
+		formatString: 0.00
+		displayFolder: Dollars
+
+	/// Charge-offs expected if each loan behaved like loans with the same funding year, size band and loan type.
+	measure 'Expected Charge-offs' = SUM ( LoanRisk[Expected36] )
+		formatString: #,0.0
+		displayFolder: Benchmark
+
+	/// 1.00 = as often as similar loans; 1.40 = 40% more often.
+	measure 'Observed to Expected' = DIVIDE ( [Charge-offs 36m], [Expected Charge-offs] )
+		formatString: 0.00
+		displayFolder: Benchmark
+
+	/// Observed minus expected 36-month charge-offs.
+	measure 'Excess Charge-offs' = [Charge-offs 36m] - [Expected Charge-offs]
+		formatString: #,0
+		displayFolder: Benchmark
+
+	/// Rate expected from the loan mix.
+	measure 'Benchmark Rate' = DIVIDE ( [Expected Charge-offs], [Loans] )
+		formatString: 0.00%
+		displayFolder: Benchmark
+
+	/// Expected charge-offs with the loan's own sector left out of its peer cells.
+	measure 'Expected Excl Sector' = SUM ( LoanRisk[Expected36ExclSector] )
+		formatString: #,0.0
+		displayFolder: Benchmark
+
+	/// Observed to expected with the sector left out of its own benchmark.
+	measure 'Observed to Expected Excl Sector' = DIVIDE ( [Charge-offs 36m], [Expected Excl Sector] )
+		formatString: 0.00
+		displayFolder: Benchmark
+
+	/// 1 when a group is large enough to rank (1,000 loans and 20 expected charge-offs).
+	measure Rankable = IF ( [Loans] >= 1000 && [Expected Charge-offs] >= 20, 1, 0 )
+		formatString: 0
+		displayFolder: Benchmark
+
+	/// Rank of the 36-month rate among rankable sectors.
+	measure 'Rate Rank' =
+			IF (
+			    [Rankable] = 1,
+			    RANKX (
+			        FILTER ( ALLSELECTED ( DimSector[Sector] ), [Rankable] = 1 ),
+			        [Rate 36m],
+			        ,
+			        DESC,
+			        DENSE
+			    )
+			)
+		formatString: 0
+		displayFolder: Benchmark
+
+	/// Lower bound of the exact 95% Poisson interval for observed to expected (error bars).
+	measure 'Observed to Expected Lower' =
+			VAR o = [Charge-offs 36m]
+			VAR e = [Expected Charge-offs]
+			RETURN
+			    IF ( e > 0, IF ( o > 0, DIVIDE ( CHISQ.INV ( 0.025, 2 * o ) / 2, e ), 0 ) )
+		formatString: 0.00
+		displayFolder: Benchmark
+
+	/// Upper bound of the exact 95% Poisson interval for observed to expected (error bars).
+	measure 'Observed to Expected Upper' =
+			VAR o = [Charge-offs 36m]
+			VAR e = [Expected Charge-offs]
+			RETURN
+			    IF ( e > 0, DIVIDE ( CHISQ.INV ( 0.975, 2 * ( o + 1 ) ) / 2, e ) )
+		formatString: 0.00
+		displayFolder: Benchmark
+
+	/// Bar color for the frequency ranking: the focus sector in the first theme color, the rest gray.
+	measure 'Frequency Highlight Color' = IF ( SELECTEDVALUE ( DimSector[Sector] ) = "Transportation and warehousing", "#257de0", "#c9ced3" )
+		displayFolder: Formatting
+
+	/// Bar color for the dollar ranking: the focus sector in the first theme color, the rest gray.
+	measure 'Dollars Highlight Color' = IF ( SELECTEDVALUE ( DimSector[Sector] ) = "Accommodation and food services", "#257de0", "#c9ced3" )
+		displayFolder: Formatting
+
+	column FundingFY
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: FundingFY
+
+	column SectorCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: SectorCode
+
+	column Sector
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Sector
+
+	column SizeOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: SizeOrder
+
+	column SizeBand
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: SizeBand
+
+	column Facility
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Facility
+
+	column FranchiseTag
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: FranchiseTag
+
+	column ProgramGroup
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: ProgramGroup
+
+	column LoanCount
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: LoanCount
+
+	column ApprovedUSD
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: ApprovedUSD
+
+	column GuaranteedUSD
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: GuaranteedUSD
+
+	column Events12
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Events12
+
+	column Events24
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Events24
+
+	column Events36
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Events36
+
+	column Gross36USD
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: Gross36USD
+
+	column Expected36
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Expected36
+
+	column Expected36ExclSector
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Expected36ExclSector
+
+	column EverChargedOff
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: EverChargedOff
+
+	column Loans48
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Loans48
+
+	column Events48
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Events48
+
+	partition LoanRisk = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "loan_risk.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"SectorCode", type text}, {"Sector", type text}, {"SizeOrder", Int64.Type}, {"SizeBand", type text}, {"Facility", type text}, {"FranchiseTag", type text}, {"ProgramGroup", type text}, {"LoanCount", Int64.Type}, {"ApprovedUSD", Currency.Type}, {"GuaranteedUSD", Currency.Type}, {"Events12", Int64.Type}, {"Events24", Int64.Type}, {"Events36", Int64.Type}, {"Gross36USD", Currency.Type}, {"Expected36", type number}, {"Expected36ExclSector", type number}, {"EverChargedOff", Int64.Type}, {"Loans48", Int64.Type}, {"Events48", Int64.Type}})
+				in
+				    Typed

@@ -1,0 +1,48 @@
+/// Validation checks passed, by area.
+table ValidationSummary
+
+	/// Validation checks passed.
+	measure 'Checks Passed' = SUM ( ValidationSummary[Passed] )
+		formatString: #,0
+		displayFolder: Data quality
+
+	/// Validation checks run.
+	measure 'Checks Total' = SUM ( ValidationSummary[Checks] )
+		formatString: #,0
+		displayFolder: Data quality
+
+	/// Card text for the methodology page.
+	measure 'Validation Status' = FORMAT ( [Checks Passed], "#,0" ) & " of " & FORMAT ( [Checks Total], "#,0" ) & " checks pass"
+		displayFolder: Data quality
+
+	column AreaOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: AreaOrder
+
+	column Area
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Area
+		sortByColumn: AreaOrder
+
+	column Checks
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Checks
+
+	column Passed
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Passed
+
+	partition ValidationSummary = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "validation_summary.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"AreaOrder", Int64.Type}, {"Area", type text}, {"Checks", Int64.Type}, {"Passed", Int64.Type}})
+				in
+				    Typed

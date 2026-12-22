@@ -1,0 +1,63 @@
+/// Revolving vs term loans: raw and standardized 36-month rates (Phase 5).
+table AdjustedRates
+
+	/// 36-month rate for one comparison and loan type.
+	measure 'Adjusted Rate' =
+			IF (
+			    HASONEVALUE ( AdjustedRates[Comparison] ) && HASONEVALUE ( AdjustedRates[LoanType] ),
+			    SUM ( AdjustedRates[Rate36] )
+			)
+		formatString: 0.00%
+		displayFolder: Phase 5
+
+	column ComparisonOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ComparisonOrder
+
+	column Comparison
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Comparison
+		sortByColumn: ComparisonOrder
+
+	column LoanType
+		dataType: string
+		summarizeBy: none
+		sourceColumn: LoanType
+
+	column Rate36
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Rate36
+
+	column Lower
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Lower
+
+	column Upper
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Upper
+
+	column Loans
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Loans
+
+	column Note
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Note
+
+	partition AdjustedRates = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "adjusted_rates.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"ComparisonOrder", Int64.Type}, {"Comparison", type text}, {"LoanType", type text}, {"Rate36", type number}, {"Lower", type number}, {"Upper", type number}, {"Loans", Int64.Type}, {"Note", type text}})
+				in
+				    Typed

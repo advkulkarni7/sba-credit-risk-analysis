@@ -1,0 +1,24 @@
+/// Program groups (decision D-014).
+table DimProgramGroup
+
+	column ProgramGroup
+		dataType: string
+		summarizeBy: none
+		sourceColumn: ProgramGroup
+		sortByColumn: GroupOrder
+
+	column GroupOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: GroupOrder
+
+	partition DimProgramGroup = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_program_group.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"ProgramGroup", type text}, {"GroupOrder", Int64.Type}})
+				in
+				    Typed

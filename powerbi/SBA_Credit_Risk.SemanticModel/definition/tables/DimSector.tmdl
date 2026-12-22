@@ -1,0 +1,27 @@
+/// NAICS sectors.
+table DimSector
+
+	column SectorCode
+		dataType: string
+		summarizeBy: none
+		sourceColumn: SectorCode
+
+	column Sector
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Sector
+
+	column NaicsTitle
+		dataType: string
+		summarizeBy: none
+		sourceColumn: NaicsTitle
+
+	partition DimSector = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_sector.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"SectorCode", type text}, {"Sector", type text}, {"NaicsTitle", type text}})
+				in
+				    Typed

@@ -355,6 +355,41 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
         (SELECT COUNT(*) FROM loans WHERE subsector_code NOT IN (SELECT subsector_code FROM ref_subsector)), 0
     UNION ALL SELECT 'R38', 'Reporting tables', 'SubsectorRisk rows without a subsector name', 0,
         (SELECT COUNT(*) FROM SubsectorRisk WHERE Subsector LIKE 'NAICS %'), 0
+    -- Power BI star schema: every fact key has exactly one dimension row
+    UNION ALL SELECT 'P01', 'Power BI model', 'LoanRisk rows whose keys are missing from a dimension table', 0,
+        (SELECT COUNT(*) FROM LoanRisk
+          WHERE FundingFY NOT IN (SELECT FundingFY FROM DimFiscalYear)
+             OR SectorCode NOT IN (SELECT SectorCode FROM DimSector)
+             OR SizeOrder NOT IN (SELECT SizeOrder FROM DimSizeBand)
+             OR Facility NOT IN (SELECT Facility FROM DimLoanType)
+             OR ProgramGroup NOT IN (SELECT ProgramGroup FROM DimProgramGroup)
+             OR FranchiseTag NOT IN (SELECT FranchiseTag FROM DimFranchise)), 0
+    UNION ALL SELECT 'P02', 'Power BI model', 'CohortCurve rows whose keys are missing from a dimension table', 0,
+        (SELECT COUNT(*) FROM CohortCurve
+          WHERE FundingFY NOT IN (SELECT FundingFY FROM DimFiscalYear)
+             OR SectorCode NOT IN (SELECT SectorCode FROM DimSector)
+             OR SizeOrder NOT IN (SELECT SizeOrder FROM DimSizeBand)
+             OR Facility NOT IN (SELECT Facility FROM DimLoanType)), 0
+    UNION ALL SELECT 'P03', 'Power BI model', 'SubsectorRisk rows whose keys are missing from a dimension table', 0,
+        (SELECT COUNT(*) FROM SubsectorRisk
+          WHERE SubsectorCode NOT IN (SELECT SubsectorCode FROM DimSubsector)
+             OR SectorCode NOT IN (SELECT SectorCode FROM DimSector)
+             OR FundingFY NOT IN (SELECT FundingFY FROM DimFiscalYear)), 0
+    UNION ALL SELECT 'P04', 'Power BI model', 'Duplicate keys across the dimension tables', 0,
+        (SELECT (SELECT COUNT(*) - COUNT(DISTINCT FundingFY) FROM DimFiscalYear)
+              + (SELECT COUNT(*) - COUNT(DISTINCT SectorCode) FROM DimSector)
+              + (SELECT COUNT(*) - COUNT(DISTINCT Sector) FROM DimSector)
+              + (SELECT COUNT(*) - COUNT(DISTINCT SizeOrder) FROM DimSizeBand)
+              + (SELECT COUNT(*) - COUNT(DISTINCT Facility) FROM DimLoanType)
+              + (SELECT COUNT(*) - COUNT(DISTINCT ProgramGroup) FROM DimProgramGroup)
+              + (SELECT COUNT(*) - COUNT(DISTINCT FranchiseTag) FROM DimFranchise)
+              + (SELECT COUNT(*) - COUNT(DISTINCT SubsectorCode) FROM DimSubsector)), 0
+    UNION ALL SELECT 'P05', 'Power BI model', 'DateConventions: records with a disbursement date on or before the snapshot', 807916,
+        (SELECT SUM(Loans) FROM DateConventions), 0
+    UNION ALL SELECT 'P06', 'Power BI model', 'DateConventions: FY2018 share dated month-end (%), as in the Phase 1 profile', 94.6,
+        (SELECT 100.0 * MonthEnd / Loans FROM DateConventions WHERE FundingFY = 2018), 0.05
+    UNION ALL SELECT 'P07', 'Power BI model', 'DateConventions: FY2015 share dated the 1st (%), as in the Phase 1 profile', 59.7,
+        (SELECT 100.0 * FirstOfMonth / Loans FROM DateConventions WHERE FundingFY = 2015), 0.05
 )
 SELECT
     check_id, area, description, expected, actual, tolerance,

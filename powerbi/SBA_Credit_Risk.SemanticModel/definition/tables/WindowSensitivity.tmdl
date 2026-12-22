@@ -1,0 +1,77 @@
+/// Sector rates at 35/36/37/48-month windows, FY2014-FY2022 cohorts.
+table WindowSensitivity
+
+	/// Charge-off rate within the selected window (FY2014-FY2022 cohorts).
+	measure 'Window Rate' = DIVIDE ( SUM ( WindowSensitivity[ChargeOffs] ), SUM ( WindowSensitivity[LoanCount] ) )
+		formatString: 0.00%
+		displayFolder: Phase 5
+
+	/// Observed to expected within the selected window.
+	measure 'Window Observed to Expected' = DIVIDE ( SUM ( WindowSensitivity[ChargeOffs] ), SUM ( WindowSensitivity[Expected] ) )
+		formatString: 0.00
+		displayFolder: Phase 5
+
+	column WindowMonths
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: WindowMonths
+
+	column Sector
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Sector
+
+	column LoanCount
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: LoanCount
+
+	column ChargeOffs
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: ChargeOffs
+
+	column Rate
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Rate
+
+	column Expected
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Expected
+
+	column ObservedToExpected
+		dataType: double
+		summarizeBy: none
+		sourceColumn: ObservedToExpected
+
+	column OELower
+		dataType: double
+		summarizeBy: none
+		sourceColumn: OELower
+
+	column OEUpper
+		dataType: double
+		summarizeBy: none
+		sourceColumn: OEUpper
+
+	column Rankable
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: Rankable
+
+	column RateRank
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: RateRank
+
+	partition WindowSensitivity = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "window_sensitivity.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"WindowMonths", Int64.Type}, {"Sector", type text}, {"LoanCount", Int64.Type}, {"ChargeOffs", Int64.Type}, {"Rate", type number}, {"Expected", type number}, {"ObservedToExpected", type number}, {"OELower", type number}, {"OEUpper", type number}, {"Rankable", type logical}, {"RateRank", Int64.Type}})
+				in
+				    Typed

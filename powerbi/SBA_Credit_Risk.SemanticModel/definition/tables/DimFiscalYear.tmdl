@@ -1,0 +1,28 @@
+/// Funding fiscal years FY2014-FY2023.
+table DimFiscalYear
+
+	column FundingFY
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: FundingFY
+
+	column FYLabel
+		dataType: string
+		summarizeBy: none
+		sourceColumn: FYLabel
+		sortByColumn: FundingFY
+
+	column DateEra
+		dataType: string
+		summarizeBy: none
+		sourceColumn: DateEra
+
+	partition DimFiscalYear = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_fiscal_year.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"FYLabel", type text}, {"DateEra", type text}})
+				in
+				    Typed

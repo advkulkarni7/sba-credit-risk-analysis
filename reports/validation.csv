@@ -191,6 +191,13 @@ R35,Reporting tables,Last month of the FY2023 cohort curve,36,36,0,PASS
 R36,Reporting tables,Last month of the FY2022 cohort curve,48,48,0,PASS
 R37,Reporting tables,Eligible loans whose subsector has no name,0,0,0,PASS
 R38,Reporting tables,SubsectorRisk rows without a subsector name,0,0,0,PASS
+P01,Power BI model,LoanRisk rows whose keys are missing from a dimension table,0,0,0,PASS
+P02,Power BI model,CohortCurve rows whose keys are missing from a dimension table,0,0,0,PASS
+P03,Power BI model,SubsectorRisk rows whose keys are missing from a dimension table,0,0,0,PASS
+P04,Power BI model,Duplicate keys across the dimension tables,0,0,0,PASS
+P05,Power BI model,DateConventions: records with a disbursement date on or before the snapshot,807916,807916,0,PASS
+P06,Power BI model,"DateConventions: FY2018 share dated month-end (%), as in the Phase 1 profile",94.6,94.64551937204749,0.05,PASS
+P07,Power BI model,"DateConventions: FY2015 share dated the 1st (%), as in the Phase 1 profile",59.7,59.73163253718914,0.05,PASS
 X02,Python profile vs SQL,Records whose first failed rule is 02,119685,119685,0,PASS
 X03,Python profile vs SQL,Records whose first failed rule is 03,21523,21523,0,PASS
 X04,Python profile vs SQL,Records whose first failed rule is 04,266,266,0,PASS

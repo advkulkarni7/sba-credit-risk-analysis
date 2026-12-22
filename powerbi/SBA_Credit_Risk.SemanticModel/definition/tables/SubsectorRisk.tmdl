@@ -1,0 +1,120 @@
+/// Three-digit NAICS subsector drill-down.
+table SubsectorRisk
+
+	/// Loans in the subsector.
+	measure 'Subsector Loans' = SUM ( SubsectorRisk[LoanCount] )
+		formatString: #,0
+		displayFolder: Subsectors
+
+	/// 36-month charge-offs.
+	measure 'Subsector Charge-offs' = SUM ( SubsectorRisk[Events36] )
+		formatString: #,0
+		displayFolder: Subsectors
+
+	/// 36-month rate.
+	measure 'Subsector Rate 36m' = DIVIDE ( [Subsector Charge-offs], [Subsector Loans] )
+		formatString: 0.00%
+		displayFolder: Subsectors
+
+	/// Expected charge-offs.
+	measure 'Subsector Expected' = SUM ( SubsectorRisk[Expected36] )
+		formatString: #,0.0
+		displayFolder: Subsectors
+
+	/// Observed to expected.
+	measure 'Subsector Observed to Expected' = DIVIDE ( [Subsector Charge-offs], [Subsector Expected] )
+		formatString: 0.00
+		displayFolder: Subsectors
+
+	/// Excess charge-offs.
+	measure 'Subsector Excess' = [Subsector Charge-offs] - [Subsector Expected]
+		formatString: #,0
+		displayFolder: Subsectors
+
+	/// Gross charged off within 36 months.
+	measure 'Subsector Gross' = SUM ( SubsectorRisk[Gross36USD] )
+		formatString: \$#,0
+		displayFolder: Subsectors
+
+	column FundingFY
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: FundingFY
+
+	column SectorCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: SectorCode
+
+	column Sector
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Sector
+
+	column SubsectorCode
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: SubsectorCode
+
+	column Subsector
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Subsector
+
+	column SizeOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: SizeOrder
+
+	column SizeBand
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: SizeBand
+
+	column Facility
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Facility
+
+	column LoanCount
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: LoanCount
+
+	column ApprovedUSD
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: ApprovedUSD
+
+	column Events36
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Events36
+
+	column Gross36USD
+		dataType: decimal
+		summarizeBy: none
+		sourceColumn: Gross36USD
+
+	column Expected36
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Expected36
+
+	partition SubsectorRisk = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "subsector_risk.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"SectorCode", type text}, {"Sector", type text}, {"SubsectorCode", Int64.Type}, {"Subsector", type text}, {"SizeOrder", Int64.Type}, {"SizeBand", type text}, {"Facility", type text}, {"LoanCount", Int64.Type}, {"ApprovedUSD", Currency.Type}, {"Events36", Int64.Type}, {"Gross36USD", Currency.Type}, {"Expected36", type number}})
+				in
+				    Typed

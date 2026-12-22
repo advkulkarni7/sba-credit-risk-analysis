@@ -30,13 +30,22 @@ FILES = [
     (2, "FOIA_7a_FY2020_Present_asof_260930.csv", 403_644),
 ]
 NOT_LOADED = {"BorrName", "BorrStreet", "BorrCity", "BorrZip"}
-SCRIPTS = ["00_reference.sql", "01_screen.sql", "02_cohorts.sql", "03_benchmarks.sql", "04_reporting.sql"]
+SCRIPTS = ["00_reference.sql", "01_screen.sql", "02_cohorts.sql", "03_benchmarks.sql", "04_reporting.sql",
+           "05_powerbi.sql"]
 EXPORTS = [  # table, file, sort order (fixed so that rebuilds produce identical files)
     ("Audit", "audit.csv", "Decision"),
     ("ProgramGroups", "program_groups.csv", "GroupOrder, AllRecords DESC, ProcessingMethod"),
     ("LoanRisk", "loan_risk.csv", "FundingFY, SectorCode, SizeOrder, Facility, FranchiseTag, ProgramGroup"),
     ("SubsectorRisk", "subsector_risk.csv", "FundingFY, SectorCode, SubsectorCode, SizeOrder, Facility"),
     ("CohortCurve", "cohort_curve.csv", "FundingFY, SectorCode, SizeOrder, Facility, MonthsSinceFunding"),
+    ("DateConventions", "date_conventions.csv", "FundingFY"),
+    ("DimFiscalYear", "dim_fiscal_year.csv", "FundingFY"),
+    ("DimSector", "dim_sector.csv", "SectorCode"),
+    ("DimSizeBand", "dim_size_band.csv", "SizeOrder"),
+    ("DimLoanType", "dim_loan_type.csv", "Facility"),
+    ("DimProgramGroup", "dim_program_group.csv", "GroupOrder"),
+    ("DimFranchise", "dim_franchise.csv", "FranchiseTag"),
+    ("DimSubsector", "dim_subsector.csv", "SubsectorCode"),
 ]
 BATCH = 50_000
 

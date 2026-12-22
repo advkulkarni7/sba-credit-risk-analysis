@@ -1,0 +1,72 @@
+/// Cumulative charge-offs by month of loan life for each cohort cell; each funding year stops where its follow-up ends.
+table CohortCurve
+
+	/// Share of the selected loans charged off by this month of loan life; put MonthsSinceFunding on the axis.
+	measure 'Cohort Cumulative Rate' =
+			IF (
+			    HASONEVALUE ( CohortCurve[MonthsSinceFunding] ),
+			    DIVIDE ( SUM ( CohortCurve[CumEvents] ), SUM ( CohortCurve[LoanCount] ) )
+			)
+		formatString: 0.00%
+		displayFolder: Cohorts
+
+	column FundingFY
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: FundingFY
+
+	column SectorCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: SectorCode
+
+	column Sector
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Sector
+
+	column SizeOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: SizeOrder
+
+	column SizeBand
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: SizeBand
+
+	column Facility
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Facility
+
+	column MonthsSinceFunding
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: MonthsSinceFunding
+
+	column LoanCount
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: LoanCount
+
+	column CumEvents
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: CumEvents
+
+	partition CohortCurve = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "cohort_curve.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"SectorCode", type text}, {"Sector", type text}, {"SizeOrder", Int64.Type}, {"SizeBand", type text}, {"Facility", type text}, {"MonthsSinceFunding", Int64.Type}, {"LoanCount", Int64.Type}, {"CumEvents", Int64.Type}})
+				in
+				    Typed

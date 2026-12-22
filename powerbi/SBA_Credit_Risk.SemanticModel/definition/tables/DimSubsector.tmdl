@@ -1,0 +1,27 @@
+/// Three-digit NAICS subsectors.
+table DimSubsector
+
+	column SubsectorCode
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: SubsectorCode
+
+	column Subsector
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Subsector
+
+	column SectorCode
+		dataType: string
+		summarizeBy: none
+		sourceColumn: SectorCode
+
+	partition DimSubsector = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_subsector.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"SubsectorCode", Int64.Type}, {"Subsector", type text}, {"SectorCode", type text}})
+				in
+				    Typed

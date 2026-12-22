@@ -1,0 +1,21 @@
+SectorCode,Sector,NaicsTitle
+11,Agriculture,"Agriculture, Forestry, Fishing and Hunting"
+21,"Mining, oil and gas","Mining, Quarrying, and Oil and Gas Extraction"
+22,Utilities,Utilities
+23,Construction,Construction
+31-33,Manufacturing,Manufacturing
+42,Wholesale trade,Wholesale Trade
+44-45,Retail trade,Retail Trade
+48-49,Transportation and warehousing,Transportation and Warehousing
+51,Information,Information
+52,Finance and insurance,Finance and Insurance
+53,Real estate and rental,Real Estate and Rental and Leasing
+54,Professional and technical services,"Professional, Scientific, and Technical Services"
+55,Management of companies,Management of Companies and Enterprises
+56,Administrative and waste services,Administrative and Support and Waste Management and Remediation Services
+61,Educational services,Educational Services
+62,Health care and social assistance,Health Care and Social Assistance
+71,Arts and entertainment,"Arts, Entertainment, and Recreation"
+72,Accommodation and food services,Accommodation and Food Services
+81,Other services,Other Services (except Public Administration)
+92,Public administration,Public Administration

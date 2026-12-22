@@ -1,0 +1,2 @@
+expression DataFolder = "D:\loans_data analyst\sba-credit-risk-analysis\data\processed\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	annotation PBI_ResultType = Text

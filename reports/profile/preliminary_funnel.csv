@@ -1,0 +1,13 @@
+decision,records
+02 Cancelled,119685
+03 Undisbursed,21523
+04 Funding date missing,266
+05 Before FY2014,156798
+06 Future funding,5
+07 Incomplete window,160068
+08 Approval conflict,22
+09 Charge-off date missing,18
+10 Future charge-off,15
+12 Early payoff date error,10
+14 Status conflict,1
+16 Eligible,490984

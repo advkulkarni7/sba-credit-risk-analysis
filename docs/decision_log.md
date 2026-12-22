@@ -21,6 +21,8 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 | D-015 | Treat fields with known limits cautiously (term, business age, jobs, geography, NAICS) | Accepted |
 | D-016 | Frequency review: transportation and warehousing, starting with truck transportation | PROVISIONAL |
 | D-017 | Balance review: accommodation and food services, focused on restaurants | PROVISIONAL |
+| D-018 | The revolving-loan gap is mostly SBA Express and loan mix; a smaller revolving effect remains | PROVISIONAL |
+| D-019 | Headline findings hold under all 39 robustness tests | PROVISIONAL |
 
 ---
 
@@ -188,7 +190,7 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 - **NAICS:** all codes are 6-digit and map to a valid sector. Three-digit subsectors can move between NAICS revisions, so subsector work stays inside stable codes such as 484, 721 and 722.
 
 ## D-016 Frequency review sector (PROVISIONAL)
-- **Status:** PROVISIONAL. Chosen on 2026-12-22 under the owner's instruction to pick what the evidence best supports; awaiting review. Evidence: `reports/findings.md` sections 3–4. Robustness: `reports/robustness.md` (Phase 5).
+- **Status:** PROVISIONAL. Chosen on 2026-12-22 under the owner's instruction to pick what the evidence best supports; awaiting review. Evidence: `reports/findings.md` sections 3–4. Robustness: `reports/robustness.md`. Transportation stays first, with O/E above 1, under all robustness tests (D-019).
 - **Decision:** Recommend transportation and warehousing for a review of charge-off frequency, starting with truck transportation (NAICS 484).
 - **Evidence:**
   - It has the highest 36-month rate of the 16 rankable sectors: 3.27% (95% CI 3.08–3.48%), against 1.79% for the portfolio.
@@ -212,4 +214,29 @@ Each entry records a decision, the alternatives considered, the reasoning and wh
 - **Alternatives considered:**
   - *Construction* lost $126.4M on just 6.8% of approvals: concentration index 2.03, with gross charged off at 0.83% of approvals, twice the portfolio rate. It is the better choice if the review is meant to target loss per dollar lent rather than absolute dollars.
   - *Transportation* has the highest concentration index (2.31), but its total is smaller ($67.9M).
-- **Limits:** Gross charge-offs include guaranteed and unguaranteed portions and are not realized losses. 351 of the 36-month amounts exceed their approval; Phase 5 tests whether excluding or capping them changes the ranking.
+- **Limits:** Gross charge-offs include guaranteed and unguaranteed portions and are not realized losses. 351 of the 36-month amounts exceed their approval; Phase 5 found that excluding or capping them does not change the ranking (D-019).
+
+## D-018 What explains the revolving-loan gap (PROVISIONAL)
+- **Status:** PROVISIONAL. This is the Phase 5 conclusion, chosen on 2026-12-22 under the owner's instruction; awaiting review. Evidence: `reports/robustness.md` section 1.
+- **Conclusion:** Most of the raw gap between revolving lines and term loans comes from program and loan mix: revolving lines are almost all SBA Express loans, and they are smaller. A smaller revolving effect remains within SBA Express. The dashboard and memo should present the adjusted comparison, not the raw one.
+- **Evidence:**
+  - Raw rates are 2.56% vs 1.47%, a gap of 1.09 points (risk ratio 1.74, 95% CI 1.67–1.81, z = 26).
+  - SBA Express accounts for 96.8% of revolving lines and 24.9% of term loans.
+  - Within SBA Express, raw rates are 2.63% vs 1.83% (risk ratio 1.43).
+  - Comparing Express revolving and term loans at the same funding year and size gives 2.45% vs 2.07%, a gap of 0.38 points. The Mantel–Haenszel risk ratio is 1.19 (1.12–1.26), and about 65% of the raw gap is explained.
+  - The 48-month version (FY2014–FY2022) gives a risk ratio of 1.16 (1.11–1.22).
+- **Method:** Direct standardization over funding FY × size band within SBA Express. Only strata with at least 30 loans of each type enter: 34 of 38 strata, covering 100% of Express revolving lines and 100% of Express term loans. The all-programs version (FY × band × program group) gives the same answer (risk ratio 1.19) but covers only 26.7% of term loans, because Preferred Lenders loans have no revolving counterpart.
+- **Limits:** This is an association. Underwriting, collateral and borrower credit quality are not observed.
+
+## D-019 Robustness of the headline findings (PROVISIONAL)
+- **Status:** PROVISIONAL. Phase 5 conclusion; awaiting review. Evidence: `reports/robustness.md` sections 2–4.
+- **Conclusion:** All 39 test results hold.
+  - *Transportation* has the highest rate and an O/E significantly above 1 under every test:
+    - 35-, 36-, 37- and 48-month windows on FY2014–FY2022 (rates 2.76%, 2.92%, 3.06% and 4.76%; O/E 1.32–1.37);
+    - without FY2020–FY2021, without exact duplicates, and at ranking thresholds of 500 or 2,000 loans;
+    - with program group added to the benchmark, and in the FY2023 cohort alone.
+  - *Accommodation and food services* stays first by dollars when the 351 above-approval charge-offs are excluded or capped, without FY2020–FY2021, and without duplicates.
+  - *FY2023* remains the worst cohort.
+  - *The size gradient* stays monotonic, including when measured in deciles.
+- **The date-recording conventions (D-012) do not affect the conclusions.** Windows one month shorter or longer move transportation's O/E by at most 0.01.
+- **The size gradient is not just a program effect.** Within Preferred Lenders, loans up to $50K charge off 23 times as often as loans above $1M in the same funding year (risk ratio 23.4, 17.7–30.8). Within SBA Express, loans up to $50K run at 19.7 times the rate of $350K–$1M loans (8.2–47.3). Part of the gradient is timing, because large loans reach charge-off later (findings section 7).

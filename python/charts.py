@@ -228,7 +228,7 @@ def revolver_adjusted(rows: pd.DataFrame, path: Path) -> None:
     """rows: comparison (x label), revolver_rate, term_rate."""
     fig, ax = _figure(left=0.08)
     x = range(len(rows))
-    width = 0.32
+    width = 0.24
     for offset, col, color, label in ((-width / 2 - 0.01, "revolver_rate", SERIES[0], "Revolving lines"),
                                       (width / 2 + 0.01, "term_rate", SERIES[1], "Term loans")):
         bars = ax.bar([i + offset for i in x], rows[col], width=width, color=color, zorder=2, label=label)
@@ -246,23 +246,32 @@ def revolver_adjusted(rows: pd.DataFrame, path: Path) -> None:
     _save(fig, path)
 
 
-def window_sensitivity(rows: pd.DataFrame, path: Path, sectors: list[str]) -> None:
-    """rows: window, sector, rate (FY2014–FY2022 cohorts)."""
+def window_sensitivity(rows: pd.DataFrame, path: Path, sectors: list[str], portfolio: dict[int, float]) -> None:
+    """rows: window, sector, rate (FY2014–FY2022 cohorts). Windows sit at evenly spaced positions."""
     fig, ax = _figure(left=0.08)
     windows = sorted(rows.window.unique())
+    pos = {w: i for i, w in enumerate(windows)}
+    ax.plot([pos[w] for w in windows], [portfolio[w] for w in windows], color=INK_2, lw=1.5, ls=DASH, zorder=2)
+    ax.annotate(f"All sectors  {portfolio[windows[-1]]:.2%}", (pos[windows[-1]], portfolio[windows[-1]]),
+                xytext=(8, 0), textcoords="offset points", va="center", fontsize=9.3, color=INK_2)
     for i, sector in enumerate(sectors):
         g = rows[rows.sector == sector].sort_values("window")
-        ax.plot(g.window, g.rate, color=SERIES[i], marker="o", ms=6, mec=SURFACE, mew=1.5, zorder=3)
+        x = [pos[w] for w in g.window]
+        ax.plot(x, g.rate, color=SERIES[i], marker="o", ms=6.5, mec=SURFACE, mew=1.5, zorder=3)
         last = g.iloc[-1]
-        ax.annotate(f"{sector}  {last.rate:.2%}", (last.window, last.rate), xytext=(8, 0), textcoords="offset points",
-                    va="center", fontsize=9, color=INK)
-    ax.set_xticks(windows)
-    ax.set_xticklabels([f"{w} months" for w in windows], fontsize=9)
-    ax.set_xlim(min(windows) - 1, max(windows) + 13)
+        ax.annotate(f"{sector}  {last.rate:.2%}", (x[-1], last.rate), xytext=(8, 0), textcoords="offset points",
+                    va="center", fontsize=9.3, color=INK)
+        first = g.iloc[0]
+        ax.annotate(f"{first.rate:.2%}", (x[0], first.rate), xytext=(-8, 0), textcoords="offset points",
+                    ha="right", va="center", fontsize=8.8, color=INK)
+    ax.set_xticks(list(pos.values()))
+    ax.set_xticklabels([f"{w} months" for w in windows], fontsize=9.3)
+    ax.set_xlim(-0.5, len(windows) + 1.1)
     ax.set_ylim(0, None)
     ax.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
     ax.grid(axis="x", visible=False)
     _title(fig, "Transportation stays first at every observation window",
-           "Share of loans charged off within each window, FY2014–FY2022 cohorts (all observed for at least 48 months)",
+           "Share of loans charged off within each window, FY2014–FY2022 cohorts (all observed for at least 48 months).\n"
+           "Wholesale trade is second at every window.",
            source="Source: SBA 7(a) FOIA data as of 2026-09-30; loans first disbursed FY2014–FY2022.")
     _save(fig, path)

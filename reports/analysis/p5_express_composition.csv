@@ -1,0 +1,10 @@
+facility,program_group,loans,share_of_loan_type
+Revolver,Other standard 7(a),57,0.00040146782270617486
+Revolver,SBA Express,137445,0.9680656998570211
+Revolver,Small-loan and mission,191,0.0013452693708224455
+Revolver,Working capital and trade,4286,0.03018756294945027
+Term,Other standard 7(a),33986,0.09737969370066331
+Term,Preferred Lenders,194415,0.557055056517815
+Term,SBA Express,86828,0.2487872666580708
+Term,Small-loan and mission,31388,0.08993567427400753
+Term,Working capital and trade,2388,0.006842308849443418

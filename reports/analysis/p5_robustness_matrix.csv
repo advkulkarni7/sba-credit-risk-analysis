@@ -1,0 +1,40 @@
+test,finding,holds,detail
+"Base case (36 months, FY2014–FY2023)",F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.27%); transportation 3.27%, rank 1"
+"Base case (36 months, FY2014–FY2023)",F2 Transportation charges off more than similar loans,Holds,O/E 1.41 (95% CI 1.32–1.50)
+"Base case (36 months, FY2014–FY2023)",F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($145.6M); second: Construction ($126.4M)
+"Base case (36 months, FY2014–FY2023)",F4 FY2023 has the highest 36-month rate,Holds,highest: FY2023 (2.96%); FY2014 1.48%
+"Base case (36 months, FY2014–FY2023)",F5 Smaller loans charge off more often,Holds,up to $50K 3.12% vs above $1M 0.16% (19.6×)
+"Base case (36 months, FY2014–FY2023)",F6 Most of the revolving-loan gap is program and loan mix,Holds,raw gap 1.09% → 0.38% within SBA Express at the same funding year and size (65% explained)
+35-month window (FY2014–FY2022),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (2.76%); transportation 2.76%, rank 1"
+35-month window (FY2014–FY2022),F2 Transportation charges off more than similar loans,Holds,O/E 1.37 (95% CI 1.28–1.47)
+35-month window (FY2014–FY2022),F5 Smaller loans charge off more often,Holds,up to $50K 2.71% vs above $1M 0.14% (19.5×)
+36-month window (FY2014–FY2022),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (2.92%); transportation 2.92%, rank 1"
+36-month window (FY2014–FY2022),F2 Transportation charges off more than similar loans,Holds,O/E 1.37 (95% CI 1.27–1.47)
+36-month window (FY2014–FY2022),F5 Smaller loans charge off more often,Holds,up to $50K 2.85% vs above $1M 0.15% (19.3×)
+37-month window (FY2014–FY2022),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.06%); transportation 3.06%, rank 1"
+37-month window (FY2014–FY2022),F2 Transportation charges off more than similar loans,Holds,O/E 1.36 (95% CI 1.27–1.46)
+37-month window (FY2014–FY2022),F5 Smaller loans charge off more often,Holds,up to $50K 2.98% vs above $1M 0.16% (18.4×)
+48-month window (FY2014–FY2022),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (4.76%); transportation 4.76%, rank 1"
+48-month window (FY2014–FY2022),F2 Transportation charges off more than similar loans,Holds,O/E 1.32 (95% CI 1.25–1.39)
+48-month window (FY2014–FY2022),F5 Smaller loans charge off more often,Holds,up to $50K 4.52% vs above $1M 0.40% (11.4×)
+Drop FY2020–FY2021 cohorts,F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.66%); transportation 3.66%, rank 1"
+Drop FY2020–FY2021 cohorts,F2 Transportation charges off more than similar loans,Holds,O/E 1.43 (95% CI 1.34–1.53)
+Drop FY2020–FY2021 cohorts,F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($134.9M); second: Construction ($114.3M)
+Drop FY2020–FY2021 cohorts,F4 FY2023 has the highest 36-month rate,Holds,highest: FY2023 (2.96%); FY2014 1.48%
+Drop FY2020–FY2021 cohorts,F5 Smaller loans charge off more often,Holds,up to $50K 3.31% vs above $1M 0.20% (16.7×)
+Drop exact duplicate rows (D-011),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.29%); transportation 3.29%, rank 1"
+Drop exact duplicate rows (D-011),F2 Transportation charges off more than similar loans,Holds,O/E 1.41 (95% CI 1.33–1.50)
+Drop exact duplicate rows (D-011),F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($145.6M); second: Construction ($126.4M)
+Drop exact duplicate rows (D-011),F4 FY2023 has the highest 36-month rate,Holds,highest: FY2023 (2.96%); FY2014 1.48%
+Drop exact duplicate rows (D-011),F5 Smaller loans charge off more often,Holds,up to $50K 3.12% vs above $1M 0.16% (19.6×)
+Exclude 36-month charge-offs above approval (D-013),F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($133.2M); second: Construction ($120.6M)
+Cap charge-offs at the approved amount (D-013),F3 Accommodation and food services has the largest charged-off balance,Holds,first: Accommodation and food services ($144.1M); second: Construction ($125.9M)
+Ranking threshold 500 loans,F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.27%); transportation 3.27%, rank 1"
+Ranking threshold 500 loans,F2 Transportation charges off more than similar loans,Holds,O/E 1.41 (95% CI 1.32–1.50)
+"Ranking threshold 2,000 loans",F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.27%); transportation 3.27%, rank 1"
+"Ranking threshold 2,000 loans",F2 Transportation charges off more than similar loans,Holds,O/E 1.41 (95% CI 1.32–1.50)
+Benchmark adds program group (FY × size × loan type × program),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (3.27%); transportation 3.27%, rank 1"
+Benchmark adds program group (FY × size × loan type × program),F2 Transportation charges off more than similar loans,Holds,O/E 1.51 (95% CI 1.42–1.61)
+FY2023 cohort only (recorded dates are true dates),F1 Transportation has the highest early charge-off rate,Holds,"first: Transportation and warehousing (6.25%); transportation 6.25%, rank 1"
+FY2023 cohort only (recorded dates are true dates),F2 Transportation charges off more than similar loans,Holds,O/E 1.58 (95% CI 1.37–1.81)
+Size measured in deciles instead of five bands,F5 Smaller loans charge off more often,Holds,"lowest decile 3.77%, highest decile 0.16%, Spearman ρ -0.94"

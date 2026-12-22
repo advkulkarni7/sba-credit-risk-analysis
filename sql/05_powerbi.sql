@@ -57,7 +57,7 @@ WITH dated AS (
 )
 SELECT
     fy                                         AS FundingFY,
-    COUNT(*)                                   AS Loans,
+    COUNT(*)                                   AS DatedRecords,
     SUM(first_of_month)                        AS FirstOfMonth,
     SUM(month_end)                             AS MonthEnd,
     SUM(NOT first_of_month AND NOT month_end)  AS OtherDay

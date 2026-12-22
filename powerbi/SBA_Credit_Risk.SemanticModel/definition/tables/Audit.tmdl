@@ -1,8 +1,8 @@
 /// Population funnel: records removed by each eligibility rule.
 table Audit
 
-	/// Records removed by each eligibility rule.
-	measure Records = SUM ( Audit[Records] )
+	/// Records removed by each eligibility rule (the last row holds the eligible loans).
+	measure 'Record Count' = SUM ( Audit[Records] )
 		formatString: #,0
 		displayFolder: Data quality
 

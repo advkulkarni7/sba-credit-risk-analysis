@@ -395,7 +395,8 @@ def adjusted_rates_table(ex: dict) -> pd.DataFrame:
         for group, rate, x, n in (("Revolving lines", r["rate_exposed"], r["events_exposed"], r["n_exposed"]),
                                   ("Term loans", r["rate_unexposed"], r["events_unexposed"], r["n_unexposed"])):
             lo, hi = ci(x, n)
-            rows.append({"Comparison": label, "LoanType": group, "Rate36": rate, "Lower": lo, "Upper": hi, "Loans": n})
+            rows.append({"Comparison": label, "LoanType": group, "Rate36": rate, "Lower": lo, "Upper": hi,
+                         "LoanCount": n})
     for label, key, note in (
             ("SBA Express, same funding year and size", "adj_express",
              "Direct standardization over funding FY x size band; reference mix: all SBA Express loans in the strata used"),
@@ -405,7 +406,7 @@ def adjusted_rates_table(ex: dict) -> pd.DataFrame:
         for group, rate, (lo, hi) in (("Revolving lines", r["adj_exposed"], r["adj_exposed_ci"]),
                                       ("Term loans", r["adj_unexposed"], r["adj_unexposed_ci"])):
             rows.append({"Comparison": label, "LoanType": group, "Rate36": rate, "Lower": lo, "Upper": hi,
-                         "Loans": None, "Note": note})
+                         "LoanCount": None, "Note": note})
     out = pd.DataFrame(rows)
     out.insert(0, "ComparisonOrder", out.Comparison.map({c: i + 1 for i, c in enumerate(dict.fromkeys(out.Comparison))}))
     return out
@@ -636,7 +637,7 @@ def main() -> int:
     windows.rename(columns={"window_months": "WindowMonths", "sector": "Sector", "loans": "LoanCount",
                             "chargeoffs": "ChargeOffs", "rate": "Rate", "expected": "Expected",
                             "observed_to_expected": "ObservedToExpected", "oe_low": "OELower", "oe_high": "OEUpper",
-                            "rankable": "Rankable", "rate_rank": "RateRank"}).to_csv(
+                            "rankable": "IsRankable", "rate_rank": "RateRank"}).to_csv(
         PROCESSED / "window_sensitivity.csv", index=False, lineterminator="\n")
     ex["composition"].to_csv(ANALYSIS / "p5_express_composition.csv", index=False, lineterminator="\n")
     size_df.to_csv(ANALYSIS / "p5_size_within_program.csv", index=False, lineterminator="\n")

@@ -276,18 +276,18 @@ DIVIDE ( SUM ( WindowSensitivity[ChargeOffs] ), SUM ( WindowSensitivity[Expected
 // Share of first-disbursement dates on the 1st of a month.
 // Format: 0.0%    Display folder: Data quality
 Share Dated First of Month =
-DIVIDE ( SUM ( DateConventions[FirstOfMonth] ), SUM ( DateConventions[Loans] ) )
+DIVIDE ( SUM ( DateConventions[FirstOfMonth] ), SUM ( DateConventions[DatedRecords] ) )
 
 // Share of first-disbursement dates on the last day of a month.
 // Format: 0.0%    Display folder: Data quality
 Share Dated Month-end =
-DIVIDE ( SUM ( DateConventions[MonthEnd] ), SUM ( DateConventions[Loans] ) )
+DIVIDE ( SUM ( DateConventions[MonthEnd] ), SUM ( DateConventions[DatedRecords] ) )
 
 // ===== Home table: Audit =====
 
-// Records removed by each eligibility rule.
+// Records removed by each eligibility rule (the last row holds the eligible loans).
 // Format: #,0    Display folder: Data quality
-Records =
+Record Count =
 SUM ( Audit[Records] )
 
 // ===== Home table: ValidationSummary =====

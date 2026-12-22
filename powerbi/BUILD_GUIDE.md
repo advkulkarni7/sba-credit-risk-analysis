@@ -37,7 +37,7 @@ What is left is visual layout, which needs your hands: about 2–4 hours. Every 
    | `cohort_curve.csv` | CohortCurve | `MonthsSinceFunding`, `LoanCount`, `CumEvents` whole number |
    | `subsector_risk.csv` | SubsectorRisk | `SubsectorCode` and `SectorCode` **text** |
    | `adjusted_rates.csv` | AdjustedRates | `Rate36`, `Lower`, `Upper` decimal |
-   | `window_sensitivity.csv` | WindowSensitivity | `Rate`, `Expected` decimal; `Rankable` true/false |
+   | `window_sensitivity.csv` | WindowSensitivity | `Rate`, `Expected` decimal; `IsRankable` true/false |
    | `date_conventions.csv` | DateConventions | all whole numbers |
    | `audit.csv` | Audit | — |
    | `validation_summary.csv` | ValidationSummary | — |
@@ -103,7 +103,7 @@ Slicers: `DimSector[Sector]` (single select, default *Transportation and warehou
 ### Page 4 — Methodology and data quality (optional)
 | # | Visual | Fields | Title / settings |
 |---|---|---|---|
-| 1 | Bar chart | Y: `Audit[Decision]`; X: `[Records]`. Exclude `16 Eligible` | "From 949,395 records to 490,984 eligible loans" |
+| 1 | Bar chart | Y: `Audit[Decision]`; X: `[Record Count]`. Exclude `16 Eligible` | "From 949,395 records to 490,984 eligible loans" |
 | 2 | Line chart | X: `DateConventions[FundingFY]`; Y: `[Share Dated First of Month]` and `[Share Dated Month-end]` | "Disbursement dates were recorded three different ways" |
 | 3 | Card | `[Validation Status]` | Shows "228 of 228 checks pass" |
 | 4 | Text box | Definitions: 36-month window, observed/expected, the ranking rule (1,000 loans and 20 expected), gross ≠ loss | Source: SBA 7(a) FOIA data as of 2026-09-30 |

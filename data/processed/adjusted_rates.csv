@@ -1,4 +1,4 @@
-ComparisonOrder,Comparison,LoanType,Rate36,Lower,Upper,Loans,Note
+ComparisonOrder,Comparison,LoanType,Rate36,Lower,Upper,LoanCount,Note
 1,"All loans, raw",Revolving lines,0.02558829122616725,0.024779688273365654,0.02642256535197236,141979.0,
 1,"All loans, raw",Term loans,0.014733313276314093,0.014338897788758057,0.01513841119808189,349005.0,
 2,"SBA Express only, raw",Revolving lines,0.02626505147513551,0.025432739584348506,0.027123843520682162,137445.0,

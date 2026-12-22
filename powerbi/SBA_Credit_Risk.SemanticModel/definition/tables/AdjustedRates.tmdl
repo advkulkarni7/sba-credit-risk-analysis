@@ -42,10 +42,10 @@ table AdjustedRates
 		summarizeBy: none
 		sourceColumn: Upper
 
-	column Loans
+	column LoanCount
 		dataType: int64
 		summarizeBy: none
-		sourceColumn: Loans
+		sourceColumn: LoanCount
 
 	column Note
 		dataType: string
@@ -58,6 +58,6 @@ table AdjustedRates
 				let
 				    Source = Csv.Document(File.Contents(DataFolder & "adjusted_rates.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-				    Typed = Table.TransformColumnTypes(Promoted, {{"ComparisonOrder", Int64.Type}, {"Comparison", type text}, {"LoanType", type text}, {"Rate36", type number}, {"Lower", type number}, {"Upper", type number}, {"Loans", Int64.Type}, {"Note", type text}})
+				    Typed = Table.TransformColumnTypes(Promoted, {{"ComparisonOrder", Int64.Type}, {"Comparison", type text}, {"LoanType", type text}, {"Rate36", type number}, {"Lower", type number}, {"Upper", type number}, {"LoanCount", Int64.Type}, {"Note", type text}})
 				in
 				    Typed

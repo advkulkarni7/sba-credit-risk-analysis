@@ -56,10 +56,10 @@ table WindowSensitivity
 		summarizeBy: none
 		sourceColumn: OEUpper
 
-	column Rankable
+	column IsRankable
 		dataType: boolean
 		summarizeBy: none
-		sourceColumn: Rankable
+		sourceColumn: IsRankable
 
 	column RateRank
 		dataType: int64
@@ -72,6 +72,6 @@ table WindowSensitivity
 				let
 				    Source = Csv.Document(File.Contents(DataFolder & "window_sensitivity.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-				    Typed = Table.TransformColumnTypes(Promoted, {{"WindowMonths", Int64.Type}, {"Sector", type text}, {"LoanCount", Int64.Type}, {"ChargeOffs", Int64.Type}, {"Rate", type number}, {"Expected", type number}, {"ObservedToExpected", type number}, {"OELower", type number}, {"OEUpper", type number}, {"Rankable", type logical}, {"RateRank", Int64.Type}})
+				    Typed = Table.TransformColumnTypes(Promoted, {{"WindowMonths", Int64.Type}, {"Sector", type text}, {"LoanCount", Int64.Type}, {"ChargeOffs", Int64.Type}, {"Rate", type number}, {"Expected", type number}, {"ObservedToExpected", type number}, {"OELower", type number}, {"OEUpper", type number}, {"IsRankable", type logical}, {"RateRank", Int64.Type}})
 				in
 				    Typed

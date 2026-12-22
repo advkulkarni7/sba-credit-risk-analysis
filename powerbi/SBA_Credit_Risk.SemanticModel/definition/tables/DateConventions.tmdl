@@ -2,12 +2,12 @@
 table DateConventions
 
 	/// Share of first-disbursement dates on the 1st of a month.
-	measure 'Share Dated First of Month' = DIVIDE ( SUM ( DateConventions[FirstOfMonth] ), SUM ( DateConventions[Loans] ) )
+	measure 'Share Dated First of Month' = DIVIDE ( SUM ( DateConventions[FirstOfMonth] ), SUM ( DateConventions[DatedRecords] ) )
 		formatString: 0.0%
 		displayFolder: Data quality
 
 	/// Share of first-disbursement dates on the last day of a month.
-	measure 'Share Dated Month-end' = DIVIDE ( SUM ( DateConventions[MonthEnd] ), SUM ( DateConventions[Loans] ) )
+	measure 'Share Dated Month-end' = DIVIDE ( SUM ( DateConventions[MonthEnd] ), SUM ( DateConventions[DatedRecords] ) )
 		formatString: 0.0%
 		displayFolder: Data quality
 
@@ -16,10 +16,10 @@ table DateConventions
 		summarizeBy: none
 		sourceColumn: FundingFY
 
-	column Loans
+	column DatedRecords
 		dataType: int64
 		summarizeBy: none
-		sourceColumn: Loans
+		sourceColumn: DatedRecords
 
 	column FirstOfMonth
 		dataType: int64
@@ -42,6 +42,6 @@ table DateConventions
 				let
 				    Source = Csv.Document(File.Contents(DataFolder & "date_conventions.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"Loans", Int64.Type}, {"FirstOfMonth", Int64.Type}, {"MonthEnd", Int64.Type}, {"OtherDay", Int64.Type}})
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"DatedRecords", Int64.Type}, {"FirstOfMonth", Int64.Type}, {"MonthEnd", Int64.Type}, {"OtherDay", Int64.Type}})
 				in
 				    Typed

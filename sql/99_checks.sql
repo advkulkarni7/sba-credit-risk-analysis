@@ -438,11 +438,11 @@ checks (check_id, area, description, expected, actual, tolerance) AS (
               + (SELECT COUNT(*) - COUNT(DISTINCT FranchiseTag) FROM DimFranchise)
               + (SELECT COUNT(*) - COUNT(DISTINCT SubsectorCode) FROM DimSubsector)), 0
     UNION ALL SELECT 'P05', 'Power BI model', 'DateConventions: records with a disbursement date on or before the snapshot', 807916,
-        (SELECT SUM(Loans) FROM DateConventions), 0
+        (SELECT SUM(DatedRecords) FROM DateConventions), 0
     UNION ALL SELECT 'P06', 'Power BI model', 'DateConventions: FY2018 share dated month-end (%), as in the Phase 1 profile', 94.6,
-        (SELECT 100.0 * MonthEnd / Loans FROM DateConventions WHERE FundingFY = 2018), 0.05
+        (SELECT 100.0 * MonthEnd / DatedRecords FROM DateConventions WHERE FundingFY = 2018), 0.05
     UNION ALL SELECT 'P07', 'Power BI model', 'DateConventions: FY2015 share dated the 1st (%), as in the Phase 1 profile', 59.7,
-        (SELECT 100.0 * FirstOfMonth / Loans FROM DateConventions WHERE FundingFY = 2015), 0.05
+        (SELECT 100.0 * FirstOfMonth / DatedRecords FROM DateConventions WHERE FundingFY = 2015), 0.05
 )
 SELECT
     check_id, area, description, expected, actual, tolerance,

@@ -185,11 +185,14 @@ MEASURES = [
     ("WindowSensitivity", "Window Observed to Expected",
      "DIVIDE ( SUM ( WindowSensitivity[ChargeOffs] ), SUM ( WindowSensitivity[Expected] ) )", "0.00", "Phase 5",
      "Observed to expected within the selected window."),
-    ("DateConventions", "Share Dated First of Month", "DIVIDE ( SUM ( DateConventions[FirstOfMonth] ), SUM ( DateConventions[Loans] ) )",
+    ("DateConventions", "Share Dated First of Month",
+     "DIVIDE ( SUM ( DateConventions[FirstOfMonth] ), SUM ( DateConventions[DatedRecords] ) )",
      "0.0%", "Data quality", "Share of first-disbursement dates on the 1st of a month."),
-    ("DateConventions", "Share Dated Month-end", "DIVIDE ( SUM ( DateConventions[MonthEnd] ), SUM ( DateConventions[Loans] ) )",
+    ("DateConventions", "Share Dated Month-end",
+     "DIVIDE ( SUM ( DateConventions[MonthEnd] ), SUM ( DateConventions[DatedRecords] ) )",
      "0.0%", "Data quality", "Share of first-disbursement dates on the last day of a month."),
-    ("Audit", "Records", "SUM ( Audit[Records] )", "#,0", "Data quality", "Records removed by each eligibility rule."),
+    ("Audit", "Record Count", "SUM ( Audit[Records] )", "#,0", "Data quality",
+     "Records removed by each eligibility rule (the last row holds the eligible loans)."),
     ("ValidationSummary", "Checks Passed", "SUM ( ValidationSummary[Passed] )", "#,0", "Data quality", "Validation checks passed."),
     ("ValidationSummary", "Checks Total", "SUM ( ValidationSummary[Checks] )", "#,0", "Data quality", "Validation checks run."),
     ("ValidationSummary", "Validation Status",
@@ -415,11 +418,49 @@ def check(schema: dict[str, dict]) -> None:
             if c not in schema[table]:
                 errors.append(f"table {table}: column {c} not found")
     names = [m[1] for m in MEASURES]
-    if len(names) != len(set(names)):
-        errors.append("duplicate measure names")
+    if len({n.lower() for n in names}) != len(names):
+        errors.append("duplicate measure names (Power BI names are not case-sensitive)")
+    # Power BI refuses a measure named like a column ("a column with the same name already
+    # exists"). Names are compared without case, and across all tables, so [Name] is never ambiguous.
+    columns = {c.lower(): t for t, cols in schema.items() for c in cols}
+    tables = {t.lower() for t in schema}
+    for home, name, *_ in MEASURES:
+        if name.lower() in columns:
+            errors.append(f"measure [{name}] ({home}) has the same name as column {columns[name.lower()]}[{name}]")
+        if name.lower() in tables:
+            errors.append(f"measure [{name}] ({home}) has the same name as a table")
+    # A bare [Name] in a measure must be another measure (Table[Column] is checked above).
+    measure_names = {n.lower() for n in names}
+    for _, name, expression, *_ in MEASURES:
+        for table, ref in re.findall(r"(\w*)\[([^\]]+)\]", expression):
+            if not table and ref.lower() not in measure_names:
+                errors.append(f"measure {name}: [{ref}] is not a measure")
+    errors += check_data(schema)
     errors += check_visuals(schema)
     if errors:
         raise SystemExit("Power BI definition errors:\n  " + "\n  ".join(errors))
+
+
+def check_data(schema: dict[str, dict]) -> list[str]:
+    """Rules Power BI enforces on load or refresh: relationship columns share a data type and the
+    one side has unique, non-blank keys; a sort-by column has exactly one sort value per value."""
+    data = {t: pd.read_csv(PROCESSED / csv_name, dtype=str, keep_default_na=False) for t, csv_name, *_ in TABLES}
+    errors = []
+    for many, mcol, one, ocol in RELATIONSHIPS:
+        if schema[many][mcol][0] != schema[one][ocol][0]:
+            errors.append(f"relationship {many}.{mcol} ({schema[many][mcol][0]}) -> {one}.{ocol} "
+                          f"({schema[one][ocol][0]}): data types differ")
+        keys = data[one][ocol]
+        if keys.duplicated().any() or (keys == "").any():
+            errors.append(f"relationship one side {one}.{ocol} has duplicate or blank keys")
+        missing = set(data[many][mcol]) - set(keys)
+        if missing:
+            errors.append(f"relationship {many}.{mcol}: {len(missing)} values missing from {one}.{ocol}")
+    for table, _, _, _, sort_by in TABLES:
+        for col, by in sort_by.items():
+            if (data[table].groupby(col)[by].nunique() > 1).any():
+                errors.append(f"table {table}: {col} has more than one {by} value, so it cannot be sorted by it")
+    return errors
 
 
 def check_visuals(schema: dict[str, dict]) -> list[str]:

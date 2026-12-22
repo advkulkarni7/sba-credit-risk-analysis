@@ -57,7 +57,7 @@ The report folder uses Power BI's PBIR format: a `definition` folder of small JS
    - `SubsectorRisk` to `DimFiscalYear`, `DimSector`, `DimSubsector`, `DimSizeBand` and `DimLoanType`;
    - `WindowSensitivity[Sector]` to `DimSector[Sector]`.
 3. **Sort by column**: `DimSizeBand[SizeBand]` by `SizeOrder`, `DimProgramGroup[ProgramGroup]` by `GroupOrder`, `DimFiscalYear[FYLabel]` by `FundingFY`, `AdjustedRates[Comparison]` by `ComparisonOrder`, and `ValidationSummary[Area]` by `AreaOrder`.
-4. Hide the key and label columns in the fact tables (`FundingFY`, `SectorCode`, `Sector`, `SizeOrder`, `SizeBand`, `Facility`, `FranchiseTag`, `ProgramGroup`, `SubsectorCode`, `Subsector`). Slicers then always use the `Dim…` tables.
+4. In the fact and summary tables, hide every column except `CohortCurve[MonthsSinceFunding]`, `WindowSensitivity[WindowMonths]`, `AdjustedRates[Comparison]`, `[LoanType]` and `[Note]`, `DateConventions[FundingFY]`, `Audit[Decision]` and `ValidationSummary[Area]`. The Data pane then shows measures plus the fields charts put on an axis, and slicers always use the `Dim…` tables.
 5. Create the measures in `measures.dax`. Each block names its home table and format.
 6. Apply `theme.json`.
 

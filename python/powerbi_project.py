@@ -66,6 +66,19 @@ TABLES = [
     ("DimSubsector", "dim_subsector.csv", "Three-digit NAICS subsectors.", set(), {}),
 ]
 
+# Fact and summary tables show only these columns; every other column is hidden, so the Data
+# pane offers measures plus the few columns that visuals put on an axis or in a legend.
+VISIBLE = {
+    "LoanRisk": set(),
+    "CohortCurve": {"MonthsSinceFunding"},
+    "SubsectorRisk": set(),
+    "AdjustedRates": {"Comparison", "LoanType", "Note"},
+    "WindowSensitivity": {"WindowMonths"},
+    "DateConventions": {"FundingFY"},
+    "Audit": {"Decision"},
+    "ValidationSummary": {"Area"},
+}
+
 RELATIONSHIPS = [  # many-side table, column, one-side table, column (single direction)
     ("LoanRisk", "FundingFY", "DimFiscalYear", "FundingFY"),
     ("LoanRisk", "SectorCode", "DimSector", "SectorCode"),
@@ -570,7 +583,7 @@ def check(schema: dict[str, dict]) -> None:
             if c not in schema.get(t, {}):
                 errors.append(f"relationship {many}.{mcol} -> {one}.{ocol}: {t}.{c} not found")
     for table, _, _, hidden, sort_by in TABLES:
-        for c in list(hidden) + list(sort_by) + list(sort_by.values()):
+        for c in list(hidden) + list(sort_by) + list(sort_by.values()) + list(VISIBLE.get(table, ())):
             if c not in schema[table]:
                 errors.append(f"table {table}: column {c} not found")
     names = [m[1] for m in MEASURES]
@@ -688,6 +701,8 @@ def write_semantic_model(schema: dict[str, dict]) -> None:
 
     for table, csv_name, description, hidden, sort_by in TABLES:
         cols = schema[table]
+        if table in VISIBLE:
+            hidden = set(cols) - VISIBLE[table]
         out = [f"/// {description}", f"table {quote(table)}", ""]
         for home, name, expression, fmt, folder, desc in MEASURES:
             if home != table:

@@ -13,11 +13,13 @@ table Audit
 
 	column Records
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Records
 
 	column RemainingAfter
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: RemainingAfter
 

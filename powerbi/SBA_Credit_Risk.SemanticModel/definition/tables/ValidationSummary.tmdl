@@ -29,11 +29,13 @@ table ValidationSummary
 
 	column Checks
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Checks
 
 	column Passed
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Passed
 

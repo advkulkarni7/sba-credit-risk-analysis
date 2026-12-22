@@ -18,51 +18,61 @@ table WindowSensitivity
 
 	column Sector
 		dataType: string
+		isHidden
 		summarizeBy: none
 		sourceColumn: Sector
 
 	column LoanCount
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: LoanCount
 
 	column ChargeOffs
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: ChargeOffs
 
 	column Rate
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: Rate
 
 	column Expected
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: Expected
 
 	column ObservedToExpected
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: ObservedToExpected
 
 	column OELower
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: OELower
 
 	column OEUpper
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: OEUpper
 
 	column IsRankable
 		dataType: boolean
+		isHidden
 		summarizeBy: none
 		sourceColumn: IsRankable
 
 	column RateRank
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: RateRank
 

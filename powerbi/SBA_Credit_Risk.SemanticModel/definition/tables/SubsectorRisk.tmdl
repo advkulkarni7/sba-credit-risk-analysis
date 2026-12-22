@@ -117,31 +117,37 @@ table SubsectorRisk
 
 	column LoanCount
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: LoanCount
 
 	column ApprovedUSD
 		dataType: decimal
+		isHidden
 		summarizeBy: none
 		sourceColumn: ApprovedUSD
 
 	column Events36
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Events36
 
 	column Gross36USD
 		dataType: decimal
+		isHidden
 		summarizeBy: none
 		sourceColumn: Gross36USD
 
 	column Expected36
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: Expected36
 
 	column ExpectedGross36USD
 		dataType: decimal
+		isHidden
 		summarizeBy: none
 		sourceColumn: ExpectedGross36USD
 

@@ -53,11 +53,13 @@ table CohortCurve
 
 	column LoanCount
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: LoanCount
 
 	column CumEvents
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: CumEvents
 

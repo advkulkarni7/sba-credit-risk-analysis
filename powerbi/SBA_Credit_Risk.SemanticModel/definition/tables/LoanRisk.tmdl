@@ -242,66 +242,79 @@ table LoanRisk
 
 	column LoanCount
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: LoanCount
 
 	column ApprovedUSD
 		dataType: decimal
+		isHidden
 		summarizeBy: none
 		sourceColumn: ApprovedUSD
 
 	column GuaranteedUSD
 		dataType: decimal
+		isHidden
 		summarizeBy: none
 		sourceColumn: GuaranteedUSD
 
 	column Events12
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Events12
 
 	column Events24
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Events24
 
 	column Events36
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Events36
 
 	column Gross36USD
 		dataType: decimal
+		isHidden
 		summarizeBy: none
 		sourceColumn: Gross36USD
 
 	column Expected36
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: Expected36
 
 	column Expected36ExclSector
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: Expected36ExclSector
 
 	column EverChargedOff
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: EverChargedOff
 
 	column Loans48
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Loans48
 
 	column Events48
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: Events48
 
 	column ExpectedGross36USD
 		dataType: decimal
+		isHidden
 		summarizeBy: none
 		sourceColumn: ExpectedGross36USD
 

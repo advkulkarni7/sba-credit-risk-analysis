@@ -29,21 +29,25 @@ table AdjustedRates
 
 	column Rate36
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: Rate36
 
 	column Lower
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: Lower
 
 	column Upper
 		dataType: double
+		isHidden
 		summarizeBy: none
 		sourceColumn: Upper
 
 	column LoanCount
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: LoanCount
 

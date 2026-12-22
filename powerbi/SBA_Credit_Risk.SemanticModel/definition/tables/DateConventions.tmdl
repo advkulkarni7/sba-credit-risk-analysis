@@ -18,21 +18,25 @@ table DateConventions
 
 	column DatedRecords
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: DatedRecords
 
 	column FirstOfMonth
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: FirstOfMonth
 
 	column MonthEnd
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: MonthEnd
 
 	column OtherDay
 		dataType: int64
+		isHidden
 		summarizeBy: none
 		sourceColumn: OtherDay
 

@@ -66,8 +66,8 @@ table LoanRisk
 		formatString: 0.00%
 		displayFolder: Charge-offs
 
-	/// 36-month rate across all sectors in the current filter; use as a reference line.
-	measure 'Portfolio Rate 36m' = CALCULATE ( [Rate 36m], ALLSELECTED ( DimSector ) )
+	/// 36-month rate across all sectors (other slicers still apply); use as a reference line. ALL rather than ALLSELECTED, so a visual filter on sectors does not change it.
+	measure 'Portfolio Rate 36m' = CALCULATE ( [Rate 36m], ALL ( DimSector ) )
 		formatString: 0.00%
 		displayFolder: Charge-offs
 
@@ -86,13 +86,13 @@ table LoanRisk
 		formatString: \$#,0
 		displayFolder: Dollars
 
-	/// Sector share of gross charge-offs in the current filter.
-	measure 'Share of Gross' = DIVIDE ( [Gross Charge-offs], CALCULATE ( [Gross Charge-offs], ALLSELECTED ( DimSector ) ) )
+	/// Sector share of all gross charge-offs (other slicers still apply). ALL rather than ALLSELECTED, so a Top N filter on sectors does not turn it into a share of the top N.
+	measure 'Share of Gross' = DIVIDE ( [Gross Charge-offs], CALCULATE ( [Gross Charge-offs], ALL ( DimSector ) ) )
 		formatString: 0.0%
 		displayFolder: Dollars
 
-	/// Sector share of approvals in the current filter.
-	measure 'Share of Approvals' = DIVIDE ( [Approved], CALCULATE ( [Approved], ALLSELECTED ( DimSector ) ) )
+	/// Sector share of all approvals (other slicers still apply).
+	measure 'Share of Approvals' = DIVIDE ( [Approved], CALCULATE ( [Approved], ALL ( DimSector ) ) )
 		formatString: 0.0%
 		displayFolder: Dollars
 

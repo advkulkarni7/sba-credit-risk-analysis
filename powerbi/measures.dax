@@ -69,10 +69,10 @@ DIVIDE ( SUM ( LoanRisk[Events48] ), SUM ( LoanRisk[Loans48] ) )
 Status-only Rate =
 DIVIDE ( SUM ( LoanRisk[EverChargedOff] ), [Loans] )
 
-// 36-month rate across all sectors in the current filter; use as a reference line.
+// 36-month rate across all sectors (other slicers still apply); use as a reference line. ALL rather than ALLSELECTED, so a visual filter on sectors does not change it.
 // Format: 0.00%    Display folder: Charge-offs
 Portfolio Rate 36m =
-CALCULATE ( [Rate 36m], ALLSELECTED ( DimSector ) )
+CALCULATE ( [Rate 36m], ALL ( DimSector ) )
 
 // Gross balance charged off within 36 months (guaranteed and unguaranteed; not realized loss).
 // Format: \$#,0    Display folder: Dollars
@@ -89,15 +89,15 @@ DIVIDE ( [Gross Charge-offs], [Approved] )
 Average Charged Balance =
 DIVIDE ( [Gross Charge-offs], [Charge-offs 36m] )
 
-// Sector share of gross charge-offs in the current filter.
+// Sector share of all gross charge-offs (other slicers still apply). ALL rather than ALLSELECTED, so a Top N filter on sectors does not turn it into a share of the top N.
 // Format: 0.0%    Display folder: Dollars
 Share of Gross =
-DIVIDE ( [Gross Charge-offs], CALCULATE ( [Gross Charge-offs], ALLSELECTED ( DimSector ) ) )
+DIVIDE ( [Gross Charge-offs], CALCULATE ( [Gross Charge-offs], ALL ( DimSector ) ) )
 
-// Sector share of approvals in the current filter.
+// Sector share of all approvals (other slicers still apply).
 // Format: 0.0%    Display folder: Dollars
 Share of Approvals =
-DIVIDE ( [Approved], CALCULATE ( [Approved], ALLSELECTED ( DimSector ) ) )
+DIVIDE ( [Approved], CALCULATE ( [Approved], ALL ( DimSector ) ) )
 
 // Share of gross charge-offs divided by share of approvals; above 1 means more charged off than its share of lending.
 // Format: 0.00    Display folder: Dollars

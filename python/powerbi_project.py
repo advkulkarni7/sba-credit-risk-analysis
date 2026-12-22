@@ -2,20 +2,27 @@
 
 Writes
     powerbi/measures.dax                              every DAX measure, ready to paste
-    powerbi/SBA_Credit_Risk.pbip                      an attempted Power BI Project:
+    powerbi/SBA_Credit_Risk.pbip                      the Power BI Project:
     powerbi/SBA_Credit_Risk.SemanticModel/            tables, relationships and measures in TMDL
-    powerbi/SBA_Credit_Risk.Report/                   four empty report pages
+    powerbi/SBA_Credit_Risk.Report/report.json        four report pages; the visuals of the pages
+                                                      named with --pages (see PAGE_VISUALS)
 
-The project has not been opened in Power BI Desktop (that is not possible from this
-environment). powerbi/BUILD_GUIDE.md describes a manual route that needs only the CSVs and
-measures.dax. Before writing anything, this script checks that every column referenced by a
-measure, relationship or sort setting exists in the CSV it comes from.
+The semantic model is regenerated on every run. The report is patched, not regenerated: only
+the pages named with --pages get their visuals rewritten, so changes saved in Power BI Desktop
+to other pages survive. The visuals follow powerbi/BUILD_GUIDE.md part C and use the legacy
+report.json layout, the format Power BI Desktop opened for this project. Before writing
+anything, the script checks that every column and measure referenced by a measure,
+relationship, sort setting or visual exists in the model.
 
 Usage, from the project root, after build.py and robustness.py:
-    .venv\\Scripts\\python.exe -I python\\powerbi_project.py
+    .venv\\Scripts\\python.exe -I python\\powerbi_project.py              model and measures only
+    .venv\\Scripts\\python.exe -I python\\powerbi_project.py --pages 1    also write page 1's visuals
+Close the project in Power BI Desktop first, or Desktop will overwrite these files when it saves.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -105,17 +112,19 @@ MEASURES = [
      "48-month charge-off rate; FY2014-FY2022 loans only, the cohorts observed for 48 months."),
     ("LoanRisk", "Status-only Rate", "DIVIDE ( SUM ( LoanRisk[EverChargedOff] ), [Loans] )", "0.00%", "Charge-offs",
      "Share charged off at any time before the snapshot. Unequal follow-up: shown only to contrast with the 36-month rate."),
-    ("LoanRisk", "Portfolio Rate 36m", "CALCULATE ( [Rate 36m], ALLSELECTED ( DimSector ) )", "0.00%", "Charge-offs",
-     "36-month rate across all sectors in the current filter; use as a reference line."),
+    ("LoanRisk", "Portfolio Rate 36m", "CALCULATE ( [Rate 36m], ALL ( DimSector ) )", "0.00%", "Charge-offs",
+     "36-month rate across all sectors (other slicers still apply); use as a reference line. ALL rather than "
+     "ALLSELECTED, so a visual filter on sectors does not change it."),
     ("LoanRisk", "Gross Charge-offs", "SUM ( LoanRisk[Gross36USD] )", "\\$#,0", "Dollars",
      "Gross balance charged off within 36 months (guaranteed and unguaranteed; not realized loss)."),
     ("LoanRisk", "Gross to Approved", "DIVIDE ( [Gross Charge-offs], [Approved] )", "0.000%", "Dollars", "Gross charged off per dollar approved."),
     ("LoanRisk", "Average Charged Balance", "DIVIDE ( [Gross Charge-offs], [Charge-offs 36m] )", "\\$#,0", "Dollars",
      "Average gross balance per 36-month charge-off."),
-    ("LoanRisk", "Share of Gross", "DIVIDE ( [Gross Charge-offs], CALCULATE ( [Gross Charge-offs], ALLSELECTED ( DimSector ) ) )",
-     "0.0%", "Dollars", "Sector share of gross charge-offs in the current filter."),
-    ("LoanRisk", "Share of Approvals", "DIVIDE ( [Approved], CALCULATE ( [Approved], ALLSELECTED ( DimSector ) ) )",
-     "0.0%", "Dollars", "Sector share of approvals in the current filter."),
+    ("LoanRisk", "Share of Gross", "DIVIDE ( [Gross Charge-offs], CALCULATE ( [Gross Charge-offs], ALL ( DimSector ) ) )",
+     "0.0%", "Dollars", "Sector share of all gross charge-offs (other slicers still apply). ALL rather than ALLSELECTED, "
+     "so a Top N filter on sectors does not turn it into a share of the top N."),
+    ("LoanRisk", "Share of Approvals", "DIVIDE ( [Approved], CALCULATE ( [Approved], ALL ( DimSector ) ) )",
+     "0.0%", "Dollars", "Sector share of all approvals (other slicers still apply)."),
     ("LoanRisk", "Concentration Index", "DIVIDE ( [Share of Gross], [Share of Approvals] )", "0.00", "Dollars",
      "Share of gross charge-offs divided by share of approvals; above 1 means more charged off than its share of lending."),
     ("LoanRisk", "Expected Charge-offs", "SUM ( LoanRisk[Expected36] )", "#,0.0", "Benchmark",
@@ -191,6 +200,183 @@ MEASURES = [
 PAGES = ["Executive overview", "Credit risk and cohorts", "Loan type, size and program", "Methodology and data quality"]
 
 
+# ------------------------------------------------------------------ report visuals
+# Each visual is a small spec that _container() turns into a report.json visual container.
+# Fields are (kind, table, name, display name or None); positions are (x, y, width, height)
+# on the 1280 x 720 canvas. Every field a visual uses is recorded in _USED and checked against
+# the model before anything is written.
+GRAY = "#666666"
+_USED: list[tuple[str, str, str]] = []
+
+
+def _lit(value) -> dict:
+    """A formatting literal as Power BI stores it: 'text', true/false, 12L (integer), 1.5D (decimal)."""
+    if isinstance(value, bool):
+        text = "true" if value else "false"
+    elif isinstance(value, int):
+        text = f"{value}L"
+    elif isinstance(value, float):
+        text = f"{int(value)}D" if value.is_integer() else f"{value}D"
+    else:
+        text = "'" + str(value).replace("'", "''") + "'"
+    return {"expr": {"Literal": {"Value": text}}}
+
+
+def _ref(kind: str, table: str, name: str, source: str | None = None) -> dict:
+    """A column or measure reference, by table name or by a query's source alias."""
+    _USED.append((kind, table, name))
+    return {kind: {"Expression": {"SourceRef": {"Source": source} if source else {"Entity": table}}, "Property": name}}
+
+
+def _axis_titles_off() -> dict:
+    return {"categoryAxis": [{"properties": {"showAxisTitle": _lit(False)}}],
+            "valueAxis": [{"properties": {"showAxisTitle": _lit(False)}}]}
+
+
+def _slicer(table: str, column: str, label: str, pos: tuple) -> dict:
+    return {"type": "slicer", "pos": pos, "roles": {"Values": [("Column", table, column, label)]},
+            "objects": {"data": [{"properties": {"mode": _lit("Dropdown")}}]}}
+
+
+def _card(measure: str, label: str, pos: tuple, units: float | None = None, decimals: int | None = None) -> dict:
+    labels = {}
+    if units is not None:
+        labels["labelDisplayUnits"] = _lit(float(units))   # 1 = none, 1e6 = millions, 1e9 = billions
+    if decimals is not None:
+        labels["labelPrecision"] = _lit(decimals)
+    return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", "LoanRisk", measure, label)]},
+            "objects": {"labels": [{"properties": labels}]} if labels else {}}
+
+
+def _bar(category: tuple, measure: str, title: str, pos: tuple, color_measure: str | None = None,
+         tooltips: tuple = (), filters: tuple = (), reference: tuple | None = None) -> dict:
+    roles = {"Category": [("Column", *category, None)], "Y": [("Measure", "LoanRisk", measure, None)]}
+    if tooltips:
+        roles["Tooltips"] = [("Measure", "LoanRisk", m, None) for m in tooltips]
+    objects = _axis_titles_off()
+    if color_measure:   # Bars > Color > fx > Field value
+        objects["dataPoint"] = [{
+            "properties": {"fill": {"solid": {"color": {"expr": _ref("Measure", "LoanRisk", color_measure)}}}},
+            "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}]
+    if reference:       # Analytics > Constant line, value from a measure
+        ref_measure, label = reference
+        objects["y1AxisReferenceLine"] = [{
+            "properties": {"show": _lit(True), "displayName": _lit(label),
+                           "value": {"expr": _ref("Measure", "LoanRisk", ref_measure)},
+                           "lineColor": {"solid": {"color": _lit(GRAY)}}, "style": _lit("dashed"),
+                           "dataLabelShow": _lit(True), "dataLabelText": _lit("NameAndValue")},
+            "selector": {"id": "1"}}]
+    return {"type": "clusteredBarChart", "pos": pos, "title": title, "roles": roles,
+            "sort": ("Measure", "LoanRisk", measure, 2), "objects": objects, "filters": list(filters)}
+
+
+def _line(category: tuple, measures: list[tuple[str, str]], title: str, pos: tuple) -> dict:
+    objects = _axis_titles_off()
+    objects["legend"] = [{"properties": {"show": _lit(True), "position": _lit("Top")}}]
+    return {"type": "lineChart", "pos": pos, "title": title,
+            "roles": {"Category": [("Column", *category, None)],
+                      "Y": [("Measure", "LoanRisk", m, label) for m, label in measures]},
+            "sort": ("Column", category[0], category[1], 1), "objects": objects}
+
+
+def _measure_is(measure: str, value: int) -> dict:
+    """Visual filter: a measure equals a whole number (filter type 'Advanced')."""
+    return {"type": "Advanced", "expression": _ref("Measure", "LoanRisk", measure),
+            "filter": {"Version": 2, "From": [{"Name": "l", "Entity": "LoanRisk", "Type": 0}],
+                       "Where": [{"Condition": {"Comparison": {
+                           "ComparisonKind": 0, "Left": _ref("Measure", "LoanRisk", measure, source="l"),
+                           "Right": {"Literal": {"Value": f"{value}L"}}}}}]}}
+
+
+def _top_n(table: str, column: str, measure: str, n: int) -> dict:
+    """Visual filter: top n values of a column by a measure (filter type 'TopN')."""
+    sub = {"Version": 2,
+           "From": [{"Name": "d", "Entity": table, "Type": 0}, {"Name": "l", "Entity": "LoanRisk", "Type": 0}],
+           "Select": [{**_ref("Column", table, column, source="d"), "Name": "field"}],
+           "OrderBy": [{"Direction": 2, "Expression": _ref("Measure", "LoanRisk", measure, source="l")}],
+           "Top": n}
+    return {"type": "TopN", "expression": _ref("Column", table, column),
+            "filter": {"Version": 2,
+                       "From": [{"Name": "subquery", "Expression": {"Subquery": {"Query": sub}}, "Type": 2},
+                                {"Name": "d", "Entity": table, "Type": 0}],
+                       "Where": [{"Condition": {"In": {
+                           "Expressions": [_ref("Column", table, column, source="d")],
+                           "Table": {"SourceRef": {"Source": "subquery"}}}}}]}}
+
+
+# Page 1, Executive overview: BUILD_GUIDE.md part C, visuals 1-8 and the slicer row.
+PAGE_VISUALS = {
+    1: [
+        _slicer("DimSizeBand", "SizeBand", "Size band", (10, 8, 302, 52)),
+        _slicer("DimLoanType", "Facility", "Loan type", (327, 8, 302, 52)),
+        _slicer("DimFranchise", "FranchiseTag", "Franchise tag", (644, 8, 302, 52)),
+        _slicer("DimFiscalYear", "FYLabel", "Funding year", (961, 8, 302, 52)),
+        _card("Loans", "Eligible loans", (10, 68, 302, 88), units=1),
+        _card("Approved", "Approved", (327, 68, 302, 88), units=1e9, decimals=2),
+        _card("Rate 36m", "36-month charge-off rate", (644, 68, 302, 88)),
+        _card("Gross Charge-offs", "Gross charged off (36 months)", (961, 68, 302, 88), units=1e6, decimals=2),
+        _bar(("DimSector", "Sector"), "Rate 36m", "Transportation has the highest early charge-off rate",
+             (10, 166, 622, 546), color_measure="Frequency Highlight Color",
+             filters=(_measure_is("Rankable", 1),), reference=("Portfolio Rate 36m", "Portfolio")),
+        _bar(("DimSector", "Sector"), "Gross Charge-offs", "Construction lost $126M, twice its share of lending",
+             (642, 166, 621, 284), color_measure="Dollars Highlight Color",
+             tooltips=("Share of Gross", "Share of Approvals", "Dollars Observed to Expected"),
+             filters=(_top_n("DimSector", "Sector", "Gross Charge-offs", 10),)),
+        _line(("DimFiscalYear", "FYLabel"), [("Rate 36m", "36-month rate (equal follow-up)"),
+                                             ("Status-only Rate", "Status only (unequal follow-up)")],
+              "With equal follow-up, FY2023 is the worst cohort", (642, 460, 306, 252)),
+        _bar(("DimProgramGroup", "ProgramGroup"), "Loans", "SBA Express and Preferred Lenders make up 85% of loans",
+             (957, 460, 306, 252)),
+    ],
+}
+
+
+def _container(page: int, index: int, spec: dict) -> dict:
+    """One visual container in the legacy report.json layout (the config is a JSON string)."""
+    name = hashlib.md5(f"{NAME}-page{page}-visual{index}".encode()).hexdigest()[:20]
+    x, y, width, height = spec["pos"]
+    z = 1000 * (index + 1)
+    aliases: dict[str, str] = {}
+
+    def alias(table: str) -> str:
+        return aliases.setdefault(table, f"t{len(aliases)}")
+
+    select, projections, renames = [], {}, {}
+    for role, fields in spec["roles"].items():
+        for kind, table, field, label in fields:
+            query_ref = f"{table}.{field}"
+            select.append({**_ref(kind, table, field, source=alias(table)), "Name": query_ref})
+            projection = {"queryRef": query_ref}
+            if kind == "Column":
+                projection["active"] = True
+            projections.setdefault(role, []).append(projection)
+            if label:
+                renames[query_ref] = {"displayName": label}
+    query = {"Version": 2, "From": [], "Select": select}
+    if "sort" in spec:
+        kind, table, field, direction = spec["sort"]   # direction 1 = ascending, 2 = descending
+        query["OrderBy"] = [{"Direction": direction, "Expression": _ref(kind, table, field, source=alias(table))}]
+    query["From"] = [{"Name": a, "Entity": t, "Type": 0} for t, a in aliases.items()]
+    visual = {"visualType": spec["type"], "projections": projections, "prototypeQuery": query,
+              "drillFilterOtherVisuals": True, "hasDefaultSort": "sort" not in spec}
+    if renames:
+        visual["columnProperties"] = renames
+    if spec.get("objects"):
+        visual["objects"] = spec["objects"]
+    if spec.get("title"):
+        visual["vcObjects"] = {"title": [{"properties": {
+            "show": _lit(True), "text": _lit(spec["title"]), "titleWrap": _lit(True)}}]}
+    config = {"name": name,
+              "layouts": [{"id": 0, "position": {"x": x, "y": y, "z": z, "width": width, "height": height,
+                                                 "tabOrder": z}}],
+              "singleVisual": visual}
+    filters = [{"name": "Filter" + hashlib.md5(f"{name}-filter{i}".encode()).hexdigest()[:16],
+                "expression": f["expression"], "filter": f["filter"], "type": f["type"], "howCreated": 1}
+               for i, f in enumerate(spec.get("filters", []))]
+    return {"x": float(x), "y": float(y), "z": float(z), "width": float(width), "height": float(height),
+            "config": json.dumps(config), "filters": json.dumps(filters), "tabOrder": z}
+
+
 def quote(name: str) -> str:
     return name if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name) else "'" + name.replace("'", "''") + "'"
 
@@ -231,8 +417,36 @@ def check(schema: dict[str, dict]) -> None:
     names = [m[1] for m in MEASURES]
     if len(names) != len(set(names)):
         errors.append("duplicate measure names")
+    errors += check_visuals(schema)
     if errors:
         raise SystemExit("Power BI definition errors:\n  " + "\n  ".join(errors))
+
+
+def check_visuals(schema: dict[str, dict]) -> list[str]:
+    """Every field a visual uses must exist in the model (a measure under its home table), and
+    visuals must sit inside the canvas without overlapping."""
+    home = {m[1]: m[0] for m in MEASURES}
+    used = list(_USED)
+    for specs in PAGE_VISUALS.values():
+        for spec in specs:
+            used += [(kind, table, field) for fields in spec["roles"].values() for kind, table, field, _ in fields]
+            if "sort" in spec:
+                used.append(spec["sort"][:3])
+    errors = []
+    for kind, table, field in sorted(set(used)):
+        if kind == "Measure" and home.get(field) != table:
+            errors.append(f"visual measure {table}[{field}] not found (home table: {home.get(field)})")
+        if kind == "Column" and field not in schema.get(table, {}):
+            errors.append(f"visual column {table}[{field}] not found")
+    for page, specs in PAGE_VISUALS.items():
+        boxes = [spec["pos"] for spec in specs]
+        for i, (x, y, w, h) in enumerate(boxes):
+            if x < 0 or y < 0 or x + w > 1280 or y + h > 720:
+                errors.append(f"page {page} visual {i + 1} is outside the 1280 x 720 canvas")
+            for j, (x2, y2, w2, h2) in enumerate(boxes[:i]):
+                if x < x2 + w2 and x2 < x + w and y < y2 + h2 and y2 < y + h:
+                    errors.append(f"page {page}: visuals {j + 1} and {i + 1} overlap")
+    return errors
 
 
 def write_measures_dax() -> None:
@@ -308,33 +522,57 @@ def write_semantic_model(schema: dict[str, dict]) -> None:
         (root / "definition" / "tables" / f"{table}.tmdl").write_text("\n".join(out), encoding="utf-8")
 
 
-def write_report() -> None:
+def write_report(pages: list[int]) -> int:
+    """Create the report if it is missing; rewrite the visuals of the given pages only."""
     root = OUT / f"{NAME}.Report"
-    if root.exists():
-        shutil.rmtree(root)
-    root.mkdir(parents=True)
-    (root / "definition.pbir").write_text(json.dumps(
-        {"version": "4.0", "datasetReference": {"byPath": {"path": f"../{NAME}.SemanticModel"}}}, indent=2), encoding="utf-8")
-    sections = [{"config": "{}", "displayName": page, "displayOption": 1, "filters": "[]", "height": 720.0,
-                 "name": f"ReportSection{i + 1}", "ordinal": i, "visualContainers": [], "width": 1280.0}
-                for i, page in enumerate(PAGES)]
-    report = {"config": json.dumps({"version": "5.55", "activeSectionIndex": 0}), "layoutOptimization": 0,
-              "resourcePackages": [], "sections": sections}
-    (root / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    (OUT / f"{NAME}.pbip").write_text(json.dumps(
-        {"version": "1.0", "artifacts": [{"report": {"path": f"{NAME}.Report"}}], "settings": {"enableAutoRecovery": True}},
-        indent=2), encoding="utf-8")
+    if (root / "definition").exists():
+        raise SystemExit("The report folder now uses the PBIR format (a definition folder, saved by Power BI "
+                         "Desktop). This script writes the legacy report.json and must be extended before it "
+                         "can add visuals to that format.")
+    root.mkdir(parents=True, exist_ok=True)
+    if not (root / "definition.pbir").exists():
+        (root / "definition.pbir").write_text(json.dumps(
+            {"version": "4.0", "datasetReference": {"byPath": {"path": f"../{NAME}.SemanticModel"}}}, indent=2),
+            encoding="utf-8")
+    path = root / "report.json"
+    if path.exists():
+        report = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        sections = [{"config": "{}", "displayName": page, "displayOption": 1, "filters": "[]", "height": 720.0,
+                     "name": f"ReportSection{i + 1}", "ordinal": i, "visualContainers": [], "width": 1280.0}
+                    for i, page in enumerate(PAGES)]
+        report = {"config": json.dumps({"version": "5.55", "activeSectionIndex": 0}), "layoutOptimization": 0,
+                  "resourcePackages": [], "sections": sections}
+    by_name = {section["displayName"]: section for section in report["sections"]}
+    written = 0
+    for page in pages:
+        section = by_name.get(PAGES[page - 1])
+        if section is None:
+            raise SystemExit(f"Page '{PAGES[page - 1]}' is not in report.json; was it renamed in Power BI Desktop?")
+        section["visualContainers"] = [_container(page, i, spec) for i, spec in enumerate(PAGE_VISUALS[page])]
+        written += len(section["visualContainers"])
+    path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if not (OUT / f"{NAME}.pbip").exists():
+        (OUT / f"{NAME}.pbip").write_text(json.dumps(
+            {"version": "1.0", "artifacts": [{"report": {"path": f"{NAME}.Report"}}],
+             "settings": {"enableAutoRecovery": True}}, indent=2), encoding="utf-8")
+    return written
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Generate the Power BI model and report pages.")
+    parser.add_argument("--pages", type=int, nargs="*", default=[], choices=sorted(PAGE_VISUALS),
+                        help="report pages whose visuals to (re)write; other pages are left as they are")
+    args = parser.parse_args()
     schema = {table: column_types(csv_name) for table, csv_name, *_ in TABLES}
     check(schema)
     OUT.mkdir(exist_ok=True)
     write_measures_dax()
     write_semantic_model(schema)
-    write_report()
+    written = write_report(args.pages)
     print(f"{len(TABLES)} tables, {len(RELATIONSHIPS)} relationships, {len(MEASURES)} measures; "
-          f"wrote powerbi/measures.dax and powerbi/{NAME}.pbip (+ SemanticModel, Report)")
+          f"wrote powerbi/measures.dax and the SemanticModel; report pages written: {args.pages or 'none'} "
+          f"({written} visuals)")
     return 0
 
 

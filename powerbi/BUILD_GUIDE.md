@@ -63,6 +63,8 @@ What is left is visual layout, which needs your hands: about 2–4 hours. Every 
 
 ## Part C — Build the pages (canvas 1280 × 720)
 
+**Page 1 is already in the report file**, written by `python/powerbi_project.py --pages 1` from the table below. Open the project, apply the theme (Part A, step 5) and check page 1 against Part D. Pages 2–4 are written the same way, one at a time, once page 1 is confirmed. Close the project in Power BI Desktop before the script runs again, or Desktop overwrites the files when it saves.
+
 Put the slicers in one row at the top of each page. All charts on a page respond to the same slicers.
 
 ### Page 1 — Executive overview
@@ -71,10 +73,12 @@ Put the slicers in one row at the top of each page. All charts on a page respond
 | 1–4 | Card × 4 | `[Loans]` · `[Approved]` (display units: billions) · `[Rate 36m]` · `[Gross Charge-offs]` (display units: millions) | Labels: "Eligible loans", "Approved", "36-month charge-off rate", "Gross charged off (36 months)" |
 | 5 | Line chart | X: `DimFiscalYear[FYLabel]`; Y: `[Rate 36m]` and `[Status-only Rate]` | "With equal follow-up, FY2023 is the worst cohort". Data labels off; label only the FY2014 and FY2023 points, or rely on the tooltip |
 | 6 | Bar chart | Y: `DimSector[Sector]`; X: `[Rate 36m]`. Visual filter: `[Rankable]` is 1; sort descending | "Transportation has the highest early charge-off rate". Bars > Color > fx > Field value > `[Frequency Highlight Color]`. Analytics: constant line from `[Portfolio Rate 36m]`, labeled "Portfolio" |
-| 7 | Bar chart | Y: `DimSector[Sector]`; X: `[Gross Charge-offs]`. Visual filter: Top N 10 by `[Gross Charge-offs]`. Tooltips: `[Share of Gross]`, `[Share of Approvals]`, `[Dollars Observed to Expected]` | "Construction lost $126M, twice its share of lending". Color fx: `[Dollars Highlight Color]` (construction blue, the rest gray). Label only the construction bar |
+| 7 | Bar chart | Y: `DimSector[Sector]`; X: `[Gross Charge-offs]`. Visual filter: Top N 10 by `[Gross Charge-offs]`. Tooltips: `[Share of Gross]`, `[Share of Approvals]`, `[Dollars Observed to Expected]` | "Construction lost $126M, twice its share of lending". Color fx: `[Dollars Highlight Color]` (construction blue, the rest gray). Data labels off; the values are in the tooltip |
 | 8 | Bar chart | Y: `DimProgramGroup[ProgramGroup]`; X: `[Loans]` | "SBA Express and Preferred Lenders make up 85% of loans" |
 
-Slicers: `DimSizeBand[SizeBand]`, `DimLoanType[Facility]`, `DimFranchise[FranchiseTag]` and `DimFiscalYear[FYLabel]` (dropdown).
+Slicers, all dropdowns: `DimSizeBand[SizeBand]`, `DimLoanType[Facility]`, `DimFranchise[FranchiseTag]` and `DimFiscalYear[FYLabel]`, headed "Size band", "Loan type", "Franchise tag" and "Funding year".
+
+Layout in the file: slicers across the top, then the four cards; chart 6 fills the left half; chart 7 is top right; charts 5 and 8 share the bottom right.
 
 ### Page 2 — Credit risk and cohorts
 | # | Visual | Fields | Title / settings |
@@ -109,7 +113,7 @@ Slicers: `DimSector[Sector]` (single select, default *Transportation and warehou
 ## Part D — Numbers to check before taking screenshots
 | Where | Filter | Expected |
 |---|---|---|
-| Page 1 cards | none | 490,984 loans · $224.76B approved · 1.79% · $917.30M |
+| Page 1 cards | none | 490,984 loans · $224.76bn approved · 1.79% · $917.30M |
 | Page 1 | Loan type = Revolver | 141,979 loans · 3,633 charge-offs · 2.56% |
 | Page 1, chart 6 | none | Transportation and warehousing 3.27%; portfolio line 1.79% |
 | Page 1, chart 7 | none | Accommodation and food services $145.6M (longest bar), then Construction $126.4M (blue). Construction tooltip: share of gross 13.8%, share of approvals 6.8%, dollars observed to expected 1.40 |

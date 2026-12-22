@@ -1,0 +1,13 @@
+Decision,Records,RemainingAfter
+02 Cancelled,119685,829710
+03 Never disbursed,21523,808187
+04 No disbursement date,266,807921
+05 Funded before FY2014,156798,651123
+06 Funded after the snapshot,5,651118
+07 Under 36 months of follow-up,160068,491050
+08 Funded before approval,22,491028
+09 Charge-off date missing,18,491010
+10 Charged off after the snapshot,15,490995
+12 Paid off before funding,10,490985
+14 Status conflict,1,490984
+16 Eligible,490984,490984

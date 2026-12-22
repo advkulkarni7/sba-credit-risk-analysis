@@ -1,0 +1,101 @@
+-- 02_cohorts.sql
+-- One row per eligible loan: funding cohort, segment fields, charge-off flags at 12, 24,
+-- 36 and 48 months (decision D-003) and data-quality flags (D-011, D-012, D-013).
+
+DROP TABLE IF EXISTS loans;
+CREATE TABLE loans AS
+WITH base AS (
+    SELECT
+        s.*,
+        -- federal fiscal year of first disbursement: October to December count toward the next year
+        CAST(SUBSTR(funded, 1, 4) AS INTEGER) + (SUBSTR(funded, 6, 2) >= '10')  AS fy,
+        CAST(SUBSTR(funded, 1, 4) AS INTEGER)                                    AS funding_year,
+        CAST(SUBSTR(funded, 6, 2) AS INTEGER)                                    AS funding_month,
+        -- a February 29 disbursement uses February 28 as its anniversary in non-leap years
+        CASE WHEN SUBSTR(funded, 6) = '02-29' THEN DATE(funded, '-1 day') ELSE funded END AS anchor,
+        CASE WHEN amount_cents <= 5000000   THEN 1
+             WHEN amount_cents <= 15000000  THEN 2
+             WHEN amount_cents <= 35000000  THEN 3
+             WHEN amount_cents <= 100000000 THEN 4
+             ELSE 5 END                                                          AS band,
+        CASE WHEN SUBSTR(naics, 1, 2) IN ('31', '32', '33') THEN '31-33'
+             WHEN SUBSTR(naics, 1, 2) IN ('44', '45')       THEN '44-45'
+             WHEN SUBSTR(naics, 1, 2) IN ('48', '49')       THEN '48-49'
+             ELSE SUBSTR(naics, 1, 2) END                                        AS sector_code,
+        SUBSTR(naics, 1, 3)                                                      AS subsector_code,
+        -- how the disbursement date was recorded (D-012)
+        CASE WHEN SUBSTR(funded, 9, 2) = '01' THEN 'First of month'
+             WHEN funded = DATE(funded, 'start of month', '+1 month', '-1 day') THEN 'Month-end'
+             ELSE 'Other day' END                                                AS disbursement_day,
+        -- whole months completed between funding and charge-off; a funding day that does not
+        -- exist in the charge-off month is clamped to that month's last day
+        CASE WHEN charged IS NOT NULL THEN
+              (CAST(SUBSTR(charged, 1, 4) AS INTEGER) * 12 + CAST(SUBSTR(charged, 6, 2) AS INTEGER))
+            - (CAST(SUBSTR(funded,  1, 4) AS INTEGER) * 12 + CAST(SUBSTR(funded,  6, 2) AS INTEGER))
+            - (CAST(SUBSTR(charged, 9, 2) AS INTEGER)
+                 < MIN(CAST(SUBSTR(funded, 9, 2) AS INTEGER),
+                       CAST(STRFTIME('%d', DATE(charged, 'start of month', '+1 month', '-1 day')) AS INTEGER)))
+        END                                                                      AS months_completed,
+        CASE WHEN charged IS NOT NULL THEN
+            CAST(SUBSTR(charged, 9, 2) AS INTEGER)
+              = MIN(CAST(SUBSTR(funded, 9, 2) AS INTEGER),
+                    CAST(STRFTIME('%d', DATE(charged, 'start of month', '+1 month', '-1 day')) AS INTEGER))
+        END                                                                      AS on_month_anniversary
+    FROM screened AS s
+    WHERE s.decision = '16 Eligible'
+),
+windows AS (
+    SELECT
+        b.*,
+        DATE(anchor, '+1 year')  AS end12,
+        DATE(anchor, '+2 years') AS end24,
+        DATE(anchor, '+3 years') AS end36,
+        DATE(funded, '+4 years') AS end48,   -- four years after February 29 is again February 29
+        -- month of loan life in which the charge-off falls (1 = first month); a charge-off on an
+        -- anniversary date belongs to the month that ends on it, matching the inclusive windows
+        CASE WHEN months_completed IS NULL THEN NULL
+             WHEN months_completed >= 1 AND on_month_anniversary THEN months_completed
+             ELSE months_completed + 1 END AS chargeoff_month
+    FROM base AS b
+)
+SELECT
+    w.loan_id, w.src, w.rec, w.row_hash,
+    w.approved, w.approval_fy, w.funded, w.fy, w.funding_year, w.funding_month,
+    w.paid, w.charged, w.status,
+    w.amount_cents, w.guaranteed_cents, w.gross_cents,
+    CASE WHEN w.guaranteed_cents > 0 THEN 1.0 * w.guaranteed_cents / w.amount_cents END AS guarantee_share,
+    w.band, z.label AS band_label,
+    w.naics, w.subsector_code, w.sector_code, COALESCE(r.sector, 'Unknown') AS sector,
+    w.processing_method, COALESCE(g.program_group, 'Unmapped') AS program_group,
+    w.facility, w.franchise, w.franchise_code, w.franchise_name,
+    w.rate, w.rate_type, w.term_months,
+    CASE WHEN w.term_months IS NULL  THEN 'Unknown'
+         WHEN w.term_months <= 36    THEN 'Up to 3 years'
+         WHEN w.term_months <= 84    THEN '3 to 7 years'
+         WHEN w.term_months <= 120   THEN '7 to 10 years'
+         ELSE 'Over 10 years' END AS term_category,
+    w.jobs, w.state, w.county, w.borrower_state, w.business_type, w.business_age,
+    w.collateral, w.sold_secondary, w.lender_location, w.bank_name, w.bank_fdic, w.bank_ncua,
+    w.disbursement_day,
+    CASE WHEN w.fy <= 2016 THEN 'First-of-month era'
+         WHEN w.fy =  2017 THEN 'Changeover'
+         WHEN w.fy <= 2020 THEN 'Month-end era'
+         WHEN w.fy <= 2022 THEN 'Transition'
+         ELSE 'Actual dates' END AS date_era,
+    w.anchor, w.end12, w.end24, w.end36, w.end48,
+    (w.charged IS NOT NULL AND w.charged <= w.end12) AS co12,
+    (w.charged IS NOT NULL AND w.charged <= w.end24) AS co24,
+    (w.charged IS NOT NULL AND w.charged <= w.end36) AS co36,
+    (w.charged IS NOT NULL AND w.charged <= w.end48) AS co48,
+    (w.funded <= '2022-09-30')                       AS has48,  -- full 48 months observed by the snapshot
+    w.chargeoff_month,
+    CASE WHEN w.charged IS NOT NULL AND w.charged <= w.end36 THEN w.gross_cents ELSE 0 END AS gross36_cents,
+    (w.status = 'CHGOFF' AND w.gross_cents > w.amount_cents) AS flag_gross_above_approval,
+    COUNT(*)     OVER (PARTITION BY w.row_hash)                     AS duplicate_group_size,
+    ROW_NUMBER() OVER (PARTITION BY w.row_hash ORDER BY w.loan_id)  AS duplicate_rank
+FROM windows AS w
+LEFT JOIN ref_sector        AS r ON r.sector_code = w.sector_code
+LEFT JOIN ref_program_group AS g ON g.processing_method = w.processing_method
+LEFT JOIN ref_size_band     AS z ON z.band = w.band;
+
+CREATE UNIQUE INDEX ix_loans_loan_id ON loans (loan_id);

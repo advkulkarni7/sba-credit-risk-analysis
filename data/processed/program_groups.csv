@@ -1,0 +1,31 @@
+GroupOrder,ProgramGroup,ProcessingMethod,AllRecords,EligibleLoans
+1,SBA Express,SBA Express Program,414395,224271
+1,SBA Express,SBA Express Bridge Loan,2,2
+2,Preferred Lenders,Preferred Lenders Program,398508,194415
+2,Preferred Lenders,PLP MARC,47,0
+3,Other standard 7(a),7a General,64424,32857
+3,Other standard 7(a),Certified Lenders Program,2653,1186
+3,Other standard 7(a),MARC 7a General,12,0
+4,Small-loan and mission,Small Loan Advantage Initiative,31522,23891
+4,Small-loan and mission,Community Advantage Initiative,8467,6907
+4,Small-loan and mission,Patriot Express Loans,6247,441
+4,Small-loan and mission,Community Express,5468,4
+4,Small-loan and mission,Rural Loan Initiative,3096,179
+4,Small-loan and mission,Gulf Opportunity Pilot Loan Program,1720,79
+4,Small-loan and mission,Community Advantage Recovery Loan,67,60
+4,Small-loan and mission,Community Advantage International Trade,14,13
+4,Small-loan and mission,Community Advantage RLOC,5,5
+5,Working capital and trade,Working Capital CAPLine,4326,2535
+5,Working capital and trade,International Trade Loans,2783,1570
+5,Working capital and trade,Export Express,1615,592
+5,Working capital and trade,7a with EWCP,1201,641
+5,Working capital and trade,Preferred Lenders with EWCP,995,595
+5,Working capital and trade,Contract CAPLine,793,414
+5,Working capital and trade,Seasonal CAPLine,334,186
+5,Working capital and trade,Builders CAPLine,294,139
+5,Working capital and trade,7(a) WCP,155,0
+5,Working capital and trade,Dealer Floor Plan Loans,125,1
+5,Working capital and trade,Preferred Lenders with WCP,65,0
+5,Working capital and trade,Small Asset Base Line of Credit (CAPLine),48,0
+5,Working capital and trade,Export Import Harmonization (EXIM),11,0
+5,Working capital and trade,Certified Lenders Program with EWCP,3,1

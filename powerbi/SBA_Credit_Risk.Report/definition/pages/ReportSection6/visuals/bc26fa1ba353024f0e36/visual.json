@@ -121,6 +121,37 @@
         }
       }
     },
+    "expansionStates": [
+      {
+        "roles": [
+          "ExplainBy"
+        ],
+        "levels": [
+          {
+            "queryRefs": [
+              "DimSector.Sector"
+            ],
+            "identityKeys": [
+              {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimSector"
+                    }
+                  },
+                  "Property": "Sector"
+                }
+              }
+            ],
+            "isCollapsed": true,
+            "isPinned": true
+          }
+        ],
+        "root": {
+          "isToggled": true
+        }
+      }
+    ],
     "objects": {
       "analysis": [
         {
@@ -129,6 +160,26 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "dataLabels": [
+        {
+          "properties": {
+            "dataLabelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1000000D"
+                }
+              }
+            },
+            "dataLabelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "1L"
                 }
               }
             }
@@ -150,7 +201,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Break down the $917M charged off: select + to split by sector, size, loan type, program or year'"
+                  "Value": "'The $917M charged off, by sector: select + to split further'"
                 }
               }
             },

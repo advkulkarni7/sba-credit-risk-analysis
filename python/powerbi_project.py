@@ -650,13 +650,30 @@ def _state(properties: dict) -> list[dict]:
     return entries
 
 
-def _decomp(measure: tuple, explain_by: list[tuple], title: str, pos: tuple) -> dict:
+def _decomp(measure: tuple, explain_by: list[tuple], title: str, pos: tuple, open_by: tuple | None = None,
+            units: float | None = None) -> dict:
     """A decomposition tree: the measure to analyze, split level by level by the explain-by fields.
-    Role names (Analyze, ExplainBy) are those of Power BI Desktop's decomposition tree."""
-    return {"type": "decompositionTreeVisual", "pos": pos, "title": title,
+    Role names (Analyze, ExplainBy) are those of Power BI Desktop's decomposition tree.
+    open_by (table, column): the first split, saved as opened, so the tree does not open as a single bar.
+    units: values in thousands (1e3) or millions (1e6), one decimal place."""
+    objects = {"analysis": [{"properties": {"aiEnabled": _lit(False)}}]}
+    if units:
+        objects["dataLabels"] = [{"properties": {"dataLabelDisplayUnits": _lit(float(units)),
+                                                 "dataLabelPrecision": _lit(1)}}]
+    spec = {"type": "decompositionTreeVisual", "pos": pos, "title": title,
             "roles": {"Analyze": [("Measure", *measure, None)],
                       "ExplainBy": [("Column", t, c, None) for t, c in explain_by]},
-            "objects": {"analysis": [{"properties": {"aiEnabled": _lit(False)}}]}}
+            "objects": objects}
+    if open_by:
+        # The report schema's expansion state: the root (the total) is opened, and its first level is
+        # open_by. The level's own bars are not opened further (isCollapsed). Users can still split more.
+        table, column = open_by
+        spec["expansion"] = [{"roles": ["ExplainBy"],
+                              "levels": [{"queryRefs": [f"{table}.{column}"],
+                                          "identityKeys": [_ref("Column", table, column)],
+                                          "isCollapsed": True, "isPinned": True}],
+                              "root": {"isToggled": True}}]
+    return spec
 
 
 def _back_button(pos: tuple) -> dict:
@@ -1111,8 +1128,8 @@ PAGE_VISUALS.update({
         _decomp(("LoanRisk", "Gross Charge-offs"),
                 [("DimSector", "Sector"), ("DimSizeBand", "SizeBand"), ("DimLoanType", "Facility"),
                  ("DimProgramGroup", "ProgramGroup"), ("DimFranchise", "FranchiseTag"), ("DimFiscalYear", "FYLabel")],
-                "Break down the $917M charged off: select + to split by sector, size, loan type, program or year",
-                (640, 58, 623, 522)),
+                "The $917M charged off, by sector: select + to split further",
+                (640, 58, 623, 522), open_by=("DimSector", "Sector"), units=1e6),
         _textbox(EXPLORE_HELP, (640, 588, 623, 124)),
     ],
     7: [   # Risk model
@@ -1273,6 +1290,8 @@ def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
     visual = {"visualType": spec["type"]}
     if query_state:   # a text box has no data
         visual["query"] = query
+    if spec.get("expansion"):   # levels saved as opened, such as a decomposition tree's first split
+        visual["expansionStates"] = spec["expansion"]
     if spec.get("objects"):
         visual["objects"] = spec["objects"]
     if spec.get("title"):

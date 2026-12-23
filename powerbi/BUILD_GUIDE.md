@@ -146,7 +146,7 @@ Why a ranked column chart and not a map: Power BI Desktop still lists the shape 
 |---|---|---|---|
 | 1 | Slicer (metric switch) | `SectorMetric[Metric]`, single select, default "Frequency vs similar loans" | Headed "Compare sectors by". The table is not related to anything; the choice only feeds `[Selected Metric]` |
 | 2 | Bar chart | Y: `DimSector[Sector]`; X: `[Sector Metric]`. Visual filter: `[Rankable]` is 1; sort descending | Title from `[Sector Metric Title]`. Color fx: `[Sector Metric Color]` (red at or above 1, blue below). Constant line at 1.0, "Parity". Tooltip: report page Sector trend |
-| 3 | Decomposition tree | Analyze: `[Gross Charge-offs]`; Explain by: `DimSector[Sector]`, `DimSizeBand[SizeBand]`, `DimLoanType[Facility]`, `DimProgramGroup[ProgramGroup]`, `DimFranchise[FranchiseTag]`, `DimFiscalYear[FYLabel]` | "Break down the $917M charged off". AI splits off |
+| 3 | Decomposition tree | Analyze: `[Gross Charge-offs]`; Explain by: `DimSector[Sector]`, `DimSizeBand[SizeBand]`, `DimLoanType[Facility]`, `DimProgramGroup[ProgramGroup]`, `DimFranchise[FranchiseTag]`, `DimFiscalYear[FYLabel]` | "The $917M charged off, by sector: select + to split further". Opens split by sector (select + on the total, choose Sector, then save); values in millions with one decimal (Format > Data labels > Display units). AI splits off |
 | 4 | Text box | — | How to explore: hover, drill through, and what the tree does and does not show |
 
 The four comparisons are ratios, so one format and one parity line fit them all: frequency vs similar loans (`[Observed to Expected]`), dollars vs similar loans (`[Dollars Observed to Expected]`), rate vs portfolio, and dollar share vs lending share (`[Concentration Index]`).

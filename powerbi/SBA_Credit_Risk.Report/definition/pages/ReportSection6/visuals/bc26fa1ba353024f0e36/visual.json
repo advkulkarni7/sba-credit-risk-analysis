@@ -45,7 +45,8 @@
                 }
               },
               "queryRef": "DimSector.Sector",
-              "nativeQueryRef": "Sector"
+              "nativeQueryRef": "Sector",
+              "active": true
             },
             {
               "field": {
@@ -131,6 +132,7 @@
             "queryRefs": [
               "DimSector.Sector"
             ],
+            "isCollapsed": true,
             "identityKeys": [
               {
                 "Column": {
@@ -143,12 +145,11 @@
                 }
               }
             ],
-            "isCollapsed": true,
             "isPinned": true
           }
         ],
         "root": {
-          "isToggled": true
+          "children": []
         }
       }
     ],

@@ -665,14 +665,18 @@ def _decomp(measure: tuple, explain_by: list[tuple], title: str, pos: tuple, ope
                       "ExplainBy": [("Column", t, c, None) for t, c in explain_by]},
             "objects": objects}
     if open_by:
-        # The report schema's expansion state: the root (the total) is opened, and its first level is
-        # open_by. The level's own bars are not opened further (isCollapsed). Users can still split more.
+        # The expansion state as Power BI Desktop saves it (Microsoft's AI sample reports): each level is a
+        # split field, collapsed and pinned; the root opens into the first level without a flag, and
+        # root.children lists the bars opened further (none here). A toggled root reads as closed: the
+        # service showed only the total when the root had "isToggled": true. Users can still split more.
         table, column = open_by
         spec["expansion"] = [{"roles": ["ExplainBy"],
                               "levels": [{"queryRefs": [f"{table}.{column}"],
+                                          "isCollapsed": True,
                                           "identityKeys": [_ref("Column", table, column)],
-                                          "isCollapsed": True, "isPinned": True}],
-                              "root": {"isToggled": True}}]
+                                          "isPinned": True}],
+                              "root": {"children": []}}]
+        spec["active"] = {(table, column)}   # Desktop marks each field in use as a level "active" in the query
     return spec
 
 
@@ -1277,7 +1281,8 @@ def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
                 projection["displayName"] = label
             # "active" marks the shown level of a drillable axis. Only axis-like roles take it: in a
             # table's Values role it would leave every other column as a hidden drill level.
-            if kind == "Column" and (role in ("Category", "Rows", "Columns", "Series") or spec["type"] == "slicer"):
+            if kind == "Column" and (role in ("Category", "Rows", "Columns", "Series") or spec["type"] == "slicer"
+                                     or (table, field) in spec.get("active", ())):
                 projection["active"] = True
             projections.append(projection)
         query_state[role] = {"projections": projections}

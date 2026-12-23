@@ -11,9 +11,15 @@
 Nothing is stored unless --remember-sign-in is given (then the sign-in is cached, encrypted, in your Windows
 profile). Use --dry-run to build and check the upload without signing in.
 
+For layout-only changes use --report-only: it updates the report pages against the model already in the service,
+with no model upload and no refresh. On a standard (shared capacity) license the service allows eight refreshes
+of a model a day, API refreshes included. --check-data shows the model's row count and latest refresh without
+starting one.
+
 Usage, from the project root, after risk_model.py and forecast.py:
     .venv\\Scripts\\python.exe -I python\\deploy_service.py --dry-run
     .venv\\Scripts\\python.exe -I python\\deploy_service.py --workspace "My workspace"
+    .venv\\Scripts\\python.exe -I python\\deploy_service.py --report-only --check-data
 """
 from __future__ import annotations
 
@@ -138,8 +144,38 @@ def upsert(svc: Service, ws: str, kind: str, parts: list[dict]) -> str:
     return item_id
 
 
+def find_item(svc: Service, ws: str, kind: str) -> str:
+    """The id of an existing item named DISPLAY_NAME; stops if there is none."""
+    collection = {"SemanticModel": "semanticModels", "Report": "reports"}[kind]
+    for item in svc.pages(f"{FABRIC}/workspaces/{ws}/{collection}"):
+        if item.get("displayName") == DISPLAY_NAME:
+            return item["id"]
+    raise SystemExit(f"{kind} {DISPLAY_NAME!r} is not in the workspace yet; run a full deploy first.")
+
+
+def _powerbi_base(workspace: dict) -> str:
+    return POWERBI if workspace.get("type") == "Personal" else f"{POWERBI}/groups/{workspace['id']}"
+
+
+def check_data(svc: Service, workspace: dict, model_id: str) -> None:
+    """Print the latest refresh and the LoanRisk row count (a DAX query); starts no refresh."""
+    base = _powerbi_base(workspace)
+    runs = (svc.call("GET", f"{base}/datasets/{model_id}/refreshes?$top=1", scope=POWERBI_SCOPE) or {}).get("value")
+    if runs:
+        print(f"  latest refresh: {runs[0].get('status')}, {runs[0].get('endTime') or runs[0].get('startTime')}")
+    query = {"queries": [{"query": "EVALUATE ROW(\"rows\", COUNTROWS('LoanRisk'))"}],
+             "serializerSettings": {"includeNulls": True}}
+    r = requests.post(f"{base}/datasets/{model_id}/executeQueries", headers=svc._headers(POWERBI_SCOPE), json=query,
+                      timeout=120)
+    if r.status_code >= 400:
+        print(f"  data check failed ({r.status_code}): {r.text[:500]}")
+        return
+    rows = r.json()["results"][0]["tables"][0]["rows"][0].get("[rows]")
+    print(f"  data check: LoanRisk has {rows} rows" + ("" if rows else " (the model needs a refresh)"))
+
+
 def refresh(svc: Service, workspace: dict, model_id: str) -> None:
-    base = POWERBI if workspace.get("type") == "Personal" else f"{POWERBI}/groups/{workspace['id']}"
+    base = _powerbi_base(workspace)
     svc.call("POST", f"{base}/datasets/{model_id}/refreshes", {"notifyOption": "NoNotification"}, scope=POWERBI_SCOPE)
     while True:
         time.sleep(5)
@@ -158,6 +194,10 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="build and check the upload, without signing in")
     parser.add_argument("--remember-sign-in", action="store_true",
                         help="cache the sign-in (encrypted, in your Windows profile) for later deploys")
+    parser.add_argument("--report-only", action="store_true",
+                        help="update only the report pages: no model upload and no refresh (layout changes)")
+    parser.add_argument("--check-data", action="store_true",
+                        help="show the model's row count and latest refresh, without refreshing")
     args = parser.parse_args()
     model_dir, report_dir = build()
     model_parts = _parts(model_dir)
@@ -169,8 +209,14 @@ def main() -> int:
     svc = Service(args.remember_sign_in)
     workspace = find_workspace(svc, args.workspace)
     print(f"workspace: {workspace.get('displayName')} ({workspace.get('type')})")
-    model_id = upsert(svc, workspace["id"], "SemanticModel", model_parts)
-    refresh(svc, workspace, model_id)
+    if args.report_only:
+        model_id = find_item(svc, workspace["id"], "SemanticModel")
+        print(f"  using SemanticModel {DISPLAY_NAME!r} ({model_id}) as it is: not uploaded, not refreshed")
+    else:
+        model_id = upsert(svc, workspace["id"], "SemanticModel", model_parts)
+        refresh(svc, workspace, model_id)
+    if args.check_data:
+        check_data(svc, workspace, model_id)
     report_id = upsert(svc, workspace["id"], "Report",
                        _parts(report_dir, {"definition.pbir": _report_binding(model_id)}))
     group = "me" if workspace.get("type") == "Personal" else workspace["id"]

@@ -22,7 +22,7 @@ What is left: open it, click Refresh, check the numbers in Part D and take the s
 1. From the project root: `.venv\Scripts\python.exe -I python\deploy_service.py --workspace "My workspace"` (add `--dry-run` first to check the build without signing in).
 2. A browser window opens: sign in with a work or school account that can open app.powerbi.com.
 3. The script builds the cloud copy (`powerbi/build/service/`, the same model with its rows embedded in the Power Query code, so no gateway or data source credentials are needed), creates or updates the semantic model and the report in the workspace through the Fabric REST API, refreshes the model and prints the report's address.
-4. Run it again after any change; it updates the same items. Review and edit in the browser; **File > Export > PDF** in the service gives the screenshots.
+4. Run it again after any change; it updates the same items. For page and layout changes add `--report-only`: it updates the report against the model already online, with no upload of the model and no refresh. A standard licence allows eight refreshes of a model a day, API refreshes included. `--check-data` shows the model's row count and latest refresh. Review and edit in the browser; **File > Export > PDF** in the service gives the screenshots.
 
 A free licence can publish only to My workspace and cannot share. A Pro licence or a Fabric trial adds shared workspaces and Publish to web.
 

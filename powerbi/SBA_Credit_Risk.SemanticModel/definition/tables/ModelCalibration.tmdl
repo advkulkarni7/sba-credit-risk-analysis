@@ -1,0 +1,67 @@
+/// Risk deciles of the FY2022-FY2023 loans: observed rate, and the model rate as fitted and level matched, for each model (D-020).
+table ModelCalibration
+
+	/// Observed 36-month rate in the risk decile.
+	measure 'Calibration Observed' = MAX ( ModelCalibration[ObservedRate] )
+		formatString: 0.00%
+		displayFolder: Risk model
+
+	/// Mean predicted rate in the risk decile, model as fitted.
+	measure 'Calibration Predicted' = MAX ( ModelCalibration[PredictedRate] )
+		formatString: 0.00%
+		displayFolder: Risk model
+
+	/// Mean predicted rate after matching the FY2022-FY2023 level.
+	measure 'Calibration Level Matched' = MAX ( ModelCalibration[LevelAdjustedRate] )
+		formatString: 0.00%
+		displayFolder: Risk model
+
+	column Decile
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Decile
+
+	column LoanCount
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: LoanCount
+
+	column ChargeOffs
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ChargeOffs
+
+	column ObservedRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: ObservedRate
+
+	column PredictedRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: PredictedRate
+
+	column LevelAdjustedRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: LevelAdjustedRate
+
+	column Model
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Model
+
+	partition ModelCalibration = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "model_calibration.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"Decile", Int64.Type}, {"LoanCount", Int64.Type}, {"ChargeOffs", Int64.Type}, {"ObservedRate", type number}, {"PredictedRate", type number}, {"LevelAdjustedRate", type number}, {"Model", type text}})
+				in
+				    Typed

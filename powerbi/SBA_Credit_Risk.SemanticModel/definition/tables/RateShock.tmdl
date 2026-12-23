@@ -1,0 +1,30 @@
+/// What-if lever: shock to every expected charge-off rate.
+table RateShock
+
+	column Label
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Label
+		sortByColumn: Order
+
+	column Shock
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Shock
+
+	column Order
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition RateShock = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "powerbi_rate_shock.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"Label", type text}, {"Shock", type number}, {"Order", Int64.Type}})
+				in
+				    Typed

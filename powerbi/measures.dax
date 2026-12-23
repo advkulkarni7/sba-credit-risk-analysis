@@ -402,6 +402,355 @@ RETURN
         "#c9ced3"
     )
 
+// ===== Home table: LoanRisk =====
+
+// The comparison chosen on the Explore page.
+Selected Metric =
+SELECTEDVALUE ( SectorMetric[Metric], "Frequency vs similar loans" )
+
+// The chosen comparison as a ratio; 1.00 means the same as the comparison point.
+// Format: 0.00    Display folder: Explore
+Sector Metric =
+SWITCH (
+    [Selected Metric],
+    "Frequency vs similar loans", [Observed to Expected],
+    "Dollars vs similar loans", [Dollars Observed to Expected],
+    "Rate vs portfolio", DIVIDE ( [Rate 36m], [Portfolio Rate 36m] ),
+    "Dollar share vs lending share", [Concentration Index]
+)
+
+// Bar colour on the Explore page: red at or above parity, blue below.
+Sector Metric Color =
+IF ( [Sector Metric] >= 1, "#ec4647", "#257de0" )
+
+// Title of the Explore page's sector chart, following the chosen comparison.
+Sector Metric Title =
+SWITCH (
+    [Selected Metric],
+    "Frequency vs similar loans", "How often each sector charges off, against similar loans (1.00 = the same)",
+    "Dollars vs similar loans", "Dollars charged off against what similar loans lost (1.00 = the same)",
+    "Rate vs portfolio", "36-month charge-off rate against the portfolio rate (1.00 = the same)",
+    "Dollar share vs lending share", "Share of charged-off dollars against share of lending (1.00 = proportional)"
+)
+
+// The sector in view, as a heading on the drill-through and tooltip pages.
+Drill Sector =
+SELECTEDVALUE ( DimSector[Sector], "All sectors" )
+
+// ===== Home table: ForecastCohorts =====
+
+// Actual 36-month charge-off rate (FY2014-FY2023).
+// Format: 0.00%    Display folder: Forecast
+Actual Rate =
+CALCULATE ( MAX ( ForecastCohorts[Rate] ), ForecastCohorts[Status] = "Actual" )
+
+// Projected 36-month rate (FY2024-FY2025), by the method that back-tested best.
+// Format: 0.00%    Display folder: Forecast
+Projected Rate =
+CALCULATE (
+    MAX ( ForecastCohorts[Rate] ),
+    ForecastCohorts[Status] = "Projected",
+    ForecastCohorts[References] = "All earlier cohorts"
+)
+
+// Indicative FY2026 estimate from its loan mix.
+// Format: 0.00%    Display folder: Forecast
+Indicative Rate =
+CALCULATE (
+    MAX ( ForecastCohorts[Rate] ),
+    ForecastCohorts[Status] = "Indicative",
+    ForecastCohorts[References] = "All earlier cohorts"
+)
+
+// Low end of the back-tested range.
+// Format: 0.00%    Display folder: Forecast
+Range Low =
+CALCULATE (
+    MAX ( ForecastCohorts[Low] ),
+    ForecastCohorts[Status] IN { "Projected", "Indicative" },
+    ForecastCohorts[References] = "All earlier cohorts"
+)
+
+// High end of the back-tested range.
+// Format: 0.00%    Display folder: Forecast
+Range High =
+CALCULATE (
+    MAX ( ForecastCohorts[High] ),
+    ForecastCohorts[Status] IN { "Projected", "Indicative" },
+    ForecastCohorts[References] = "All earlier cohorts"
+)
+
+// 36-month rate of the row in view (table use).
+// Format: 0.00%    Display folder: Forecast
+Forecast Rate =
+MAX ( ForecastCohorts[Rate] )
+
+// Back-tested range as text (table use).
+Forecast Range =
+IF (
+    NOT ISBLANK ( MAX ( ForecastCohorts[Low] ) ),
+    FORMAT ( MAX ( ForecastCohorts[Low] ), "0.00%" ) & "–" & FORMAT ( MAX ( ForecastCohorts[High] ), "0.00%" )
+)
+
+// Average bank prime rate on the cohort's funding dates (Federal Reserve H.15 via FRED).
+// Format: 0.00%    Display folder: Forecast
+Prime at Funding =
+DIVIDE ( MAX ( ForecastCohorts[PrimeAtFunding] ), 100 )
+
+// Prime rate at funding for the funding year in view, for charts on DimFiscalYear (tooltips).
+// Format: 0.00%    Display folder: Forecast
+Cohort Prime Rate =
+CALCULATE (
+    [Prime at Funding],
+    TREATAS ( VALUES ( DimFiscalYear[FundingFY] ), ForecastCohorts[FundingFY] )
+)
+
+// ===== Home table: ModelPerformance =====
+
+// AUC of the logistic model (training years: each held out in turn).
+// Format: 0.00    Display folder: Risk model
+Logistic AUC =
+MAX ( ModelPerformance[AUC] )
+
+// AUC of the gradient-boosted benchmark.
+// Format: 0.00    Display folder: Risk model
+Boosted AUC =
+MAX ( ModelPerformance[BoostedAUC] )
+
+// AUC of the logistic model without state (fair-lending check).
+// Format: 0.00    Display folder: Risk model
+AUC Without State =
+MAX ( ModelPerformance[NoStateAUC] )
+
+// AUC of a baseline with only size, loan type and program.
+// Format: 0.00    Display folder: Risk model
+Baseline Model AUC =
+MAX ( ModelPerformance[BaselineAUC] )
+
+// Observed rate divided by the logistic model's mean prediction.
+// Format: 0.00    Display folder: Risk model
+Observed to Model =
+MAX ( ModelPerformance[ObservedToPredicted] )
+
+// ===== Home table: ModelSummary =====
+
+// FY2022-FY2023 AUC of the headline model.
+// Format: 0.000    Display folder: Risk model
+Headline AUC =
+CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Role] = "headline" )
+
+// Caption under the headline AUC.
+Headline AUC Context =
+VAR Lower = CALCULATE ( MAX ( ModelSummary[AUCLower] ), ModelSummary[Role] = "headline" )
+VAR Upper = CALCULATE ( MAX ( ModelSummary[AUCUpper] ), ModelSummary[Role] = "headline" )
+RETURN
+    "Logistic regression · 95% CI " & FORMAT ( Lower, "0.00" ) & "–" & FORMAT ( Upper, "0.00" )
+
+// Share of FY2022-FY2023 charge-offs among the riskiest tenth of loans.
+// Format: 0%    Display folder: Risk model
+Top Decile Capture =
+CALCULATE ( MAX ( ModelSummary[TopDecileCapture] ), ModelSummary[Role] = "headline" )
+
+// Caption under the top-decile card.
+Top Decile Context =
+"of FY2022–FY2023 charge-offs"
+
+// FY2022-FY2023 AUC of the boosted benchmark.
+// Format: 0.000    Display folder: Risk model
+Benchmark AUC =
+CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Gradient boosting" )
+
+// Caption under the benchmark card.
+Benchmark Context =
+VAR Logistic = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression" )
+RETURN
+    FORMAT ( [Benchmark AUC] - Logistic, "+0.000;-0.000" ) & " against logistic regression"
+
+// FY2022-FY2023 AUC without state.
+// Format: 0.000    Display folder: Risk model
+No State AUC =
+CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression without state" )
+
+// Caption under the fair-lending card.
+No State Context =
+VAR Logistic = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression" )
+RETURN
+    FORMAT ( [No State AUC] - Logistic, "+0.000;-0.000" ) & " without state"
+
+// ===== Home table: ModelCalibration =====
+
+// Observed 36-month rate in the risk decile.
+// Format: 0.00%    Display folder: Risk model
+Calibration Observed =
+MAX ( ModelCalibration[ObservedRate] )
+
+// Mean predicted rate in the risk decile, model as fitted.
+// Format: 0.00%    Display folder: Risk model
+Calibration Predicted =
+MAX ( ModelCalibration[PredictedRate] )
+
+// Mean predicted rate after matching the FY2022-FY2023 level.
+// Format: 0.00%    Display folder: Risk model
+Calibration Level Matched =
+MAX ( ModelCalibration[LevelAdjustedRate] )
+
+// ===== Home table: ModelDrivers =====
+
+// AUC lost on FY2022-FY2023 when the feature is shuffled.
+// Format: 0.000    Display folder: Risk model
+Feature Importance =
+MAX ( ModelDrivers[GroupImportance] )
+
+// Odds of a charge-off at this level against the feature's reference level; an association, not an effect.
+// Format: 0.00    Display folder: Risk model
+Odds Ratio =
+MAX ( ModelDrivers[OddsRatio] )
+
+// 95% interval of the odds ratio.
+Odds Ratio Interval =
+IF (
+    NOT ISBLANK ( MAX ( ModelDrivers[Lower] ) ),
+    FORMAT ( MAX ( ModelDrivers[Lower] ), "0.00" ) & "–" & FORMAT ( MAX ( ModelDrivers[Upper] ), "0.00" )
+)
+
+// Training loans at this level.
+// Format: #,0    Display folder: Risk model
+Driver Training Loans =
+SUM ( ModelDrivers[TrainingLoans] )
+
+// ===== Home table: WhatIfBase =====
+
+// Chosen change in the sector's lending.
+// Format: 0%    Display folder: What-if
+Lending Change Value =
+SELECTEDVALUE ( LendingChange[Change], 0 )
+
+// Chosen shock to every expected charge-off rate.
+// Format: 0%    Display folder: What-if
+Rate Shock Value =
+SELECTEDVALUE ( RateShock[Shock], 0 )
+
+// Chosen shift: above 0 moves SBA Express loans to standard programs, below 0 the other way.
+// Format: 0%    Display folder: What-if
+Express Shift Value =
+SELECTEDVALUE ( ExpressShift[Shift], 0 )
+
+// Sector whose lending changes; All sectors changes all of them.
+What-if Sector =
+SELECTEDVALUE ( WhatIfSector[Sector], "All sectors" )
+
+// Loans in one year of lending like FY2024-FY2026.
+// Format: #,0    Display folder: What-if
+Base Loans =
+SUMX ( WhatIfBase, WhatIfBase[ExpressLoans] + WhatIfBase[StandardLoans] )
+
+// Expected 36-month charge-offs of the base year.
+// Format: #,0    Display folder: What-if
+Base Expected Charge-offs =
+SUMX (
+    WhatIfBase,
+    WhatIfBase[ExpressLoans] * WhatIfBase[ExpressRate] + WhatIfBase[StandardLoans] * WhatIfBase[StandardRate]
+)
+
+// Expected gross charge-offs of the base year: gross balances before recoveries, including the guaranteed portion; not expected loss.
+// Format: \$#,0    Display folder: What-if
+Base Expected Gross Charge-offs =
+SUMX (
+    WhatIfBase,
+    WhatIfBase[ExpressLoans] * WhatIfBase[ExpressRate] * WhatIfBase[ExpressGrossPerChargeOffUSD]
+        + WhatIfBase[StandardLoans] * WhatIfBase[StandardRate] * WhatIfBase[StandardGrossPerChargeOffUSD]
+)
+
+// Expected 36-month charge-off rate of the base year.
+// Format: 0.00%    Display folder: What-if
+Base Rate =
+DIVIDE ( [Base Expected Charge-offs], [Base Loans] )
+
+// Loans after the lending lever (the shift lever moves loans, it does not add them).
+// Format: #,0    Display folder: What-if
+Scenario Loans =
+VAR Growth = [Lending Change Value]
+VAR Shock = [Rate Shock Value]
+VAR Shift = [Express Shift Value]
+VAR Target = [What-if Sector]
+RETURN
+    SUMX (
+        WhatIfBase,
+        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )
+        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )
+        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )
+        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress
+        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard
+        RETURN
+            Grow * ( ExpressN + StandardN )
+    )
+
+// Expected 36-month charge-offs after all three levers.
+// Format: #,0    Display folder: What-if
+Scenario Expected Charge-offs =
+VAR Growth = [Lending Change Value]
+VAR Shock = [Rate Shock Value]
+VAR Shift = [Express Shift Value]
+VAR Target = [What-if Sector]
+RETURN
+    SUMX (
+        WhatIfBase,
+        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )
+        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )
+        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )
+        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress
+        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard
+        RETURN
+            Grow * ( 1 + Shock ) * ( ExpressN * WhatIfBase[ExpressRate] + StandardN * WhatIfBase[StandardRate] )
+    )
+
+// Expected gross charge-offs after all three levers; not expected loss.
+// Format: \$#,0    Display folder: What-if
+Scenario Expected Gross Charge-offs =
+VAR Growth = [Lending Change Value]
+VAR Shock = [Rate Shock Value]
+VAR Shift = [Express Shift Value]
+VAR Target = [What-if Sector]
+RETURN
+    SUMX (
+        WhatIfBase,
+        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )
+        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )
+        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )
+        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress
+        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard
+        RETURN
+            Grow * ( 1 + Shock )
+                * ( ExpressN * WhatIfBase[ExpressRate] * WhatIfBase[ExpressGrossPerChargeOffUSD]
+                    + StandardN * WhatIfBase[StandardRate] * WhatIfBase[StandardGrossPerChargeOffUSD] )
+    )
+
+// Expected 36-month charge-off rate after the levers.
+// Format: 0.00%    Display folder: What-if
+Scenario Rate =
+DIVIDE ( [Scenario Expected Charge-offs], [Scenario Loans] )
+
+// Scenario minus base expected gross charge-offs.
+// Format: +\$#,0;-\$#,0;\$0    Display folder: What-if
+Change in Expected Gross Charge-offs =
+[Scenario Expected Gross Charge-offs] - [Base Expected Gross Charge-offs]
+
+// Caption under the scenario charge-offs card.
+Scenario Charge-offs Context =
+"Base: " & FORMAT ( [Base Expected Charge-offs], "#,0" ) & " a year"
+
+// Caption under the scenario rate card.
+Scenario Rate Context =
+"Base: " & FORMAT ( [Base Rate], "0.00%" )
+
+// Caption under the scenario gross card.
+Scenario Gross Context =
+"Base: " & FORMAT ( DIVIDE ( [Base Expected Gross Charge-offs], 1000000 ), "$#,0.0" ) & "M a year"
+
+// Caption under the change card.
+Change Context =
+FORMAT ( DIVIDE ( [Change in Expected Gross Charge-offs], [Base Expected Gross Charge-offs] ), "+0.0%;-0.0%;0.0%" ) & " against the base"
+
 // ===== Home table: ValidationSummary =====
 
 // Validation checks passed.

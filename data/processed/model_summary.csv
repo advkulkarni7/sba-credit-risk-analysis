@@ -1,0 +1,5 @@
+Model,Role,AUC,AUCLower,AUCUpper,AUCFY2022,AUCFY2023,TopDecileCapture,CalibrationSlope,CalibrationIntercept,ObservedRate,PredictedRate,ObservedToPredicted
+Logistic regression,headline,0.771159,0.761933,0.778796,0.777767,0.761481,0.343569,0.904192,0.103355,0.0243995,0.0158608,1.53835
+Gradient boosting,benchmark,0.768068,0.759744,0.776847,0.77157,0.759726,0.344014,0.867394,-0.045342,0.0243995,0.0161523,1.51059
+Logistic regression without state,fair-lending check,0.76693,0.757579,0.774652,0.77326,0.757631,0.343124,0.904003,0.0986115,0.0243995,0.0158933,1.53521
+"Baseline: size, loan type and program",baseline,0.705176,0.69588,0.71424,0.717591,0.689755,0.188251,0.900711,0.0101267,0.0243995,0.0168209,1.45055

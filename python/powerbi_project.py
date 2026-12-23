@@ -4,8 +4,10 @@ Writes
     powerbi/measures.dax                              every DAX measure, ready to paste
     powerbi/SBA_Credit_Risk.pbip                      the Power BI Project:
     powerbi/SBA_Credit_Risk.SemanticModel/            tables, relationships and measures in TMDL
-    powerbi/SBA_Credit_Risk.Report/definition/        the report in the PBIR format: six pages, and
-                                                      the visuals of the pages named with --pages
+    powerbi/SBA_Credit_Risk.Report/definition/        the report in the PBIR format: ten pages, a drill-through
+                                                      page and a tooltip page, and the visuals of the
+                                                      pages named with --pages
+    data/processed/powerbi_*.csv                      parameter tables for the Explore and what-if pages
     powerbi/SBA_Credit_Risk.Report/StaticResources/   the base theme and the custom theme (theme.json)
 
 The semantic model is regenerated on every run. The report is patched, not regenerated: only
@@ -18,8 +20,11 @@ referenced by a measure, relationship, sort setting or visual exists in the mode
 
 Usage, from the project root, after build.py and robustness.py:
     .venv\\Scripts\\python.exe -I python\\powerbi_project.py                         model and measures only
-    .venv\\Scripts\\python.exe -I python\\powerbi_project.py --pages 0 1 2 3 4 5     also write every page's visuals
-Page keys: 0 Home, 1 Overview, 2 Credit risk, 3 Loan mix, 5 Geography, 4 Methodology (tab order).
+    .venv\\Scripts\\python.exe -I python\\powerbi_project.py --pages 0 1 2 3 4 5 6 7 8 9 10 11
+                                                                          also write every page's visuals
+Page keys, in tab order: 0 Home, 1 Overview, 2 Credit risk, 3 Loan mix, 5 Geography, 6 Explore,
+7 Risk model, 8 Forecast, 9 What-if, 4 Methodology; hidden: 10 Sector detail (drill-through),
+11 Sector trend (tooltip). Run after build.py, robustness.py, risk_model.py and forecast.py.
 Close the project in Power BI Desktop first, or Desktop will overwrite these files when it saves.
 """
 from __future__ import annotations
@@ -70,6 +75,29 @@ TABLES = [
     ("StateRisk", "state_risk.csv", "Eligible loans by state, funding FY, sector, size band and loan type, with the "
      "charge-offs expected from loans of the same funding year, size band, loan type and sector (the geography "
      "benchmark).", {"FundingFY", "SectorCode", "SizeOrder", "Facility"}, {}),
+    ("ModelPerformance", "model_performance.csv", "Risk model results by funding year: AUC of the logistic model, the "
+     "boosted benchmark, the model without state and the baseline, and observed against predicted rates (D-020).",
+     set(), {}),
+    ("ModelCalibration", "model_calibration.csv", "Risk deciles of the FY2022-FY2023 loans: observed rate, and the model "
+     "rate as fitted and level matched, for each model (D-020).", set(), {}),
+    ("ModelDrivers", "model_drivers.csv", "Odds ratio of every feature level against its reference level, and each "
+     "feature's permutation importance (D-020).", set(), {}),
+    ("ModelSummary", "model_summary.csv", "Pooled FY2022-FY2023 test results for each model (D-020).", set(), {}),
+    ("ForecastCohorts", "forecast_cohorts.csv", "36-month charge-off rate by funding cohort: actual to FY2023, projected "
+     "and indicative for FY2024-FY2026, with back-tested ranges and the prime rate at funding (D-021).", set(), {}),
+    ("WhatIfBase", "whatif_base.csv", "One year of lending like FY2024-FY2026, by sector, size band and program (SBA "
+     "Express or standard), with expected rates and balances per charge-off, for the what-if page.",
+     {"SectorCode", "SizeOrder"}, {}),
+    ("SectorMetric", "powerbi_sector_metric.csv", "Choices for the sector comparison on the Explore page.",
+     {"MetricOrder"}, {"Metric": "MetricOrder"}),
+    ("WhatIfSector", "powerbi_whatif_sector.csv", "Sector choices for the what-if lending lever (not related to the "
+     "model, so choosing one filters nothing).", {"SectorOrder"}, {"Sector": "SectorOrder"}),
+    ("LendingChange", "powerbi_lending_change.csv", "What-if lever: change in the chosen sector's lending.",
+     {"Change", "Order"}, {"Label": "Order"}),
+    ("RateShock", "powerbi_rate_shock.csv", "What-if lever: shock to every expected charge-off rate.",
+     {"Shock", "Order"}, {"Label": "Order"}),
+    ("ExpressShift", "powerbi_express_shift.csv", "What-if lever: share of loans moved between SBA Express and standard "
+     "programs.", {"Shift", "Order"}, {"Label": "Order"}),
 ]
 
 # Columns that Power BI should read as geography, so a map visual places them without guessing.
@@ -87,6 +115,17 @@ VISIBLE = {
     "Audit": {"Decision"},
     "ValidationSummary": {"Area"},
     "StateRisk": {"State"},
+    "ModelPerformance": {"FundingFY"},
+    "ModelCalibration": {"Decile", "Model"},
+    "ModelDrivers": {"Feature", "Level"},
+    "ModelSummary": {"Model"},
+    "ForecastCohorts": {"FundingFY", "Status", "References", "Method", "MonthsObserved"},
+    "WhatIfBase": set(),
+    "SectorMetric": {"Metric"},
+    "WhatIfSector": {"Sector"},
+    "LendingChange": {"Label"},
+    "RateShock": {"Label"},
+    "ExpressShift": {"Label"},
 }
 
 RELATIONSHIPS = [  # many-side table, column, one-side table, column (single direction)
@@ -110,6 +149,8 @@ RELATIONSHIPS = [  # many-side table, column, one-side table, column (single dir
     ("StateRisk", "SectorCode", "DimSector", "SectorCode"),
     ("StateRisk", "SizeOrder", "DimSizeBand", "SizeOrder"),
     ("StateRisk", "Facility", "DimLoanType", "Facility"),
+    ("WhatIfBase", "SectorCode", "DimSector", "SectorCode"),
+    ("WhatIfBase", "SizeOrder", "DimSizeBand", "SizeOrder"),
 ]
 
 RANK = """IF (
@@ -283,6 +324,57 @@ MEASURES = [
      "        \"#c9ced3\"\n    )",
      None, "Formatting", "Column color for the state ranking: red when the 95% interval is above 1, blue when it is "
      "below 1, gray when the state cannot be told apart from similar loans."),
+    ('LoanRisk', 'Selected Metric', 'SELECTEDVALUE ( SectorMetric[Metric], "Frequency vs similar loans" )', None, 'Explore', 'The comparison chosen on the Explore page.'),
+    ('LoanRisk', 'Sector Metric', 'SWITCH (\n    [Selected Metric],\n    "Frequency vs similar loans", [Observed to Expected],\n    "Dollars vs similar loans", [Dollars Observed to Expected],\n    "Rate vs portfolio", DIVIDE ( [Rate 36m], [Portfolio Rate 36m] ),\n    "Dollar share vs lending share", [Concentration Index]\n)', '0.00', 'Explore', 'The chosen comparison as a ratio; 1.00 means the same as the comparison point.'),
+    ('LoanRisk', 'Sector Metric Color', 'IF ( [Sector Metric] >= 1, "#ec4647", "#257de0" )', None, 'Formatting', 'Bar colour on the Explore page: red at or above parity, blue below.'),
+    ('LoanRisk', 'Sector Metric Title', 'SWITCH (\n    [Selected Metric],\n    "Frequency vs similar loans", "How often each sector charges off, against similar loans (1.00 = the same)",\n    "Dollars vs similar loans", "Dollars charged off against what similar loans lost (1.00 = the same)",\n    "Rate vs portfolio", "36-month charge-off rate against the portfolio rate (1.00 = the same)",\n    "Dollar share vs lending share", "Share of charged-off dollars against share of lending (1.00 = proportional)"\n)', None, 'Explore', "Title of the Explore page's sector chart, following the chosen comparison."),
+    ('LoanRisk', 'Drill Sector', 'SELECTEDVALUE ( DimSector[Sector], "All sectors" )', None, 'Explore', 'The sector in view, as a heading on the drill-through and tooltip pages.'),
+    ('ForecastCohorts', 'Actual Rate', 'CALCULATE ( MAX ( ForecastCohorts[Rate] ), ForecastCohorts[Status] = "Actual" )', '0.00%', 'Forecast', 'Actual 36-month charge-off rate (FY2014-FY2023).'),
+    ('ForecastCohorts', 'Projected Rate', 'CALCULATE (\n    MAX ( ForecastCohorts[Rate] ),\n    ForecastCohorts[Status] = "Projected",\n    ForecastCohorts[References] = "All earlier cohorts"\n)', '0.00%', 'Forecast', 'Projected 36-month rate (FY2024-FY2025), by the method that back-tested best.'),
+    ('ForecastCohorts', 'Indicative Rate', 'CALCULATE (\n    MAX ( ForecastCohorts[Rate] ),\n    ForecastCohorts[Status] = "Indicative",\n    ForecastCohorts[References] = "All earlier cohorts"\n)', '0.00%', 'Forecast', 'Indicative FY2026 estimate from its loan mix.'),
+    ('ForecastCohorts', 'Range Low', 'CALCULATE (\n    MAX ( ForecastCohorts[Low] ),\n    ForecastCohorts[Status] IN { "Projected", "Indicative" },\n    ForecastCohorts[References] = "All earlier cohorts"\n)', '0.00%', 'Forecast', 'Low end of the back-tested range.'),
+    ('ForecastCohorts', 'Range High', 'CALCULATE (\n    MAX ( ForecastCohorts[High] ),\n    ForecastCohorts[Status] IN { "Projected", "Indicative" },\n    ForecastCohorts[References] = "All earlier cohorts"\n)', '0.00%', 'Forecast', 'High end of the back-tested range.'),
+    ('ForecastCohorts', 'Forecast Rate', 'MAX ( ForecastCohorts[Rate] )', '0.00%', 'Forecast', '36-month rate of the row in view (table use).'),
+    ('ForecastCohorts', 'Forecast Range', 'IF (\n    NOT ISBLANK ( MAX ( ForecastCohorts[Low] ) ),\n    FORMAT ( MAX ( ForecastCohorts[Low] ), "0.00%" ) & "–" & FORMAT ( MAX ( ForecastCohorts[High] ), "0.00%" )\n)', None, 'Forecast', 'Back-tested range as text (table use).'),
+    ('ForecastCohorts', 'Prime at Funding', 'DIVIDE ( MAX ( ForecastCohorts[PrimeAtFunding] ), 100 )', '0.00%', 'Forecast', "Average bank prime rate on the cohort's funding dates (Federal Reserve H.15 via FRED)."),
+    ('ForecastCohorts', 'Cohort Prime Rate', 'CALCULATE (\n    [Prime at Funding],\n    TREATAS ( VALUES ( DimFiscalYear[FundingFY] ), ForecastCohorts[FundingFY] )\n)', '0.00%', 'Forecast', 'Prime rate at funding for the funding year in view, for charts on DimFiscalYear (tooltips).'),
+    ('ModelPerformance', 'Logistic AUC', 'MAX ( ModelPerformance[AUC] )', '0.00', 'Risk model', 'AUC of the logistic model (training years: each held out in turn).'),
+    ('ModelPerformance', 'Boosted AUC', 'MAX ( ModelPerformance[BoostedAUC] )', '0.00', 'Risk model', 'AUC of the gradient-boosted benchmark.'),
+    ('ModelPerformance', 'AUC Without State', 'MAX ( ModelPerformance[NoStateAUC] )', '0.00', 'Risk model', 'AUC of the logistic model without state (fair-lending check).'),
+    ('ModelPerformance', 'Baseline Model AUC', 'MAX ( ModelPerformance[BaselineAUC] )', '0.00', 'Risk model', 'AUC of a baseline with only size, loan type and program.'),
+    ('ModelPerformance', 'Observed to Model', 'MAX ( ModelPerformance[ObservedToPredicted] )', '0.00', 'Risk model', "Observed rate divided by the logistic model's mean prediction."),
+    ('ModelSummary', 'Headline AUC', 'CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Role] = "headline" )', '0.000', 'Risk model', 'FY2022-FY2023 AUC of the headline model.'),
+    ('ModelSummary', 'Headline AUC Context', 'VAR Lower = CALCULATE ( MAX ( ModelSummary[AUCLower] ), ModelSummary[Role] = "headline" )\nVAR Upper = CALCULATE ( MAX ( ModelSummary[AUCUpper] ), ModelSummary[Role] = "headline" )\nRETURN\n    "Logistic regression · 95% CI " & FORMAT ( Lower, "0.00" ) & "–" & FORMAT ( Upper, "0.00" )', None, 'Risk model', 'Caption under the headline AUC.'),
+    ('ModelSummary', 'Top Decile Capture', 'CALCULATE ( MAX ( ModelSummary[TopDecileCapture] ), ModelSummary[Role] = "headline" )', '0%', 'Risk model', 'Share of FY2022-FY2023 charge-offs among the riskiest tenth of loans.'),
+    ('ModelSummary', 'Top Decile Context', '"of FY2022–FY2023 charge-offs"', None, 'Risk model', 'Caption under the top-decile card.'),
+    ('ModelSummary', 'Benchmark AUC', 'CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Gradient boosting" )', '0.000', 'Risk model', 'FY2022-FY2023 AUC of the boosted benchmark.'),
+    ('ModelSummary', 'Benchmark Context', 'VAR Logistic = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression" )\nRETURN\n    FORMAT ( [Benchmark AUC] - Logistic, "+0.000;-0.000" ) & " against logistic regression"', None, 'Risk model', 'Caption under the benchmark card.'),
+    ('ModelSummary', 'No State AUC', 'CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression without state" )', '0.000', 'Risk model', 'FY2022-FY2023 AUC without state.'),
+    ('ModelSummary', 'No State Context', 'VAR Logistic = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression" )\nRETURN\n    FORMAT ( [No State AUC] - Logistic, "+0.000;-0.000" ) & " without state"', None, 'Risk model', 'Caption under the fair-lending card.'),
+    ('ModelCalibration', 'Calibration Observed', 'MAX ( ModelCalibration[ObservedRate] )', '0.00%', 'Risk model', 'Observed 36-month rate in the risk decile.'),
+    ('ModelCalibration', 'Calibration Predicted', 'MAX ( ModelCalibration[PredictedRate] )', '0.00%', 'Risk model', 'Mean predicted rate in the risk decile, model as fitted.'),
+    ('ModelCalibration', 'Calibration Level Matched', 'MAX ( ModelCalibration[LevelAdjustedRate] )', '0.00%', 'Risk model', 'Mean predicted rate after matching the FY2022-FY2023 level.'),
+    ('ModelDrivers', 'Feature Importance', 'MAX ( ModelDrivers[GroupImportance] )', '0.000', 'Risk model', 'AUC lost on FY2022-FY2023 when the feature is shuffled.'),
+    ('ModelDrivers', 'Odds Ratio', 'MAX ( ModelDrivers[OddsRatio] )', '0.00', 'Risk model', "Odds of a charge-off at this level against the feature's reference level; an association, not an effect."),
+    ('ModelDrivers', 'Odds Ratio Interval', 'IF (\n    NOT ISBLANK ( MAX ( ModelDrivers[Lower] ) ),\n    FORMAT ( MAX ( ModelDrivers[Lower] ), "0.00" ) & "–" & FORMAT ( MAX ( ModelDrivers[Upper] ), "0.00" )\n)', None, 'Risk model', '95% interval of the odds ratio.'),
+    ('ModelDrivers', 'Driver Training Loans', 'SUM ( ModelDrivers[TrainingLoans] )', '#,0', 'Risk model', 'Training loans at this level.'),
+    ('WhatIfBase', 'Lending Change Value', 'SELECTEDVALUE ( LendingChange[Change], 0 )', '0%', 'What-if', "Chosen change in the sector's lending."),
+    ('WhatIfBase', 'Rate Shock Value', 'SELECTEDVALUE ( RateShock[Shock], 0 )', '0%', 'What-if', 'Chosen shock to every expected charge-off rate.'),
+    ('WhatIfBase', 'Express Shift Value', 'SELECTEDVALUE ( ExpressShift[Shift], 0 )', '0%', 'What-if', 'Chosen shift: above 0 moves SBA Express loans to standard programs, below 0 the other way.'),
+    ('WhatIfBase', 'What-if Sector', 'SELECTEDVALUE ( WhatIfSector[Sector], "All sectors" )', None, 'What-if', 'Sector whose lending changes; All sectors changes all of them.'),
+    ('WhatIfBase', 'Base Loans', 'SUMX ( WhatIfBase, WhatIfBase[ExpressLoans] + WhatIfBase[StandardLoans] )', '#,0', 'What-if', 'Loans in one year of lending like FY2024-FY2026.'),
+    ('WhatIfBase', 'Base Expected Charge-offs', 'SUMX (\n    WhatIfBase,\n    WhatIfBase[ExpressLoans] * WhatIfBase[ExpressRate] + WhatIfBase[StandardLoans] * WhatIfBase[StandardRate]\n)', '#,0', 'What-if', 'Expected 36-month charge-offs of the base year.'),
+    ('WhatIfBase', 'Base Expected Gross Charge-offs', 'SUMX (\n    WhatIfBase,\n    WhatIfBase[ExpressLoans] * WhatIfBase[ExpressRate] * WhatIfBase[ExpressGrossPerChargeOffUSD]\n        + WhatIfBase[StandardLoans] * WhatIfBase[StandardRate] * WhatIfBase[StandardGrossPerChargeOffUSD]\n)', '\\$#,0', 'What-if', 'Expected gross charge-offs of the base year: gross balances before recoveries, including the guaranteed portion; not expected loss.'),
+    ('WhatIfBase', 'Base Rate', 'DIVIDE ( [Base Expected Charge-offs], [Base Loans] )', '0.00%', 'What-if', 'Expected 36-month charge-off rate of the base year.'),
+    ('WhatIfBase', 'Scenario Loans', 'VAR Growth = [Lending Change Value]\nVAR Shock = [Rate Shock Value]\nVAR Shift = [Express Shift Value]\nVAR Target = [What-if Sector]\nRETURN\n    SUMX (\n        WhatIfBase,\n        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )\n        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )\n        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )\n        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress\n        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard\n        RETURN\n            Grow * ( ExpressN + StandardN )\n    )', '#,0', 'What-if', 'Loans after the lending lever (the shift lever moves loans, it does not add them).'),
+    ('WhatIfBase', 'Scenario Expected Charge-offs', 'VAR Growth = [Lending Change Value]\nVAR Shock = [Rate Shock Value]\nVAR Shift = [Express Shift Value]\nVAR Target = [What-if Sector]\nRETURN\n    SUMX (\n        WhatIfBase,\n        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )\n        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )\n        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )\n        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress\n        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard\n        RETURN\n            Grow * ( 1 + Shock ) * ( ExpressN * WhatIfBase[ExpressRate] + StandardN * WhatIfBase[StandardRate] )\n    )', '#,0', 'What-if', 'Expected 36-month charge-offs after all three levers.'),
+    ('WhatIfBase', 'Scenario Expected Gross Charge-offs', 'VAR Growth = [Lending Change Value]\nVAR Shock = [Rate Shock Value]\nVAR Shift = [Express Shift Value]\nVAR Target = [What-if Sector]\nRETURN\n    SUMX (\n        WhatIfBase,\n        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )\n        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )\n        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )\n        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress\n        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard\n        RETURN\n            Grow * ( 1 + Shock )\n                * ( ExpressN * WhatIfBase[ExpressRate] * WhatIfBase[ExpressGrossPerChargeOffUSD]\n                    + StandardN * WhatIfBase[StandardRate] * WhatIfBase[StandardGrossPerChargeOffUSD] )\n    )', '\\$#,0', 'What-if', 'Expected gross charge-offs after all three levers; not expected loss.'),
+    ('WhatIfBase', 'Scenario Rate', 'DIVIDE ( [Scenario Expected Charge-offs], [Scenario Loans] )', '0.00%', 'What-if', 'Expected 36-month charge-off rate after the levers.'),
+    ('WhatIfBase', 'Change in Expected Gross Charge-offs', '[Scenario Expected Gross Charge-offs] - [Base Expected Gross Charge-offs]', '+\\$#,0;-\\$#,0;\\$0', 'What-if', 'Scenario minus base expected gross charge-offs.'),
+    ('WhatIfBase', 'Scenario Charge-offs Context', '"Base: " & FORMAT ( [Base Expected Charge-offs], "#,0" ) & " a year"', None, 'What-if', 'Caption under the scenario charge-offs card.'),
+    ('WhatIfBase', 'Scenario Rate Context', '"Base: " & FORMAT ( [Base Rate], "0.00%" )', None, 'What-if', 'Caption under the scenario rate card.'),
+    ('WhatIfBase', 'Scenario Gross Context', '"Base: " & FORMAT ( DIVIDE ( [Base Expected Gross Charge-offs], 1000000 ), "$#,0.0" ) & "M a year"', None, 'What-if', 'Caption under the scenario gross card.'),
+    ('WhatIfBase', 'Change Context', 'FORMAT ( DIVIDE ( [Change in Expected Gross Charge-offs], [Base Expected Gross Charge-offs] ), "+0.0%;-0.0%;0.0%" ) & " against the base"', None, 'What-if', 'Caption under the change card.'),
     ("ValidationSummary", "Checks Passed", "SUM ( ValidationSummary[Passed] )", "#,0", "Data quality", "Validation checks passed."),
     ("ValidationSummary", "Checks Total", "SUM ( ValidationSummary[Checks] )", "#,0", "Data quality", "Validation checks run."),
     ("ValidationSummary", "Validation Status",
@@ -295,19 +387,36 @@ MEASURES = [
 # are the original pages; Home (0) and Geography (5) were added in the design pass.
 PAGES = {
     0: ("ReportSection0", "Home", "SBA 7(a) loan credit risk",
-        "Loans first funded FY2014–FY2023  ·  SBA FOIA data as of September 30, 2026"),
+        "Loans first funded FY2014–FY2023  ·  data as of 2026-09-30"),
     1: ("ReportSection1", "Overview", "Executive overview",
-        "Portfolio size, the early charge-off rate, and where charged-off dollars concentrate"),
+        "Portfolio size, early charge-offs, where dollars concentrate"),
     2: ("ReportSection2", "Credit risk", "Credit risk and cohorts",
-        "Each sector compared with loans of the same funding year, size band and loan type"),
+        "Sectors against loans of the same year, size and loan type"),
     3: ("ReportSection3", "Loan mix", "Loan type, size and program",
-        "Revolving lines vs term loans, loan size, franchise loans, and the recommendations"),
-    5: ("ReportSection5", "Geography", "Geography with an industry control",
-        "Each state compared with loans of the same funding year, size band, loan type and sector"),
+        "Revolving vs term, loan size, franchises, recommendations"),
+    5: ("ReportSection5", "Geography", "Geography",
+        "States against similar loans in the same sector"),
+    6: ("ReportSection6", "Explore", "Explore the drivers",
+        "Switch the sector comparison or break the dollars down"),
+    7: ("ReportSection7", "Risk model", "Risk model",
+        "Charge-off odds from fields known at approval"),
+    8: ("ReportSection8", "Forecast", "Forecast",
+        "FY2024–FY2026 cohorts projected to 36 months"),
+    9: ("ReportSection9", "What-if", "What-if scenarios",
+        "Change lending, shock rates, shift SBA Express volume"),
     4: ("ReportSection4", "Methodology", "Methodology and data quality",
-        "From raw records to eligible loans, how dates were recorded, robustness and validation"),
+        "From raw records to eligible loans, robustness, validation"),
+    10: ("ReportSection10", "Sector detail", "Sector detail",
+         "Right-click any sector bar, then choose Drill through"),
+    11: ("ReportSection11", "Sector trend", "Sector trend", ""),
 }
-PAGE_ORDER = [0, 1, 2, 3, 5, 4]
+PAGE_ORDER = [0, 1, 2, 3, 5, 6, 7, 8, 9, 4, 10, 11]
+# Pages with a special use: hidden from the page list and the navigator. The drill-through page is
+# bound to DimSector[Sector] through a page filter; the tooltip page is a small canvas that sector
+# charts show when a bar is hovered.
+DRILL, TOOLTIP = 10, 11
+PAGE_OPTIONS = {DRILL: {"type": "Drillthrough", "field": ("DimSector", "Sector")},
+                TOOLTIP: {"type": "Tooltip", "width": 320, "height": 240}}
 THEME_FILE = "SBA_Credit_Risk_theme.json"   # powerbi/theme.json, registered in the report
 
 
@@ -397,13 +506,41 @@ def _card(measure: str, label: str, pos: tuple, units: float | None = None, deci
                         "categoryLabels": [{"properties": {"fontSize": _lit(10.0)}}]}}
 
 
-def _caption(measure: str, pos: tuple) -> dict:
+def _caption(measure: str, pos: tuple, table: str = "LoanRisk") -> dict:
     """A one-line text measure under a KPI card, without a box: the card's context."""
-    return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", "LoanRisk", measure, None)]},
+    return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", table, measure, None)]},
             "objects": {"labels": [{"properties": {"fontSize": _lit(10.0), "color": _color("#4b5563"),
                                                    "fontFamily": _lit("Segoe UI")}}],
                         "categoryLabels": [{"properties": {"show": _lit(False)}}]},
             "container": _container(None)}
+
+
+def _name_card(measure: str, pos: tuple, font: float = 20.0, table: str = "LoanRisk") -> dict:
+    """A text measure shown large, without a box or label: a dynamic heading such as the sector name."""
+    return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", table, measure, None)]},
+            "objects": {"labels": [{"properties": {"fontSize": _lit(font), "color": _color("#111827")}}],
+                        "categoryLabels": [{"properties": {"show": _lit(False)}}]},
+            "container": _container(None)}
+
+
+def _tooltip_page(key: int) -> dict:
+    """Container formatting that makes a visual show a report page as its tooltip."""
+    return {"visualTooltip": [{"properties": {"show": _lit(True), "type": _lit("Canvas"),
+                                              "section": _lit(PAGES[key][0])}}]}
+
+
+def _series_styles(table: str, styles: dict) -> dict:
+    """Per-series colour, line style, markers and width for a line chart, keyed by measure."""
+    objects = {}
+    fills = [{"properties": {"fill": _color(s["color"])}, "selector": {"metadata": f"{table}.{m}"}}
+             for m, s in styles.items() if "color" in s]
+    if fills:
+        objects["dataPoint"] = fills
+    objects["lineStyles"] = [{"properties": {"lineStyle": _lit(s.get("line", "solid")),
+                                             "showMarker": _lit(s.get("marker", False)),
+                                             "strokeWidth": _lit(float(s.get("width", 2)))},
+                              "selector": {"metadata": f"{table}.{m}"}} for m, s in styles.items()]
+    return objects
 
 
 def _reference_line(value_expr: dict, label: str, index: int) -> dict:
@@ -419,7 +556,8 @@ def _reference_line(value_expr: dict, label: str, index: int) -> dict:
 def _bar(category: tuple, measure: str, title: str, pos: tuple, color_measure: str | None = None,
          tooltips: tuple = (), filters: tuple = (), reference: tuple | None = None, constant: tuple | None = None,
          margin: int | None = None, value_units: float | None = None, category_width: float | None = None,
-         table: str = "LoanRisk", kind: str = "clusteredBarChart") -> dict:
+         table: str = "LoanRisk", kind: str = "clusteredBarChart", tooltip_page: int | None = None,
+         title_measure: tuple | None = None) -> dict:
     """A ranked bar chart (kind clusteredColumnChart: columns), sorted by the measure, largest first."""
     roles = {"Category": [("Column", *category, None)], "Y": [("Measure", table, measure, None)]}
     if tooltips:
@@ -436,14 +574,22 @@ def _bar(category: tuple, measure: str, title: str, pos: tuple, color_measure: s
         lines.append(_reference_line({"Literal": {"Value": f"{float(constant[0])}D"}}, constant[1], len(lines)))
     if lines:
         objects["y1AxisReferenceLine"] = lines
-    return {"type": kind, "pos": pos, "title": title, "roles": roles,
+    spec = {"type": kind, "pos": pos, "title": title, "roles": roles,
             "sort": ("Measure", table, measure, 2), "objects": objects, "filters": list(filters)}
+    if tooltip_page is not None:
+        spec["container"] = _tooltip_page(tooltip_page)
+    if title_measure:
+        spec["title_measure"] = title_measure
+    return spec
 
 
 def _line(category: tuple, measures: list[tuple[str, str | None]], title: str, pos: tuple, table: str = "LoanRisk",
           series: tuple | None = None, x_range: tuple | None = None, categorical: bool = False,
-          filters: tuple = ()) -> dict:
+          filters: tuple = (), tooltips: tuple = (), styles: dict | None = None) -> dict:
+    """A line chart. tooltips: (table, measure) pairs; styles: per-measure colour, line and markers."""
     roles = {"Category": [("Column", *category, None)], "Y": [("Measure", table, m, label) for m, label in measures]}
+    if tooltips:
+        roles["Tooltips"] = [("Measure", t, m, None) for t, m in tooltips]
     if series:          # one line per value, named in the legend
         roles["Series"] = [("Column", *series, None)]
     axis = {}
@@ -453,14 +599,18 @@ def _line(category: tuple, measures: list[tuple[str, str | None]], title: str, p
         axis = {"axisType": _lit("Categorical")}
     objects = _axes(category=axis)
     objects["legend"] = [{"properties": {"show": _lit(True), "position": _lit("Top"), "showTitle": _lit(False)}}]
+    if styles:
+        objects.update(_series_styles(table, styles))
     return {"type": "lineChart", "pos": pos, "title": title, "roles": roles,
             "sort": ("Column", category[0], category[1], 1), "objects": objects, "filters": list(filters)}
 
 
 def _columns(kind: str, category: tuple, measures: list[tuple[str, str | None]], title: str, pos: tuple,
              table: str = "LoanRisk", series: tuple | None = None, labels: bool = False, legend: bool = True,
-             margin: int | None = None, filters: tuple = (), label_units: float | None = None) -> dict:
-    """Clustered or stacked column/bar chart; kind is the Power BI visual type. Sorted by the category."""
+             margin: int | None = None, filters: tuple = (), label_units: float | None = None,
+             sort: tuple | None = None) -> dict:
+    """Clustered or stacked column/bar chart; kind is the Power BI visual type. Sorted by the category
+    unless `sort` names a field: (kind, table, name, 1 ascending or 2 descending)."""
     roles = {"Category": [("Column", *category, None)], "Y": [("Measure", table, m, label) for m, label in measures]}
     if series:
         roles["Series"] = [("Column", *series, None)]
@@ -471,7 +621,31 @@ def _columns(kind: str, category: tuple, measures: list[tuple[str, str | None]],
         if label_units:   # 1 = exact values, no K or M
             objects["labels"][0]["properties"]["labelDisplayUnits"] = _lit(float(label_units))
     return {"type": kind, "pos": pos, "title": title, "roles": roles,
-            "sort": ("Column", category[0], category[1], 1), "objects": objects, "filters": list(filters)}
+            "sort": sort or ("Column", category[0], category[1], 1), "objects": objects, "filters": list(filters)}
+
+
+def _decomp(measure: tuple, explain_by: list[tuple], title: str, pos: tuple) -> dict:
+    """A decomposition tree: the measure to analyze, split level by level by the explain-by fields.
+    Role names (Analyze, ExplainBy) are those of Power BI Desktop's decomposition tree."""
+    return {"type": "decompositionTreeVisual", "pos": pos, "title": title,
+            "roles": {"Analyze": [("Measure", *measure, None)],
+                      "ExplainBy": [("Column", t, c, None) for t, c in explain_by]},
+            "objects": {"analysis": [{"properties": {"aiEnabled": _lit(False)}}]}}
+
+
+def _back_button(pos: tuple) -> dict:
+    """The Back button a drill-through page needs: returns to the page the user came from."""
+    return {"type": "actionButton", "pos": pos, "roles": {},
+            "objects": {"icon": [{"properties": {"show": _lit(False)}}],
+                        "text": [{"properties": {"show": _lit(True), "text": _lit("←  Back"),
+                                                 "fontColor": _color("#1d5fb0"), "fontSize": _lit(10.0),
+                                                 "bold": _lit(True), "horizontalAlignment": _lit("center")}}],
+                        "fill": [{"properties": {"show": _lit(True), "fillColor": _color("#eaf2fd"),
+                                                 "transparency": _lit(0.0)}}],
+                        "outline": [{"properties": {"show": _lit(False)}}],
+                        "shape": [{"properties": {"tileShape": _lit("rectangleRounded")}}]},
+            "container": {**_container(None), "visualLink": [{"properties": {"show": _lit(True),
+                                                                             "type": _lit("Back")}}]}}
 
 
 TEXT_STYLES = {
@@ -549,15 +723,15 @@ def _button(label: str, target: int, pos: tuple) -> dict:
 def _header(key: int) -> list[dict]:
     """The dark band across the top of every page: page title and subtitle, then page buttons."""
     _, _, title, subtitle = PAGES[key]
-    band = _textbox([(title, "band_title"), (subtitle, "band_sub")], (0, 0, 690, 52), background=NAVY)
+    band = _textbox([(title, "band_title"), (subtitle, "band_sub")], (0, 0, 420, 52), background=NAVY)
     states = lambda default, selected: [{"properties": default, "selector": {"id": "default"}},   # noqa: E731
                                         {"properties": selected, "selector": {"id": "selected"}}]
-    nav = {"type": "pageNavigator", "pos": (690, 0, 590, 52), "roles": {}, "container": _container(NAVY),
+    nav = {"type": "pageNavigator", "pos": (420, 0, 860, 52), "roles": {}, "container": _container(NAVY),
            "objects": {"shape": [{"properties": {"tileShape": _lit("rectangleRounded")}}],
                        "fill": states({"show": _lit(True), "fillColor": _color(NAVY_2), "transparency": _lit(0.0)},
                                       {"show": _lit(True), "fillColor": _color(ACCENT), "transparency": _lit(0.0)}),
-                       "text": states({"fontColor": _color("#d6deea"), "fontSize": _lit(10.0)},
-                                      {"fontColor": _color("#ffffff"), "fontSize": _lit(10.0), "bold": _lit(True)}),
+                       "text": states({"fontColor": _color("#d6deea"), "fontSize": _lit(9.0)},
+                                      {"fontColor": _color("#ffffff"), "fontSize": _lit(9.0), "bold": _lit(True)}),
                        "outline": [{"properties": {"show": _lit(False)}}]}}
     return [band, nav]
 
@@ -680,6 +854,97 @@ GEO_NOTE = [
 
 DIVERGING = ((0.4, "#257de0"), (1.0, "#efefef"), (1.6, "#ec4647"))
 
+
+def _facts() -> dict:
+    """Figures the new pages' titles and notes quote, read from risk_model.py and forecast.py outputs."""
+    try:
+        perf = pd.read_csv(PROCESSED / "model_performance.csv").set_index("FundingFY")
+        summ = pd.read_csv(PROCESSED / "model_summary.csv").set_index("Model")
+        fc = pd.read_csv(PROCESSED / "forecast_cohorts.csv")
+        wb = pd.read_csv(PROCESSED / "whatif_base.csv")
+    except FileNotFoundError as error:
+        raise SystemExit(f"{error.filename} is missing: run risk_model.py and forecast.py first.")
+    ref = fc[fc.References.isin(["All earlier cohorts", ""]) | fc.References.isna()]
+    rate = {r.FundingFY: r.Rate for r in ref[ref.Status.isin(["Actual", "Projected", "Indicative"])].itertuples()}
+    loans = (wb.ExpressLoans + wb.StandardLoans).sum()
+    charge_offs = (wb.ExpressLoans * wb.ExpressRate + wb.StandardLoans * wb.StandardRate).sum()
+    gross = (wb.ExpressLoans * wb.ExpressRate * wb.ExpressGrossPerChargeOffUSD
+             + wb.StandardLoans * wb.StandardRate * wb.StandardGrossPerChargeOffUSD).sum()
+    prime = fc.groupby("FundingFY").PrimeAtFunding.max()
+    lr = pd.read_csv(PROCESSED / "loan_risk.csv")
+    band2 = lr[lr.SizeOrder == 2].assign(express=lambda d: d.ProgramGroup == "SBA Express").groupby("express")
+    band2 = band2.Events36.sum() / band2.LoanCount.sum()
+    return {"band2_express": band2[True], "band2_standard": band2[False],"auc22": perf.loc[2022, "AUC"], "auc23": perf.loc[2023, "AUC"],
+            "gap": summ.loc["Logistic regression", "ObservedToPredicted"] - 1, "rate": rate,
+            "prime_low": prime.min(), "prime_low_fy": int(prime[prime == prime.min()].index.max()),
+            "prime_high": prime.max(),
+            "prime_high_fy": int(prime.idxmax()), "wb_loans": loans, "wb_rate": charge_offs / loans,
+            "wb_charge_offs": charge_offs, "wb_gross": gross}
+
+
+FACTS = _facts()
+X5, W5 = (10, 263, 516, 769, 1022), 241   # five equal columns
+MODEL_KPIS = [  # measure, label, display units, decimals, context measure, table
+    ("Headline AUC", "AUC on FY2022–FY2023 (out of time)", None, 3, "Headline AUC Context", "ModelSummary"),
+    ("Top Decile Capture", "Charge-offs in the riskiest tenth", None, None, "Top Decile Context", "ModelSummary"),
+    ("Benchmark AUC", "Gradient boosting (benchmark)", None, 3, "Benchmark Context", "ModelSummary"),
+    ("No State AUC", "Without state (fair-lending check)", None, 3, "No State Context", "ModelSummary")]
+WHATIF_KPIS = [
+    ("Scenario Expected Charge-offs", "Expected charge-offs, one year of lending", 1, 0, "Scenario Charge-offs Context",
+     "WhatIfBase"),
+    ("Scenario Rate", "Expected 36-month charge-off rate", None, None, "Scenario Rate Context", "WhatIfBase"),
+    ("Scenario Expected Gross Charge-offs", "Expected gross charge-offs", 1e6, 1, "Scenario Gross Context",
+     "WhatIfBase"),
+    ("Change in Expected Gross Charge-offs", "Change in expected gross charge-offs", 1e6, 1, "Change Context",
+     "WhatIfBase")]
+DRILL_KPIS = [("Loans", "Eligible loans", 1, None), ("Rate 36m", "36-month charge-off rate", None, None),
+              ("Observed to Expected", "Frequency vs similar loans", None, None),
+              ("Dollars Observed to Expected", "Dollars vs similar loans", None, None),
+              ("Excess Gross Charge-offs", "Dollars above similar loans", 1e6, 1)]
+
+
+def _kpi_row(items: list[tuple], y: int) -> list[dict]:
+    """Four KPI cards with a context line under each: (measure, label, units, decimals, context, table)."""
+    cards = [_card(m, label, (x, y, W4, 68), units=u, decimals=d, table=tb)
+             for x, (m, label, u, d, _, tb) in zip(X4, items)]
+    return cards + [_caption(ctx, (x, y + 68, W4, 24), table=tb) for x, (*_, ctx, tb) in zip(X4, items)]
+
+
+EXPLORE_HELP = [
+    ("How to explore", "heading"),
+    ("Pick a comparison above the bars. Hover over a sector to see its 36-month rate by funding year; right-click it "
+     "and choose Drill through, then Sector detail.", "body"),
+    ("The tree splits the dollars charged off within 36 months. It shows where the dollars are, not whether a group "
+     "runs above similar loans.", "note"),
+]
+MODEL_NOTE = [
+    ("Reading the model", "heading"),
+    ("Associations, not effects: an odds ratio of 2.0 means double the odds of a charge-off compared with the "
+     "reference level, holding the other fields constant.", "body"),
+    ("For portfolio monitoring and forecasting, not loan approvals. Details: reports/risk_model.md.", "note"),
+]
+FORECAST_NOTE = [
+    ("How the projections work", "heading"),
+    ("Chain ladder (FY2024): older cohorts show how much of their 36-month charge-offs had appeared by the same "
+     "age, and the cohort's charge-offs so far are scaled up by that.", "body"),
+    ("Bornhuetter–Ferguson (FY2025): charge-offs so far, plus a prior estimate for the rest: the risk model's rate "
+     "for the cohort's loan mix at recent cohorts' level.", "body"),
+    ("Ranges are the spread of back-test errors. FY2026 is indicative. Details: reports/forecast.md.", "note"),
+]
+WHATIF_NOTE = [
+    ("How the what-if works", "heading"),
+    (f"Base: one year of lending like FY2024–FY2026 ({FACTS['wb_loans']:,.0f} loans) at the forecast's expected "
+     f"36-month rates: {FACTS['wb_rate']:.2%}, or {FACTS['wb_charge_offs']:,.0f} charge-offs.", "body"),
+    ("Expected gross charge-offs = expected charge-offs × the average balance charged off (FY2014–FY2023, by "
+     "sector, size band and program). They are gross balances before recoveries, including the SBA-guaranteed "
+     "portion: not expected loss.", "body"),
+    ("The sector lever scales that sector's lending. The shift lever moves loans between SBA Express and standard "
+     "programs within the same sector and size band, at the other program's rate. At the same size, standard loans "
+     f"have charged off more often ({FACTS['band2_standard']:.1%} against {FACTS['band2_express']:.1%} at "
+     "$50K–$150K), so moving volume to standard raises the expected rate; Express looks riskier overall only "
+     "because its loans are smaller.", "note"),
+]
+
 # BUILD_GUIDE.md part C. Every page ends with its header band and page buttons (_header), so the
 # indices of the content visuals, used by PAGE_INTERACTIONS, do not depend on the header.
 PAGE_VISUALS = {
@@ -696,8 +961,9 @@ PAGE_VISUALS = {
         *[_button(f"{button}  →", target, (x, 518, W4, 36)) for x, (*_, button, target) in zip(X4, HOME_TILES)],
         _textbox([("How it was built", "heading"),
                   ("A Python and SQLite pipeline from the SBA's public FOIA files: 15 exclusion rules, each logged; "
-                   "peer benchmarks with 95% intervals; 59 robustness tests; and 241 automated validation checks. "
-                   "The recommendations and their limits are in the decision memo (reports/memo.md).", "body"),
+                   "peer benchmarks with 95% intervals; 59 robustness tests; 241 automated validation checks; a risk "
+                   "model tested out of time; and a back-tested forecast of the FY2024–FY2026 cohorts. The "
+                   "recommendations and their limits are in the decision memo (reports/memo.md).", "body"),
                   ("All findings are associations, not causes. Gross charged off is the balance at charge-off, not a "
                    "realized loss.", "caption")],
                  (10, 562, 1253, 150)),
@@ -710,13 +976,15 @@ PAGE_VISUALS = {
         *_kpis(114),
         _bar(("DimSector", "Sector"), "Rate 36m", "Transportation has the highest early charge-off rate",
              (10, 212, 622, 500), color_measure="Frequency Highlight Color",
-             filters=(_measure_cmp("Rankable", 1),), reference=("Portfolio Rate 36m", "Portfolio"), margin=40),
+             filters=(_measure_cmp("Rankable", 1),), reference=("Portfolio Rate 36m", "Portfolio"), margin=40,
+             tooltip_page=TOOLTIP),
         _bar(("DimSector", "Sector"), "Gross Charge-offs", "Construction lost $126M, twice its share of lending",
              (642, 212, 621, 250), color_measure="Dollars Highlight Color",
              tooltips=("Share of Gross", "Share of Approvals", "Dollars Observed to Expected"),
              filters=(_top_n("DimSector", "Sector", "Gross Charge-offs", 10),), margin=40),
         _line(("DimFiscalYear", "FYLabel"), [("Rate 36m", "36-month rate"), ("Status-only Rate", "Current status")],
-              "With equal follow-up, FY2023 is the worst cohort", (642, 470, 306, 242)),
+              "With equal follow-up, FY2023 is the worst cohort", (642, 470, 306, 242),
+              tooltips=(("ForecastCohorts", "Cohort Prime Rate"),)),
         _bar(("DimProgramGroup", "ProgramGroup"), "Loans", "SBA Express and Preferred Lenders make up 85% of loans",
              (957, 470, 306, 242), margin=50, value_units=1e3),
     ],
@@ -800,8 +1068,124 @@ PAGE_VISUALS = {
         _textbox(GEO_NOTE, (820, 502, 443, 210)),
     ],
 }
+PAGE_VISUALS.update({
+    6: [   # Explore
+        _slicer("SectorMetric", "Metric", "Compare sectors by", (10, 60, 410, 46), single=True,
+                default="Frequency vs similar loans"),
+        _bar(("DimSector", "Sector"), "Sector Metric", "Sectors compared", (10, 114, 620, 598),
+             color_measure="Sector Metric Color", filters=(_measure_cmp("Rankable", 1),),
+             constant=(1.0, "Parity"), margin=40, tooltip_page=TOOLTIP, title_measure=("LoanRisk", "Sector Metric Title")),
+        _decomp(("LoanRisk", "Gross Charge-offs"),
+                [("DimSector", "Sector"), ("DimSizeBand", "SizeBand"), ("DimLoanType", "Facility"),
+                 ("DimProgramGroup", "ProgramGroup"), ("DimFranchise", "FranchiseTag"), ("DimFiscalYear", "FYLabel")],
+                "Break down the $917M charged off: select + to split by sector, size, loan type, program or year",
+                (640, 60, 623, 520)),
+        _textbox(EXPLORE_HELP, (640, 588, 623, 124)),
+    ],
+    7: [   # Risk model
+        *_kpi_row(MODEL_KPIS, 60),
+        _line(("ModelPerformance", "FundingFY"),
+              [("Logistic AUC", "Logistic regression"), ("Boosted AUC", "Gradient boosting"),
+               ("AUC Without State", "Without state"), ("Baseline Model AUC", "Baseline")],
+              f"Out of time the model keeps ranking loans: AUC {FACTS['auc22']:.2f} (FY2022) and "
+              f"{FACTS['auc23']:.2f} (FY2023)", (10, 160, 620, 300), table="ModelPerformance", categorical=True,
+              tooltips=(("ModelPerformance", "Observed to Model"),),
+              styles={"Logistic AUC": {"color": ACCENT, "marker": True, "width": 3},
+                      "Boosted AUC": {"color": "#f47230", "line": "dashed", "marker": True},
+                      "AUC Without State": {"color": "#6b7280", "line": "dotted"},
+                      "Baseline Model AUC": {"color": "#c9ced3"}}),
+        _line(("ModelCalibration", "Decile"),
+              [("Calibration Observed", "Observed"), ("Calibration Predicted", "Model as fitted"),
+               ("Calibration Level Matched", "Level matched")],
+              f"Riskier deciles charge off more; FY2022–FY2023 ran {FACTS['gap']:.0%} above the model's level",
+              (640, 160, 623, 300), table="ModelCalibration", categorical=True,
+              filters=(_in("ModelCalibration", "Model", ["Logistic regression"]),),
+              styles={"Calibration Observed": {"color": ACCENT, "marker": True, "width": 3},
+                      "Calibration Predicted": {"color": "#f47230", "marker": True},
+                      "Calibration Level Matched": {"color": "#6b7280", "line": "dashed"}}),
+        _bar(("ModelDrivers", "Feature"), "Feature Importance", "Size and pricing carry most of the ranking power",
+             (10, 468, 410, 244), table="ModelDrivers", margin=40),
+        _table([("Column", "ModelDrivers", "Feature", "Feature"), ("Column", "ModelDrivers", "Level", "Level"),
+                ("Measure", "ModelDrivers", "Odds Ratio", "Odds ratio"),
+                ("Measure", "ModelDrivers", "Odds Ratio Interval", "95% CI"),
+                ("Measure", "ModelDrivers", "Driver Training Loans", "Training loans")],
+               "Associations with the odds of a charge-off, against each feature's reference level",
+               (430, 468, 520, 244), sort=("Measure", "ModelDrivers", "Odds Ratio", 2),
+               filters=(_in("ModelDrivers", "Reference", ["No"]), _column_cmp("ModelDrivers", "TrainingLoans", 500))),
+        _textbox(MODEL_NOTE, (960, 468, 303, 244)),
+    ],
+    8: [   # Forecast
+        _line(("ForecastCohorts", "FundingFY"),
+              [("Actual Rate", "Actual"), ("Projected Rate", "Projected"), ("Indicative Rate", "Indicative"),
+               ("Range Low", "Range low"), ("Range High", "Range high")],
+              f"FY2024 loans are on course for about {FACTS['rate'][2024]:.1%} charged off within three years",
+              (10, 60, 840, 380), table="ForecastCohorts", categorical=True,
+              styles={"Actual Rate": {"color": ACCENT, "marker": True, "width": 3},
+                      "Projected Rate": {"color": "#f47230", "line": "dashed", "marker": True, "width": 3},
+                      "Indicative Rate": {"color": "#6b7280", "line": "dotted", "marker": True},
+                      "Range Low": {"color": "#c9ced3", "line": "dotted"},
+                      "Range High": {"color": "#c9ced3", "line": "dotted"}}),
+        _line(("ForecastCohorts", "FundingFY"), [("Prime at Funding", "Prime rate at funding")],
+              f"Prime rate when each cohort was funded: {FACTS['prime_low']:.2f}% in FY{FACTS['prime_low_fy']}, "
+              f"{FACTS['prime_high']:.1f}% in FY{FACTS['prime_high_fy']}", (10, 448, 840, 264),
+              table="ForecastCohorts", categorical=True,
+              styles={"Prime at Funding": {"color": "#6b7280", "marker": True}}),
+        _table([("Column", "ForecastCohorts", "FundingFY", "Cohort"), ("Column", "ForecastCohorts", "Status", "Status"),
+                ("Column", "ForecastCohorts", "Method", "Method"),
+                ("Measure", "ForecastCohorts", "Forecast Rate", "36-month rate"),
+                ("Measure", "ForecastCohorts", "Forecast Range", "Range")],
+               "Projections by method, with back-tested ranges", (860, 60, 403, 380),
+               sort=("Column", "ForecastCohorts", "FundingFY", 1),
+               filters=(_column_cmp("ForecastCohorts", "FundingFY", 2024),
+                        _in("ForecastCohorts", "References", ["All earlier cohorts"]))),
+        _textbox(FORECAST_NOTE, (860, 448, 403, 264)),
+    ],
+    9: [   # What-if
+        _slicer("WhatIfSector", "Sector", "Sector to change", (10, 60, W4, 46), single=True, default="All sectors"),
+        _slicer("LendingChange", "Label", "Change in its lending", (327, 60, W4, 46), single=True, default="No change"),
+        _slicer("RateShock", "Label", "Charge-off rate shock", (644, 60, W4, 46), single=True, default="No shock"),
+        _slicer("ExpressShift", "Label", "SBA Express and standard loans", (961, 60, W4, 46), single=True,
+                default="No shift"),
+        *_kpi_row(WHATIF_KPIS, 114),
+        _columns("clusteredBarChart", ("DimSector", "Sector"),
+                 [("Base Expected Gross Charge-offs", "Base"), ("Scenario Expected Gross Charge-offs", "Scenario")],
+                 "Expected gross charge-offs by sector, one year of lending: base and scenario", (10, 212, 840, 500),
+                 table="WhatIfBase", margin=40, sort=("Measure", "WhatIfBase", "Scenario Expected Gross Charge-offs", 2)),
+        _textbox(WHATIF_NOTE, (860, 212, 403, 500)),
+    ],
+    DRILL: [   # Sector detail (drill-through)
+        _name_card("Drill Sector", (10, 60, 1113, 48)),
+        _back_button((1133, 60, 130, 48)),
+        *[_card(m, label, (x, 116, W5, 70), units=u, decimals=d) for x, (m, label, u, d) in zip(X5, DRILL_KPIS)],
+        _line(("DimFiscalYear", "FYLabel"), [("Observed to Expected", "Frequency"),
+                                             ("Dollars Observed to Expected", "Dollars")],
+              "Against similar loans, by funding year (1.00 = the same)", (10, 194, 620, 250)),
+        _columns("clusteredColumnChart", ("DimSizeBand", "SizeBand"),
+                 [("Rate 36m", "This sector"), ("Benchmark Rate", "Similar loans")],
+                 "36-month charge-off rate by loan size, against similar loans", (640, 194, 623, 250)),
+        _table([("Column", "DimSubsector", "Subsector", "Subsector"),
+                ("Measure", "SubsectorRisk", "Subsector Loans", "Loans"),
+                ("Measure", "SubsectorRisk", "Subsector Rate 36m", "Rate"),
+                ("Measure", "SubsectorRisk", "Subsector Observed to Expected", "O/E"),
+                ("Measure", "SubsectorRisk", "Subsector Excess", "Excess"),
+                ("Measure", "SubsectorRisk", "Subsector Gross", "Gross charged off"),
+                ("Measure", "SubsectorRisk", "Subsector Dollars Observed to Expected", "Dollar O/E")],
+               "Subsectors ranked by excess charge-offs", (10, 452, 1253, 260),
+               sort=("Measure", "SubsectorRisk", "Subsector Excess", 2),
+               filters=(_measure_cmp("Subsector Loans", 200, kind=2, table="SubsectorRisk"),),
+               title_measure=("SubsectorRisk", "Subsector Table Title")),
+    ],
+    TOOLTIP: [   # Sector trend (report-page tooltip, 320 x 240)
+        _name_card("Drill Sector", (6, 4, 308, 34), font=12.0),
+        _line(("DimFiscalYear", "FYLabel"), [("Rate 36m", "This sector"), ("Portfolio Rate 36m", "Portfolio")], "",
+              (4, 40, 312, 196),
+              styles={"Rate 36m": {"color": ACCENT, "marker": True}, "Portfolio Rate 36m": {"color": "#9ca3af",
+                                                                                         "line": "dashed"}}),
+    ],
+})
 for _key in PAGE_VISUALS:
-    PAGE_VISUALS[_key] = PAGE_VISUALS[_key] + _header(_key)
+    if PAGE_OPTIONS.get(_key, {}).get("type") != "Tooltip":   # the tooltip canvas has no header
+        PAGE_VISUALS[_key] = PAGE_VISUALS[_key] + _header(_key)
 
 # How a selection in one visual flows to another (page.json visualInteractions), by visual index.
 # On the credit risk page the sector slicer drives only the subsector table; the matrix, the sector
@@ -1069,6 +1453,54 @@ def write_semantic_model(schema: dict[str, dict]) -> None:
         (root / "definition" / "tables" / f"{table}.tmdl").write_text("\n".join(out), encoding="utf-8")
 
 
+def _page_binding(key: int, opts: dict) -> dict:
+    """page.json settings for a drill-through or tooltip page: its use, hidden in view mode, its size, and a
+    binding. A drill-through page's field is a page filter, and the binding's parameter points at it by name,
+    as Power BI Desktop stores it."""
+    name = PAGES[key][0]
+    digest = lambda tag: hashlib.md5(f"{NAME}-{name}-{tag}".encode()).hexdigest()   # noqa: E731
+    out = {"type": opts["type"], "visibility": "HiddenInViewMode",
+           "width": opts.get("width", 1280), "height": opts.get("height", 720)}
+    binding = {"name": digest("binding")[:20], "type": opts["type"], "referenceScope": "Default"}
+    if "field" in opts:
+        table, column = opts["field"]
+        field = {"Column": {"Expression": {"SourceRef": {"Entity": table}}, "Property": column}}
+        filter_name = "Filter" + digest("filter")[:16]
+        out["filterConfig"] = {"filters": [{"name": filter_name, "field": field, "type": "Categorical",
+                                            "howCreated": "User"}]}
+        binding["parameters"] = [{"name": digest("parameter")[:20], "boundFilter": filter_name, "fieldExpr": field}]
+    if opts["type"] == "Tooltip":
+        out["displayOption"] = "ActualSize"
+    out["pageBinding"] = binding
+    return out
+
+
+def write_parameter_tables() -> None:
+    """Small tables that exist only for the report: the sector comparison choices on the Explore page and
+    the three what-if levers. Written to data/processed with the other tables the model loads."""
+    pd.DataFrame([("Frequency vs similar loans", 1, "Observed ÷ expected charge-offs"),
+                  ("Dollars vs similar loans", 2, "Charged-off dollars ÷ dollars similar loans lost"),
+                  ("Rate vs portfolio", 3, "36-month rate ÷ portfolio rate"),
+                  ("Dollar share vs lending share", 4, "Share of charged-off dollars ÷ share of approvals")],
+                 columns=["Metric", "MetricOrder", "Description"]).to_csv(
+        PROCESSED / "powerbi_sector_metric.csv", index=False, lineterminator="\n")
+    sectors = sorted(pd.read_csv(PROCESSED / "dim_sector.csv").Sector)
+    pd.DataFrame({"Sector": ["All sectors", *sectors], "SectorOrder": range(len(sectors) + 1)}).to_csv(
+        PROCESSED / "powerbi_whatif_sector.csv", index=False, lineterminator="\n")
+
+    def lever(file: str, column: str, values: list[float], label) -> None:
+        values = [round(v, 2) for v in values]
+        pd.DataFrame({"Label": [label(v) for v in values], column: values, "Order": range(len(values))}).to_csv(
+            PROCESSED / file, index=False, lineterminator="\n")
+    signed = lambda v, zero: zero if v == 0 else f"{v:+.0%}".replace("-", "−")   # noqa: E731
+    steps = [i / 10 for i in range(-5, 11)]
+    lever("powerbi_lending_change.csv", "Change", steps, lambda v: signed(v, "No change"))
+    lever("powerbi_rate_shock.csv", "Shock", steps, lambda v: signed(v, "No shock"))
+    lever("powerbi_express_shift.csv", "Shift", [i / 4 for i in range(-4, 5)],
+          lambda v: "No shift" if v == 0 else (f"Move {v:.0%} of Express to standard" if v > 0
+                                               else f"Move {-v:.0%} of standard to Express"))
+
+
 def _write_json(path: Path, doc: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1115,6 +1547,8 @@ def write_report(pages: list[int]) -> int:
                 {"name": "RegisteredResources", "type": "RegisteredResources", "items": [
                     {"name": THEME_FILE, "path": THEME_FILE, "type": "CustomTheme"}]}] + packages
     report["resourcePackages"] = packages
+    # Desktop adds keys from newer report schemas when it saves; drop those the declared schema does not allow.
+    report.pop("linguisticSchemaSyncVersion", None)
     _write_json(report_json, {"$schema": PBIR["report"], **{k: v for k, v in report.items() if k != "$schema"}})
 
     # Pages: order, the page that opens first (Home) and the tab names shown in the page navigator.
@@ -1127,6 +1561,8 @@ def write_report(pages: list[int]) -> int:
         page_doc = json.loads(page_json.read_text(encoding="utf-8")) if page_json.exists() else {
             "$schema": PBIR["page"], "name": page_name, "displayOption": "FitToPage", "height": 720, "width": 1280}
         page_doc["displayName"] = display
+        if key in PAGE_OPTIONS:   # drill-through and tooltip pages
+            page_doc.update(_page_binding(key, PAGE_OPTIONS[key]))
         _write_json(page_json, {"$schema": PBIR["page"], "name": page_name, "displayName": display,
                                 **{k: v for k, v in page_doc.items() if k not in ("$schema", "name", "displayName")}})
     written = 0
@@ -1174,6 +1610,7 @@ def main() -> int:
     parser.add_argument("--pages", type=int, nargs="*", default=[], choices=sorted(PAGE_VISUALS),
                         help="report pages whose visuals to (re)write; other pages are left as they are")
     args = parser.parse_args()
+    write_parameter_tables()
     schema = {table: column_types(csv_name) for table, csv_name, *_ in TABLES}
     check(schema)
     OUT.mkdir(exist_ok=True)

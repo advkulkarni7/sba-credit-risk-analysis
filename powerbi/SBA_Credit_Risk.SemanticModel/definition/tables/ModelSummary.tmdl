@@ -1,0 +1,135 @@
+/// Pooled FY2022-FY2023 test results for each model (D-020).
+table ModelSummary
+
+	/// FY2022-FY2023 AUC of the headline model.
+	measure 'Headline AUC' = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Role] = "headline" )
+		formatString: 0.000
+		displayFolder: Risk model
+
+	/// Caption under the headline AUC.
+	measure 'Headline AUC Context' =
+			VAR Lower = CALCULATE ( MAX ( ModelSummary[AUCLower] ), ModelSummary[Role] = "headline" )
+			VAR Upper = CALCULATE ( MAX ( ModelSummary[AUCUpper] ), ModelSummary[Role] = "headline" )
+			RETURN
+			    "Logistic regression · 95% CI " & FORMAT ( Lower, "0.00" ) & "–" & FORMAT ( Upper, "0.00" )
+		displayFolder: Risk model
+
+	/// Share of FY2022-FY2023 charge-offs among the riskiest tenth of loans.
+	measure 'Top Decile Capture' = CALCULATE ( MAX ( ModelSummary[TopDecileCapture] ), ModelSummary[Role] = "headline" )
+		formatString: 0%
+		displayFolder: Risk model
+
+	/// Caption under the top-decile card.
+	measure 'Top Decile Context' = "of FY2022–FY2023 charge-offs"
+		displayFolder: Risk model
+
+	/// FY2022-FY2023 AUC of the boosted benchmark.
+	measure 'Benchmark AUC' = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Gradient boosting" )
+		formatString: 0.000
+		displayFolder: Risk model
+
+	/// Caption under the benchmark card.
+	measure 'Benchmark Context' =
+			VAR Logistic = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression" )
+			RETURN
+			    FORMAT ( [Benchmark AUC] - Logistic, "+0.000;-0.000" ) & " against logistic regression"
+		displayFolder: Risk model
+
+	/// FY2022-FY2023 AUC without state.
+	measure 'No State AUC' = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression without state" )
+		formatString: 0.000
+		displayFolder: Risk model
+
+	/// Caption under the fair-lending card.
+	measure 'No State Context' =
+			VAR Logistic = CALCULATE ( MAX ( ModelSummary[AUC] ), ModelSummary[Model] = "Logistic regression" )
+			RETURN
+			    FORMAT ( [No State AUC] - Logistic, "+0.000;-0.000" ) & " without state"
+		displayFolder: Risk model
+
+	column Model
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Model
+
+	column Role
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Role
+
+	column AUC
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: AUC
+
+	column AUCLower
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: AUCLower
+
+	column AUCUpper
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: AUCUpper
+
+	column AUCFY2022
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: AUCFY2022
+
+	column AUCFY2023
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: AUCFY2023
+
+	column TopDecileCapture
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: TopDecileCapture
+
+	column CalibrationSlope
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: CalibrationSlope
+
+	column CalibrationIntercept
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: CalibrationIntercept
+
+	column ObservedRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: ObservedRate
+
+	column PredictedRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: PredictedRate
+
+	column ObservedToPredicted
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: ObservedToPredicted
+
+	partition ModelSummary = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "model_summary.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"Model", type text}, {"Role", type text}, {"AUC", type number}, {"AUCLower", type number}, {"AUCUpper", type number}, {"AUCFY2022", type number}, {"AUCFY2023", type number}, {"TopDecileCapture", type number}, {"CalibrationSlope", type number}, {"CalibrationIntercept", type number}, {"ObservedRate", type number}, {"PredictedRate", type number}, {"ObservedToPredicted", type number}})
+				in
+				    Typed

@@ -6,7 +6,7 @@
     "y": 0,
     "z": 8000,
     "height": 52,
-    "width": 690,
+    "width": 420,
     "tabOrder": 8000
   },
   "visual": {
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Each sector compared with loans of the same funding year, size band and loan type",
+                    "value": "Sectors against loans of the same year, size and loan type",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#b9c6d8"

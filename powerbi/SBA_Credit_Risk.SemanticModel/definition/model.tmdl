@@ -20,3 +20,14 @@ ref table DimProgramGroup
 ref table DimFranchise
 ref table DimSubsector
 ref table StateRisk
+ref table ModelPerformance
+ref table ModelCalibration
+ref table ModelDrivers
+ref table ModelSummary
+ref table ForecastCohorts
+ref table WhatIfBase
+ref table SectorMetric
+ref table WhatIfSector
+ref table LendingChange
+ref table RateShock
+ref table ExpressShift

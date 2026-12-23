@@ -1,5 +1,5 @@
 """Risk model: the probability that a loan is charged off within 36 months, from fields known at
-approval (project Phase 10, decision D-020, PROVISIONAL).
+approval (project Phase 10, decision D-020, accepted).
 
 Design
 - Population and outcome: the 490,984 eligible loans and the 36-month charge-off flag used everywhere
@@ -15,8 +15,14 @@ Design
 - Model: logistic regression on banded features, fitted by maximum likelihood (statsmodels), so every
   driver is an odds ratio with a confidence interval.
 
+Benchmarks, scored the same way: gradient-boosted trees on the same features (scikit-learn), and,
+as a fair-lending check, the logistic model without state. Logistic regression stays the headline
+unless boosting is clearly better on FY2022-FY2023: at least 0.01 more AUC, with the 95% interval of
+the paired difference above zero.
+
 Writes reports/risk_model.md; data/processed/model_performance.csv, model_calibration.csv,
-model_drivers.csv and model_coefficients.csv; images/model_by_year.png and model_calibration.png.
+model_drivers.csv, model_summary.csv and model_coefficients.csv; images/model_by_year.png and
+model_calibration.png.
 forecast.py scores recent loans with the saved coefficients.
 
 Usage, from the project root, after build.py:
@@ -32,6 +38,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from scipy.stats import rankdata
+from sklearn.ensemble import HistGradientBoostingClassifier
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import charts  # noqa: E402
@@ -203,6 +210,40 @@ def top_decile_capture(y: np.ndarray, p: np.ndarray) -> float:
     return float(y[order[:cut]].sum() / y.sum())
 
 
+def paired_difference(y: np.ndarray, p1: np.ndarray, p2: np.ndarray, reps: int = BOOT_REPS,
+                      seed: int = SEED) -> tuple[float, float, float]:
+    """AUC(p1) - AUC(p2) on the same loans, with a 95% paired bootstrap interval."""
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(reps):
+        idx = rng.integers(0, len(y), len(y))
+        draws.append(auc(y[idx], p1[idx]) - auc(y[idx], p2[idx]))
+    lo, hi = np.percentile(draws, [2.5, 97.5])
+    return auc(y, p1) - auc(y, p2), float(lo), float(hi)
+
+
+def boosted(f: pd.DataFrame, y: np.ndarray, fit_rows: np.ndarray, groups: list[str]) -> tuple[np.ndarray, int]:
+    """Gradient-boosted trees on the same banded features, as categories; predictions for every row.
+    Categories unseen in the fitting rows are treated as missing."""
+    x = pd.DataFrame({g: pd.Categorical(f[g], categories=sorted(f.loc[fit_rows, g].unique())) for g in groups},
+                     index=f.index)
+    model = HistGradientBoostingClassifier(learning_rate=0.05, max_iter=600, max_leaf_nodes=31,
+                                           min_samples_leaf=200, l2_regularization=1.0, early_stopping=True,
+                                           validation_fraction=0.1, n_iter_no_change=30,
+                                           categorical_features="from_dtype", random_state=SEED)
+    model.fit(x[fit_rows], y[fit_rows])
+    return model.predict_proba(x)[:, 1], int(model.n_iter_)
+
+
+def decile_table(y: np.ndarray, p: np.ndarray, model_name: str) -> pd.DataFrame:
+    shifted = level_shift(y, p)
+    decile = pd.qcut(rankdata(p, method="ordinal"), 10, labels=False) + 1
+    return (pd.DataFrame({"Decile": decile, "y": y, "p": p, "q": shifted})
+            .groupby("Decile").agg(Loans=("y", "size"), ChargeOffs=("y", "sum"), ObservedRate=("y", "mean"),
+                                   PredictedRate=("p", "mean"), LevelAdjustedRate=("q", "mean"))
+            .reset_index().assign(Model=model_name))
+
+
 def calibration_line(y: np.ndarray, p: np.ndarray) -> tuple[float, float]:
     """Intercept and slope of a logistic regression of the outcome on the model's log-odds."""
     lo = np.log(p / (1 - p))
@@ -252,15 +293,44 @@ def run(df: pd.DataFrame, f: pd.DataFrame) -> dict:
         loyo[year] = auc(y[held], predict(fit(d_part.matrix(f[part]), y[part]).params, xp))
     print(f"  leave-one-year-out fits done ({time.time() - started:.0f}s)")
 
+    # Benchmark: gradient-boosted trees, fitted and scored the same way (including held-out years).
+    p_boost, boost_iters = boosted(f, y, train, groups)
+    loyo_boost = {}
+    for year in TRAIN_YEARS:
+        held = (df.fy == year).to_numpy()
+        loyo_boost[year] = auc(y[held], boosted(f, y, train & ~held, groups)[0][held])
+    print(f"  boosted benchmark done, {boost_iters} trees ({time.time() - started:.0f}s)")
+
+    # Fair-lending check: the logistic model without state.
+    no_state = [g for g in groups if g != "State"]
+    dn = Design(f[train], no_state)
+    xn = dn.matrix(f)
+    p_nostate = predict(fit(xn[train], y[train]).params, xn)
+    loyo_nostate = {}
+    for year in TRAIN_YEARS:
+        held = (df.fy == year).to_numpy()
+        part = train & ~held
+        d_part = Design(f[part], no_state)
+        loyo_nostate[year] = auc(y[held], predict(fit(d_part.matrix(f[part]), y[part]).params,
+                                                  d_part.matrix(f[held])))
+    print(f"  no-state check done ({time.time() - started:.0f}s)")
+
     rows = []
     for year in sorted(df.fy.unique()):
         m = (df.fy == year).to_numpy()
         yy, pp = y[m], p_all[m]
         role = "training" if year in TRAIN_YEARS else ("test, pandemic years" if year in PANDEMIC else "test")
-        lo, hi = auc_interval(yy, pp) if year not in TRAIN_YEARS else (np.nan, np.nan)
+        held_out = year in TRAIN_YEARS
+        lo, hi = auc_interval(yy, pp) if not held_out else (np.nan, np.nan)
+        blo, bhi = auc_interval(yy, p_boost[m]) if not held_out else (np.nan, np.nan)
+        nlo, nhi = auc_interval(yy, p_nostate[m]) if not held_out else (np.nan, np.nan)
         row = {"FundingFY": int(year), "Role": role, "Loans": int(m.sum()), "ChargeOffs": int(yy.sum()),
                "ObservedRate": yy.mean(), "PredictedRate": pp.mean(), "ObservedToPredicted": yy.mean() / pp.mean(),
-               "AUC": auc(yy, pp) if year not in TRAIN_YEARS else loyo[year], "AUCLower": lo, "AUCUpper": hi,
+               "AUC": loyo[year] if held_out else auc(yy, pp), "AUCLower": lo, "AUCUpper": hi,
+               "BoostedAUC": loyo_boost[year] if held_out else auc(yy, p_boost[m]), "BoostedAUCLower": blo,
+               "BoostedAUCUpper": bhi, "BoostedObservedToPredicted": yy.mean() / p_boost[m].mean(),
+               "NoStateAUC": loyo_nostate[year] if held_out else auc(yy, p_nostate[m]), "NoStateAUCLower": nlo,
+               "NoStateAUCUpper": nhi,
                "BaselineAUC": auc(yy, p_base[m]), "KS": ks(yy, pp), "TopDecileCapture": top_decile_capture(yy, pp),
                "Brier": float(np.mean((pp - yy) ** 2))}
         rows.append(row)
@@ -273,14 +343,31 @@ def run(df: pd.DataFrame, f: pd.DataFrame) -> dict:
               "PredictedRate": ph.mean(), "AUC": auc(yh, ph), "AUCLower": h_lo, "AUCUpper": h_hi,
               "BaselineAUC": auc(yh, p_base[head]), "KS": ks(yh, ph), "TopDecileCapture": top_decile_capture(yh, ph),
               "CalibrationIntercept": cal_a, "CalibrationSlope": cal_b}
+    # The same pooled scores for the benchmarks, and paired differences against the headline model.
+    def scores(name: str, role: str, p: np.ndarray) -> dict:
+        lo_, hi_ = auc_interval(yh, p[head])
+        a_, b_ = calibration_line(yh, p[head])
+        return {"Model": name, "Role": role, "AUC": auc(yh, p[head]), "AUCLower": lo_, "AUCUpper": hi_,
+                "AUCFY2022": auc(y[(df.fy == 2022).to_numpy()], p[(df.fy == 2022).to_numpy()]),
+                "AUCFY2023": auc(y[(df.fy == 2023).to_numpy()], p[(df.fy == 2023).to_numpy()]),
+                "TopDecileCapture": top_decile_capture(yh, p[head]), "CalibrationSlope": b_,
+                "CalibrationIntercept": a_, "ObservedRate": yh.mean(), "PredictedRate": p[head].mean(),
+                "ObservedToPredicted": yh.mean() / p[head].mean()}
+    boost_diff = paired_difference(yh, p_boost[head], ph)
+    state_diff = paired_difference(yh, ph, p_nostate[head])
+    boost_better = boost_diff[0] >= 0.01 and boost_diff[1] > 0
+    summary = pd.DataFrame([
+        scores("Logistic regression", "headline" if not boost_better else "benchmark", p_all),
+        scores("Gradient boosting", "headline" if boost_better else "benchmark", p_boost),
+        scores("Logistic regression without state", "fair-lending check", p_nostate),
+        scores("Baseline: size, loan type and program", "baseline", p_base)])
+    comparison = {"boost_diff": boost_diff, "state_diff": state_diff, "boost_better": boost_better,
+                  "boost_trees": boost_iters}
     print(f"  test metrics done ({time.time() - started:.0f}s)")
 
     # Calibration by risk decile in the headline test, before and after matching the level.
-    shifted = level_shift(yh, ph)
-    decile = pd.qcut(rankdata(ph, method="ordinal"), 10, labels=False) + 1
-    cal = (pd.DataFrame({"Decile": decile, "y": yh, "p": ph, "q": shifted})
-           .groupby("Decile").agg(Loans=("y", "size"), ChargeOffs=("y", "sum"), ObservedRate=("y", "mean"),
-                                  PredictedRate=("p", "mean"), LevelAdjustedRate=("q", "mean")).reset_index())
+    cal = pd.concat([decile_table(yh, ph, "Logistic regression"),
+                     decile_table(yh, p_boost[head], "Gradient boosting")], ignore_index=True)
 
     # Permutation importance on the headline test: AUC lost when one feature group is shuffled.
     rng = np.random.default_rng(SEED)
@@ -330,6 +417,7 @@ def run(df: pd.DataFrame, f: pd.DataFrame) -> dict:
                                 [{"Feature": g, "Level": design.reference[g], "Coefficient": 0.0, "StdError": 0.0}
                                  for g in groups])
     return {"perf": perf, "pooled": pooled, "cal": cal, "drivers": drivers, "coefficients": coefficients,
+            "summary": summary, "comparison": comparison,
             "importance": importance, "design": design, "reduced": reduced, "model": model, "train_n": int(train.sum()),
             "train_events": int(ytrain.sum()), "train_rate": float(ytrain.mean()),
             "train_pred": float(p_all[train].mean()), "unseen": design.unseen(f[~train]),
@@ -361,36 +449,45 @@ def score(f: pd.DataFrame, coef: dict[tuple[str, str], float], intercept: float)
 # ------------------------------------------------------------------ outputs
 def chart_by_year(perf: pd.DataFrame, path: Path) -> None:
     fig, ax = charts._figure(height=5.0, left=0.09)
-    train = perf[perf.Role == "training"]
-    test = perf[perf.Role != "training"]
-    ax.plot(perf.FundingFY, perf.BaselineAUC, "o", ms=6, color=charts.CONTEXT, zorder=2, label="Baseline")
-    ax.plot(train.FundingFY, train.AUC, "o", ms=7.5, mfc=charts.SURFACE, mec=charts.SERIES[0], mew=1.8, zorder=3)
-    for r in test.itertuples():
-        color = charts.SERIES[0] if r.FundingFY in HEADLINE else charts.INK_2
-        ax.plot([r.FundingFY] * 2, [r.AUCLower, r.AUCUpper], color=color, linewidth=1.6, zorder=3)
-        ax.plot([r.FundingFY], [r.AUC], "o", ms=7.5, color=color, mec=charts.SURFACE, mew=1.4, zorder=4)
-        ax.annotate(f"{r.AUC:.2f}", (r.FundingFY, r.AUCUpper), xytext=(0, 5), textcoords="offset points",
-                    ha="center", fontsize=9, color=charts.INK)
+    off = 0.17
+    ax.plot(perf.FundingFY, perf.BaselineAUC, "o", ms=5.5, color=charts.CONTEXT, zorder=2)
+    for r in perf.itertuples():
+        held = r.Role == "training"
+        for dx, value, lo, hi, color, marker in ((-off, r.AUC, r.AUCLower, r.AUCUpper, charts.SERIES[0], "o"),
+                                                 (off, r.BoostedAUC, r.BoostedAUCLower, r.BoostedAUCUpper,
+                                                  charts.SERIES[1], "D")):
+            x = r.FundingFY + dx
+            if not held:
+                ax.plot([x, x], [lo, hi], color=color, linewidth=1.4, zorder=3)
+            ax.plot([x], [value], marker, ms=6.5 if marker == "o" else 5.5, mfc=charts.SURFACE if held else color,
+                    mec=color, mew=1.6, zorder=4)
+        if not held:
+            ax.annotate(f"{r.AUC:.2f}", (r.FundingFY - off, r.AUCUpper), xytext=(0, 5), textcoords="offset points",
+                        ha="center", fontsize=8.8, color=charts.INK)
     ax.axvspan(2019.5, 2021.5, color="#f3f5f8", zorder=0)
     ax.text(2020.5, 0.535, "Pandemic relief", ha="center", fontsize=8.6, color=charts.INK_2)
     ax.text(2016.5, 0.535, "Training years (each held out in turn)", ha="center", fontsize=8.6, color=charts.INK_2)
     last = perf.iloc[-1]
-    ax.annotate("Baseline: size, loan type and program", (last.FundingFY, last.BaselineAUC), xytext=(8, 0),
-                textcoords="offset points", va="center", fontsize=8.6, color=charts.INK_2)
-    ax.set_xlim(2013.4, 2026.4)
+    for y, text, color in ((last.AUC + 0.012, "Logistic regression (headline)", charts.INK),
+                           (last.BoostedAUC - 0.012, "Gradient boosting (benchmark)", charts.INK),
+                           (last.BaselineAUC, "Baseline: size, loan type, program", charts.INK_2)):
+        ax.annotate(text, (last.FundingFY + 0.35, y), xytext=(4, 0), textcoords="offset points", va="center",
+                    fontsize=8.6, color=color)
+    ax.set_xlim(2013.4, 2026.9)
     ax.set_xticks(perf.FundingFY)
     ax.set_xticklabels([f"FY{y}" for y in perf.FundingFY], fontsize=8.6)
-    ax.set_ylim(0.5, max(0.8, perf.AUCUpper.max() + 0.03))
+    ax.set_ylim(0.5, max(0.8, perf[["AUCUpper", "BoostedAUCUpper"]].max().max() + 0.03))
     ax.set_ylabel("AUC (0.5 = chance)")
     ax.grid(axis="x", visible=False)
     h = perf[perf.FundingFY.isin(HEADLINE)]
     charts._title(fig, f"The risk model ranks loans consistently: AUC {h.AUC.min():.2f}–{h.AUC.max():.2f} on FY2022–FY2023",
-                  "Fitted on FY2014–FY2019 with fields known at approval; filled dots are out-of-time tests with "
-                  "95% bootstrap intervals.")
+                  "Fitted on FY2014–FY2019. Blue: logistic regression; orange: boosted trees; filled marks: "
+                  "out-of-time tests with 95% intervals.")
     charts._save(fig, path)
 
 
 def chart_calibration(cal: pd.DataFrame, pooled: dict, path: Path) -> None:
+    cal = cal[cal.Model == "Logistic regression"].reset_index(drop=True)
     fig, ax = charts._figure(height=5.0, left=0.09)
     ax.plot(cal.Decile, cal.ObservedRate, color=charts.SERIES[0], marker="o", ms=6.5, mec=charts.SURFACE, zorder=4)
     ax.plot(cal.Decile, cal.PredictedRate, color=charts.SERIES[1], marker="o", ms=5.5, mec=charts.SURFACE, zorder=3)
@@ -417,12 +514,19 @@ def chart_calibration(cal: pd.DataFrame, pooled: dict, path: Path) -> None:
 
 
 def write_report(r: dict, df: pd.DataFrame, f: pd.DataFrame) -> None:
-    perf, pooled, cal, drivers, imp = r["perf"], r["pooled"], r["cal"], r["drivers"], r["importance"]
+    perf, pooled, drivers, imp = r["perf"], r["pooled"], r["drivers"], r["importance"]
+    cal_all = r["cal"]
+    cal = cal_all[cal_all.Model == "Logistic regression"].reset_index(drop=True)
+    cal_b = cal_all[cal_all.Model == "Gradient boosting"].reset_index(drop=True)
+    summ = r["summary"].set_index("Model")
+    cmp_ = r["comparison"]
+    lr, gb, ns = (summ.loc["Logistic regression"], summ.loc["Gradient boosting"],
+                  summ.loc["Logistic regression without state"])
     out = []
     add = out.append
     add("# Risk model: probability of a charge-off within 36 months\n")
     add(f"Generated by `python/risk_model.py` on {pd.Timestamp.now(tz='UTC'):%Y-%m-%d %H:%M} UTC. Decision D-020 "
-        "(PROVISIONAL). The model scores each loan with fields known when it is approved and is tested out of time: "
+        "(Accepted). The model scores each loan with fields known when it is approved and is tested out of time: "
         "fitted on the FY2014–FY2019 cohorts, then judged on each later funding year. Results describe how "
         "approval-time characteristics are associated with charge-offs; they are not causes.\n")
     test = perf[perf.FundingFY.isin(HEADLINE)]
@@ -433,6 +537,19 @@ def write_report(r: dict, df: pd.DataFrame, f: pd.DataFrame) -> None:
         f"{ratio(pooled['BaselineAUC'])} for a baseline with only size, loan type and program. The riskiest tenth of "
         f"loans holds {pct(pooled['TopDecileCapture'], 0)} of their charge-offs. By year: FY2022 "
         f"{ratio(test.AUC.iloc[0])}, FY2023 {ratio(test.AUC.iloc[1])}.")
+    d, dlo, dhi = cmp_["boost_diff"]
+    verdict = ("is clearly better, so it becomes the headline" if cmp_["boost_better"] else
+               "is not clearly better (the rule: at least 0.01 more AUC, with the paired interval above zero), so "
+               "logistic regression stays the headline: it is simpler and its drivers read as odds ratios")
+    add(f"- **Benchmark:** gradient-boosted trees on the same features (scikit-learn, {cmp_['boost_trees']} trees) "
+        f"score AUC {ratio(gb.AUC, 3)} ({ratio(gb.AUCLower)}–{ratio(gb.AUCUpper)}) on FY2022–FY2023, against "
+        f"{ratio(lr.AUC, 3)} for the logistic model: a difference of {d:+.3f} (paired 95% CI {dlo:+.3f} to "
+        f"{dhi:+.3f}). Boosting {verdict}.")
+    s, slo, shi = cmp_["state_diff"]
+    add(f"- **Fair-lending check:** without state, the logistic model scores AUC {ratio(ns.AUC, 3)} "
+        f"({ratio(ns.AUCLower)}–{ratio(ns.AUCUpper)}); state adds {s:+.3f} (paired 95% CI {slo:+.3f} to {shi:+.3f}). "
+        f"FY2022 {ratio(ns.AUCFY2022)}, FY2023 {ratio(ns.AUCFY2023)} without state, against "
+        f"{ratio(lr.AUCFY2022)} and {ratio(lr.AUCFY2023)} with it.")
     add(f"- **The level does not hold.** The model, fitted on FY2014–FY2019, predicts "
         f"{pct(pooled['PredictedRate'])} for FY2022–FY2023; {pct(pooled['ObservedRate'])} was observed. Year to year, "
         f"observed ÷ predicted runs from {ratio(perf.ObservedToPredicted.min())} (FY"
@@ -443,8 +560,17 @@ def write_report(r: dict, df: pd.DataFrame, f: pd.DataFrame) -> None:
         f"rates at {ratio(pan.ObservedToPredicted.iloc[0])} and {ratio(pan.ObservedToPredicted.iloc[1])} times the "
         "model's level. They are reported, not used to judge the model.")
     top = sorted(imp.items(), key=lambda t: -t[1])
-    add(f"- **Top drivers** (AUC lost on FY2022–FY2023 when the feature is shuffled): "
-        + "; ".join(f"{g.lower()} {v:.3f}" for g, v in top[:5]) + ".\n")
+    add(f"- **Strongest associations** (AUC lost on FY2022–FY2023 when the feature is shuffled): "
+        + "; ".join(f"{g.lower()} {v:.3f}" for g, v in top[:5]) + ".")
+
+    def odds(feature: str, level: str) -> str:
+        row = drivers[(drivers.Feature == feature) & (drivers.Level == level)].iloc[0]
+        return f"{ratio(row.OddsRatio)} times the odds ({ratio(row.Lower)}–{ratio(row.Upper)})"
+    add(f"- **In plain terms**, holding the other features constant: loans above $1M are associated with "
+        f"{odds('Size band', 'Above $1M')} of a charge-off compared with loans up to $50K; a spread above 5 points "
+        f"over prime with {odds('Spread over prime', 'over 5')} compared with 2.25–2.75 points; no collateral with "
+        f"{odds('Collateral', 'No')}; transportation with {odds('Sector', 'Transportation and warehousing')} compared "
+        "with accommodation and food services. These are associations, not effects.\n")
 
     add("## Design\n")
     add(f"- **Population and outcome:** the {num(len(df))} eligible loans, and the 36-month charge-off flag used "
@@ -468,15 +594,23 @@ def write_report(r: dict, df: pd.DataFrame, f: pd.DataFrame) -> None:
 
     add("\n## Results by funding year\n")
     add(md_table(["Funding year", "Role", "Loans", "Charge-offs", "Observed", "Predicted", "Observed ÷ predicted",
-                  "AUC (95% CI)", "Baseline AUC", "KS", "Top-decile capture"], [
+                  "AUC (95% CI)", "Boosted AUC", "AUC without state", "Baseline AUC", "KS", "Top-decile capture"], [
         [f"FY{int(p.FundingFY)}", p.Role, num(p.Loans), num(p.ChargeOffs), pct(p.ObservedRate), pct(p.PredictedRate),
          ratio(p.ObservedToPredicted),
          ratio(p.AUC) + (f" ({ratio(p.AUCLower)}–{ratio(p.AUCUpper)})" if p.Role != "training" else " (held out)"),
-         ratio(p.BaselineAUC), ratio(p.KS), pct(p.TopDecileCapture, 0)] for p in perf.itertuples()]))
+         ratio(p.BoostedAUC), ratio(p.NoStateAUC), ratio(p.BaselineAUC), ratio(p.KS), pct(p.TopDecileCapture, 0)]
+        for p in perf.itertuples()]))
     add(f"\nFY2022–FY2023 pooled: AUC {ratio(pooled['AUC'])} ({ratio(pooled['AUCLower'])}–{ratio(pooled['AUCUpper'])}), "
         f"KS {ratio(pooled['KS'])}, calibration slope {ratio(pooled['CalibrationSlope'])} (1.00 = spread of risk "
         f"right), intercept {ratio(pooled['CalibrationIntercept'])} (above 0 = level too low).\n")
     add("![AUC by funding year](../images/model_by_year.png)\n")
+    add("**The models side by side, FY2022–FY2023 pooled:**\n")
+    add(md_table(["Model", "Role", "AUC (95% CI)", "FY2022", "FY2023", "Top-decile capture", "Calibration slope",
+                  "Observed ÷ predicted"], [
+        [m, s.Role, f"{ratio(s.AUC, 3)} ({ratio(s.AUCLower)}–{ratio(s.AUCUpper)})", ratio(s.AUCFY2022),
+         ratio(s.AUCFY2023), pct(s.TopDecileCapture, 0), ratio(s.CalibrationSlope), ratio(s.ObservedToPredicted)]
+        for m, s in summ.iterrows()]))
+    add("")
 
     add("## Calibration\n")
     add(f"Risk deciles of the FY2022–FY2023 loans. *Model as fitted* is the FY2014–FY2019 model; *level matched* "
@@ -490,13 +624,20 @@ def write_report(r: dict, df: pd.DataFrame, f: pd.DataFrame) -> None:
         f"often as the safest. Once the level is matched, every decile is within {100 * worst.max():.1f} points of "
         f"its observed rate (largest gap: decile {int(cal.Decile[worst.idxmax()])}). The calibration slope of "
         f"{ratio(pooled['CalibrationSlope'])} means the model spreads risk slightly more widely than FY2022–FY2023 "
-        "showed.\n")
+        "showed.")
+    worst_b = (cal_b.LevelAdjustedRate - cal_b.ObservedRate).abs()
+    add(f"\nThe boosted benchmark calibrates similarly: slope {ratio(gb.CalibrationSlope)}, top decile "
+        f"{pct(cal_b.ObservedRate.iloc[-1])} observed against {pct(cal_b.PredictedRate.iloc[-1])} predicted, and "
+        f"within {100 * worst_b.max():.1f} points in every decile once the level is matched. Both decile tables are "
+        "in `data/processed/model_calibration.csv`.\n")
     add("![Calibration by decile](../images/model_calibration.png)\n")
 
     add("## Drivers\n")
-    add("**Importance** is the AUC lost on FY2022–FY2023 when one feature's values are shuffled across loans "
-        f"(average of {PERMUTATIONS} shuffles). **Odds ratios** compare a level with the feature's reference level, "
-        "holding the other features constant; intervals are 95% Wald intervals from the training fit.\n")
+    add("**Associations, not effects.** Importance is the AUC lost on FY2022–FY2023 when one feature's values are "
+        f"shuffled across loans (average of {PERMUTATIONS} shuffles). An odds ratio compares loans at one level with "
+        "loans at the feature's reference level, holding the other features constant: 2.0 means the level is "
+        "associated with double the odds of a charge-off, 0.5 with half. Intervals are 95% Wald intervals from the "
+        "training fit.\n")
     rows = []
     for g, v in top:
         d = drivers[(drivers.Feature == g) & ~drivers.Reference & (drivers.TrainingLoans >= 500)]
@@ -506,8 +647,8 @@ def write_report(r: dict, df: pd.DataFrame, f: pd.DataFrame) -> None:
         rows.append([g, f"{v:.3f}", ref.Level,
                      f"{hi.Level}: {ratio(hi.OddsRatio)} ({ratio(hi.Lower)}–{ratio(hi.Upper)})" if hi is not None else "",
                      f"{lo.Level}: {ratio(lo.OddsRatio)} ({ratio(lo.Lower)}–{ratio(lo.Upper)})" if lo is not None else ""])
-    add(md_table(["Feature", "AUC lost when shuffled", "Reference level", "Highest odds ratio", "Lowest odds ratio"],
-                 rows))
+    add(md_table(["Feature", "AUC lost when shuffled", "Reference level", "Level associated with the highest odds",
+                  "Level associated with the lowest odds"], rows))
     add("\nLevels with at least 500 training loans. Every coefficient is in `data/processed/model_drivers.csv`.\n")
     red = r["reduced"]
     add(f"**Parsimony check.** A model with only the six most important features ({', '.join(red['features']).lower()}) "
@@ -549,14 +690,23 @@ def main() -> int:
     if failed:
         raise SystemExit("Risk model self-checks failed: " + "; ".join(failed))
     r["checks"] = list(checks)
-    perf.to_csv(PROCESSED / "model_performance.csv", index=False, lineterminator="\n", float_format="%.6g")
-    r["cal"].to_csv(PROCESSED / "model_calibration.csv", index=False, lineterminator="\n", float_format="%.6g")
-    r["drivers"].to_csv(PROCESSED / "model_drivers.csv", index=False, lineterminator="\n", float_format="%.6g")
+    # "Loans" would clash with the Loans measure in Power BI, which refuses a measure named like a column
+    perf.rename(columns={"Loans": "LoanCount"}).to_csv(PROCESSED / "model_performance.csv", index=False,
+                                                        lineterminator="\n", float_format="%.6g")
+    r["cal"].rename(columns={"Loans": "LoanCount"}).to_csv(PROCESSED / "model_calibration.csv", index=False,
+                                                            lineterminator="\n", float_format="%.6g")
+    r["summary"].to_csv(PROCESSED / "model_summary.csv", index=False, lineterminator="\n", float_format="%.6g")
+    (r["drivers"].assign(Reference=r["drivers"].Reference.map({True: "Yes", False: "No"}))
+     .to_csv(PROCESSED / "model_drivers.csv", index=False, lineterminator="\n", float_format="%.6g"))
     r["coefficients"].to_csv(COEF_FILE, index=False, lineterminator="\n", float_format="%.10g")
     chart_by_year(perf, IMAGES / "model_by_year.png")
     chart_calibration(r["cal"], r["pooled"], IMAGES / "model_calibration.png")
     write_report(r, df, f)
     p = r["pooled"]
+    c = r["comparison"]
+    print(f"boosted minus logistic {c['boost_diff'][0]:+.4f} ({c['boost_diff'][1]:+.4f} to {c['boost_diff'][2]:+.4f}); "
+          f"state adds {c['state_diff'][0]:+.4f} ({c['state_diff'][1]:+.4f} to {c['state_diff'][2]:+.4f}); "
+          f"headline: {'gradient boosting' if c['boost_better'] else 'logistic regression'}")
     print(f"FY2022-23 AUC {p['AUC']:.3f} ({p['AUCLower']:.3f}-{p['AUCUpper']:.3f}), baseline {p['BaselineAUC']:.3f}; "
           f"observed {p['ObservedRate']:.4f} vs predicted {p['PredictedRate']:.4f}; "
           f"wrote reports/risk_model.md ({time.time() - started:.0f}s)")

@@ -6,7 +6,7 @@
     "y": 0,
     "z": 8000,
     "height": 52,
-    "width": 690,
+    "width": 420,
     "tabOrder": 8000
   },
   "visual": {
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Geography with an industry control",
+                    "value": "Geography",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "15pt",
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Each state compared with loans of the same funding year, size band, loan type and sector",
+                    "value": "States against similar loans in the same sector",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#b9c6d8"

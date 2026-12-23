@@ -1,0 +1,86 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "5cf4cbe6eec71213145a",
+  "position": {
+    "x": 860,
+    "y": 212,
+    "z": 14000,
+    "height": 500,
+    "width": 403,
+    "tabOrder": 14000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "How the what-if works",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "14pt",
+                      "color": "#111827"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Base: one year of lending like FY2024–FY2026 (53,342 loans) at the forecast's expected 36-month rates: 2.38%, or 1,270 charge-offs.",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#1f2937"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Expected gross charge-offs = expected charge-offs × the average balance charged off (FY2014–FY2023, by sector, size band and program). They are gross balances before recoveries, including the SBA-guaranteed portion: not expected loss.",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#1f2937"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "The sector lever scales that sector's lending. The shift lever moves loans between SBA Express and standard programs within the same sector and size band, at the other program's rate. At the same size, standard loans have charged off more often (3.5% against 1.5% at $50K–$150K), so moving volume to standard raises the expected rate; Express looks riskier overall only because its loans are smaller.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#666666"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

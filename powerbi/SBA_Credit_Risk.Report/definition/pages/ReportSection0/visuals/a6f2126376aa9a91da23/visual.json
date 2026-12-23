@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "A Python and SQLite pipeline from the SBA's public FOIA files: documented screening rules with every exclusion logged, peer benchmarks with 95% intervals, 58 robustness tests and 235 automated validation checks. The recommendations and their limits are in the decision memo (reports/memo.md).",
+                    "value": "A Python and SQLite pipeline from the SBA's public FOIA files: 15 exclusion rules, each logged; peer benchmarks with 95% intervals; 59 robustness tests; 241 automated validation checks; a risk model tested out of time; and a back-tested forecast of the FY2024–FY2026 cohorts. The recommendations and their limits are in the decision memo (reports/memo.md).",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#1f2937"

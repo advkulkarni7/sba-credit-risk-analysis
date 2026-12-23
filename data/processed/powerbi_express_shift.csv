@@ -1,0 +1,10 @@
+Label,Shift,Order
+Move 100% of standard to Express,-1.0,0
+Move 75% of standard to Express,-0.75,1
+Move 50% of standard to Express,-0.5,2
+Move 25% of standard to Express,-0.25,3
+No shift,0.0,4
+Move 25% of Express to standard,0.25,5
+Move 50% of Express to standard,0.5,6
+Move 75% of Express to standard,0.75,7
+Move 100% of Express to standard,1.0,8

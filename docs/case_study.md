@@ -15,6 +15,8 @@ A lender growing its small-business book needs to know where early losses concen
 - **Measured early charge-offs over the same 36 months for every loan.** A simple status snapshot gets the trend backwards: it makes FY2014 loans look riskier than FY2023 loans, when FY2023 loans actually failed twice as fast.
 - **Compared every sector with loans of the same funding year, size and loan type** (observed ÷ expected), for both the number of charge-offs and the dollars charged off. This separates sector risk from loan mix.
 - **Re-tested the headline findings 59 ways:** different windows, without the pandemic years or duplicates, excluded or capped dollar amounts, different thresholds and benchmarks, finer size groups. All 59 results held.
+- **Built a risk model from approval-time fields and tested it out of time:** AUC 0.78 and 0.76 on FY2022 and FY2023 loans it never saw, against 0.72 and 0.69 for size, loan type and program alone. A gradient-boosted benchmark did no better, and the model barely depends on state.
+- **Projected the cohorts still maturing with back-tested methods:** FY2024 at 2.34% (2.01%–3.00%) by chain ladder, FY2025 at 2.48% by Bornhuetter–Ferguson with a risk-model prior, each chosen by re-running it on every earlier cohort.
 - **Found and documented data issues the official dictionary does not mention.** The most striking: first-disbursement dates were recorded three different ways over the years.
 
 ## What I found
@@ -23,7 +25,7 @@ A lender growing its small-business book needs to know where early losses concen
 - **Most of the apparent extra risk of revolving credit lines is associated with the SBA Express program and smaller loan sizes.** The gap shrinks from 1.09 to 0.38 points once like is compared with like.
 
 ## The deliverables
-- **Power BI dashboard:** six pages generated from code; a star schema, 68 DAX measures, cohort curves, benchmark views and a state ranking with an industry control.
+- **Power BI dashboard:** ten pages generated from code, with a drill-through, mini-chart tooltips, a decomposition tree, a metric switch, the risk model, the forecast and a what-if page; 27 tables and 119 DAX measures.
 - **Excel reconciliation workbook:** matches the pipeline on 20 of 20 figures.
 - **One-page decision memo** for a risk manager.
 - **Decision log:** every analytical choice, with its alternatives and limits.

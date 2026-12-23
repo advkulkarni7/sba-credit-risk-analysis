@@ -1,0 +1,5 @@
+Metric,MetricOrder,Description
+Frequency vs similar loans,1,Observed ÷ expected charge-offs
+Dollars vs similar loans,2,Charged-off dollars ÷ dollars similar loans lost
+Rate vs portfolio,3,36-month rate ÷ portfolio rate
+Dollar share vs lending share,4,Share of charged-off dollars ÷ share of approvals

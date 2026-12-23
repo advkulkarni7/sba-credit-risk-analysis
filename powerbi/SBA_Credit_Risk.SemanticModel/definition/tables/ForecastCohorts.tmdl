@@ -1,0 +1,145 @@
+/// 36-month charge-off rate by funding cohort: actual to FY2023, projected and indicative for FY2024-FY2026, with back-tested ranges and the prime rate at funding (D-021).
+table ForecastCohorts
+
+	/// Actual 36-month charge-off rate (FY2014-FY2023).
+	measure 'Actual Rate' = CALCULATE ( MAX ( ForecastCohorts[Rate] ), ForecastCohorts[Status] = "Actual" )
+		formatString: 0.00%
+		displayFolder: Forecast
+
+	/// Projected 36-month rate (FY2024-FY2025), by the method that back-tested best.
+	measure 'Projected Rate' =
+			CALCULATE (
+			    MAX ( ForecastCohorts[Rate] ),
+			    ForecastCohorts[Status] = "Projected",
+			    ForecastCohorts[References] = "All earlier cohorts"
+			)
+		formatString: 0.00%
+		displayFolder: Forecast
+
+	/// Indicative FY2026 estimate from its loan mix.
+	measure 'Indicative Rate' =
+			CALCULATE (
+			    MAX ( ForecastCohorts[Rate] ),
+			    ForecastCohorts[Status] = "Indicative",
+			    ForecastCohorts[References] = "All earlier cohorts"
+			)
+		formatString: 0.00%
+		displayFolder: Forecast
+
+	/// Low end of the back-tested range.
+	measure 'Range Low' =
+			CALCULATE (
+			    MAX ( ForecastCohorts[Low] ),
+			    ForecastCohorts[Status] IN { "Projected", "Indicative" },
+			    ForecastCohorts[References] = "All earlier cohorts"
+			)
+		formatString: 0.00%
+		displayFolder: Forecast
+
+	/// High end of the back-tested range.
+	measure 'Range High' =
+			CALCULATE (
+			    MAX ( ForecastCohorts[High] ),
+			    ForecastCohorts[Status] IN { "Projected", "Indicative" },
+			    ForecastCohorts[References] = "All earlier cohorts"
+			)
+		formatString: 0.00%
+		displayFolder: Forecast
+
+	/// 36-month rate of the row in view (table use).
+	measure 'Forecast Rate' = MAX ( ForecastCohorts[Rate] )
+		formatString: 0.00%
+		displayFolder: Forecast
+
+	/// Back-tested range as text (table use).
+	measure 'Forecast Range' =
+			IF (
+			    NOT ISBLANK ( MAX ( ForecastCohorts[Low] ) ),
+			    FORMAT ( MAX ( ForecastCohorts[Low] ), "0.00%" ) & "–" & FORMAT ( MAX ( ForecastCohorts[High] ), "0.00%" )
+			)
+		displayFolder: Forecast
+
+	/// Average bank prime rate on the cohort's funding dates (Federal Reserve H.15 via FRED).
+	measure 'Prime at Funding' = DIVIDE ( MAX ( ForecastCohorts[PrimeAtFunding] ), 100 )
+		formatString: 0.00%
+		displayFolder: Forecast
+
+	/// Prime rate at funding for the funding year in view, for charts on DimFiscalYear (tooltips).
+	measure 'Cohort Prime Rate' =
+			CALCULATE (
+			    [Prime at Funding],
+			    TREATAS ( VALUES ( DimFiscalYear[FundingFY] ), ForecastCohorts[FundingFY] )
+			)
+		formatString: 0.00%
+		displayFolder: Forecast
+
+	column FundingFY
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: FundingFY
+
+	column Status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Status
+
+	column References
+		dataType: string
+		summarizeBy: none
+		sourceColumn: References
+
+	column Method
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Method
+
+	column LoanCount
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: LoanCount
+
+	column ChargeOffsToDate
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ChargeOffsToDate
+
+	column MonthsObserved
+		dataType: string
+		summarizeBy: none
+		sourceColumn: MonthsObserved
+
+	column Rate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Rate
+
+	column Low
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Low
+
+	column High
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: High
+
+	column PrimeAtFunding
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: PrimeAtFunding
+
+	partition ForecastCohorts = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "forecast_cohorts.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"Status", type text}, {"References", type text}, {"Method", type text}, {"LoanCount", Int64.Type}, {"ChargeOffsToDate", Int64.Type}, {"MonthsObserved", type text}, {"Rate", type number}, {"Low", type number}, {"High", type number}, {"PrimeAtFunding", type number}})
+				in
+				    Typed

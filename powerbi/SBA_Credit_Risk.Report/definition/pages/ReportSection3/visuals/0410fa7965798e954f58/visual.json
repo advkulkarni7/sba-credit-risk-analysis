@@ -6,7 +6,7 @@
     "y": 0,
     "z": 6000,
     "height": 52,
-    "width": 690,
+    "width": 420,
     "tabOrder": 6000
   },
   "visual": {
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Revolving lines vs term loans, loan size, franchise loans, and the recommendations",
+                    "value": "Revolving vs term, loan size, franchises, recommendations",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#b9c6d8"

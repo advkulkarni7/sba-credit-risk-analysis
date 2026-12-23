@@ -1,0 +1,30 @@
+/// Choices for the sector comparison on the Explore page.
+table SectorMetric
+
+	column Metric
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Metric
+		sortByColumn: MetricOrder
+
+	column MetricOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: MetricOrder
+
+	column Description
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Description
+
+	partition SectorMetric = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "powerbi_sector_metric.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"Metric", type text}, {"MetricOrder", Int64.Type}, {"Description", type text}})
+				in
+				    Typed

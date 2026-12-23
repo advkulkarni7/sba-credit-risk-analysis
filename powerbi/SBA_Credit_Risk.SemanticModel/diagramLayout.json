@@ -1,0 +1,230 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 591.48339669583709,
+            "y": 263.76665695716997
+          },
+          "nodeIndex": "LoanRisk",
+          "nodeLineageTag": "1567716b-78d6-4b10-8182-a0e9422b89c6",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 339.95280974037269,
+            "y": 620.88444108441627
+          },
+          "nodeIndex": "SubsectorRisk",
+          "nodeLineageTag": "16c2a97e-6ca3-4e6c-9060-05147b445ee3",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1352.8794173493327,
+            "y": 721.04048441929649
+          },
+          "nodeIndex": "AdjustedRates",
+          "nodeLineageTag": "e668ef20-f4bb-47ab-b3fb-ab847ecf5e99",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1636.8794173493327,
+            "y": 781.04048441929649
+          },
+          "nodeIndex": "Audit",
+          "nodeLineageTag": "8a240a05-c025-497c-aa26-3a25432bed7e",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 829.08990995758518,
+            "y": 1184.2457187399136
+          },
+          "nodeIndex": "CohortCurve",
+          "nodeLineageTag": "bc32c36b-6c2f-441f-955c-1f0cc1729629",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1920.8794173493327,
+            "y": 745.04048441929649
+          },
+          "nodeIndex": "DateConventions",
+          "nodeLineageTag": "c1ae62fb-70ae-4373-9135-82c35475a282",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 582.90474801406094,
+            "y": 976.56244689731227
+          },
+          "nodeIndex": "DimFiscalYear",
+          "nodeLineageTag": "1726d585-85c9-47d5-bb69-c215acb2e4a3",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 547.27143271442765
+          },
+          "nodeIndex": "DimFranchise",
+          "nodeLineageTag": "287274c2-d6db-4d83-988a-cfc95d0dcf04",
+          "size": {
+            "height": 104,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 847.27564695240164,
+            "y": 618.98163738841322
+          },
+          "nodeIndex": "DimLoanType",
+          "nodeLineageTag": "01667553-e4d0-4b0b-abbe-5002319bd05a",
+          "size": {
+            "height": 104,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 591.55582818863184,
+            "y": -50
+          },
+          "nodeIndex": "DimProgramGroup",
+          "nodeLineageTag": "11360363-6b44-4a03-8acf-d9e359b574ac",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 532.4524846711081,
+            "y": 1180.250671916531
+          },
+          "nodeIndex": "DimSector",
+          "nodeLineageTag": "aac4187f-3400-45d2-b3e4-7f28f24f21e6",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 883.14595782833646,
+            "y": 437.726980600861
+          },
+          "nodeIndex": "DimSizeBand",
+          "nodeLineageTag": "3463282f-b59f-4542-85d0-6ddfc8f4de71",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 301.57620721864714,
+            "y": 58.904949624547044
+          },
+          "nodeIndex": "DimSubsector",
+          "nodeLineageTag": "57b819fb-4dbe-4ad7-b8ba-a80e923f5d13",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1118.8794173493329,
+            "y": 883.02308718108407
+          },
+          "nodeIndex": "StateRisk",
+          "nodeLineageTag": "f61e85cf-0418-4e33-a99f-2055b9a9c71e",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2204.8794173493325,
+            "y": 745.04048441929649
+          },
+          "nodeIndex": "ValidationSummary",
+          "nodeLineageTag": "8e51210e-48ee-4b0f-b468-56eae2008562",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 401.95540551515478,
+            "y": 1388.0809688385928
+          },
+          "nodeIndex": "WindowSensitivity",
+          "nodeLineageTag": "b513f786-f856-4dce-878b-eff6c14eb280",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

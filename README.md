@@ -55,11 +55,16 @@ flowchart LR
 
 The full write-ups, with tables and intervals, are [findings](reports/findings.md) and [robustness](reports/robustness.md).
 
-## Dashboard
-The Power BI report has six pages: a home page with the four headline findings; executive overview; credit risk and cohorts; loan type, size and program; geography with an industry control; methodology and data quality. Each page has a header with buttons to the others.
+## Looking ahead: risk model and forecast
+- **A risk model built only from what is known at approval ranks loans well on years it never saw.** Fitted on FY2014–FY2019, it reaches AUC 0.78 on FY2022 and 0.76 on FY2023 loans, against 0.72 and 0.69 for size, loan type and program alone; the riskiest tenth of loans holds 34% of the charge-offs. Gradient-boosted trees do no better (0.768 vs 0.771), and dropping state costs only 0.004. Loan size and pricing (spread over prime) carry most of the signal. [Report](reports/risk_model.md).
+- **The cohorts still maturing are projected with back-tested ranges.** FY2024 is on course for 2.34% charged off within 36 months (range 2.01%–3.00%, chain ladder) and FY2025 for 2.48% (1.90%–5.11%, Bornhuetter–Ferguson with a risk-model prior); FY2026 is indicative at about 2.3%. Each method was chosen by re-running it on every earlier cohort from the same age. [Report](reports/forecast.md).
+- The level moves with conditions after approval (FY2023 ran 1.75 times the model's prediction), which is why the forecast calibrates to recent cohorts rather than trusting the model's average.
 
-- `powerbi/` holds the model: 16 tables in a star schema, 68 DAX measures and a validated theme built into the report.
-- The model and all six pages are generated from Python (`python/powerbi_project.py`) in Power BI's PBIR format and checked against Microsoft's published schemas.
+## Dashboard
+The Power BI report has ten pages: a home page with the four headline findings; executive overview; credit risk and cohorts; loan type, size and program; geography with an industry control; an Explore page with a metric switch and a decomposition tree; the risk model; the forecast with prime-rate context; a what-if page (lending by sector, a charge-off rate shock, and a shift between SBA Express and standard loans, shown in expected gross charge-offs); and methodology and data quality. Every sector bar drills through to a sector detail page and shows a mini-chart tooltip. Each page has a header with buttons to the others.
+
+- `powerbi/` holds the model: 27 tables (a star schema plus the model, forecast and what-if tables), 119 DAX measures and a validated theme built into the report.
+- The model and all pages are generated from Python (`python/powerbi_project.py`) in Power BI's PBIR format and checked against Microsoft's published schemas.
 - [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md) gives the page-by-page build.
 
 <!-- After building the report, add the screenshots:
@@ -68,6 +73,9 @@ The Power BI report has six pages: a home page with the four headline findings; 
 ![Credit risk and cohorts](images/dashboard_2_cohorts.png)
 ![Loan type, size and program](images/dashboard_3_drivers.png)
 ![Geography](images/dashboard_5_geography.png)
+![Risk model](images/dashboard_7_risk_model.png)
+![Forecast](images/dashboard_8_forecast.png)
+![What-if](images/dashboard_9_whatif.png)
 -->
 
 ## Data quality and validation

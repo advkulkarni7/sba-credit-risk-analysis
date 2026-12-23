@@ -1,0 +1,162 @@
+/// Risk model results by funding year: AUC of the logistic model, the boosted benchmark, the model without state and the baseline, and observed against predicted rates (D-020).
+table ModelPerformance
+
+	/// AUC of the logistic model (training years: each held out in turn).
+	measure 'Logistic AUC' = MAX ( ModelPerformance[AUC] )
+		formatString: 0.00
+		displayFolder: Risk model
+
+	/// AUC of the gradient-boosted benchmark.
+	measure 'Boosted AUC' = MAX ( ModelPerformance[BoostedAUC] )
+		formatString: 0.00
+		displayFolder: Risk model
+
+	/// AUC of the logistic model without state (fair-lending check).
+	measure 'AUC Without State' = MAX ( ModelPerformance[NoStateAUC] )
+		formatString: 0.00
+		displayFolder: Risk model
+
+	/// AUC of a baseline with only size, loan type and program.
+	measure 'Baseline Model AUC' = MAX ( ModelPerformance[BaselineAUC] )
+		formatString: 0.00
+		displayFolder: Risk model
+
+	/// Observed rate divided by the logistic model's mean prediction.
+	measure 'Observed to Model' = MAX ( ModelPerformance[ObservedToPredicted] )
+		formatString: 0.00
+		displayFolder: Risk model
+
+	column FundingFY
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: FundingFY
+
+	column Role
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Role
+
+	column LoanCount
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: LoanCount
+
+	column ChargeOffs
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: ChargeOffs
+
+	column ObservedRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: ObservedRate
+
+	column PredictedRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: PredictedRate
+
+	column ObservedToPredicted
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: ObservedToPredicted
+
+	column AUC
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: AUC
+
+	column AUCLower
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: AUCLower
+
+	column AUCUpper
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: AUCUpper
+
+	column BoostedAUC
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: BoostedAUC
+
+	column BoostedAUCLower
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: BoostedAUCLower
+
+	column BoostedAUCUpper
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: BoostedAUCUpper
+
+	column BoostedObservedToPredicted
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: BoostedObservedToPredicted
+
+	column NoStateAUC
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: NoStateAUC
+
+	column NoStateAUCLower
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: NoStateAUCLower
+
+	column NoStateAUCUpper
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: NoStateAUCUpper
+
+	column BaselineAUC
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: BaselineAUC
+
+	column KS
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: KS
+
+	column TopDecileCapture
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: TopDecileCapture
+
+	column Brier
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Brier
+
+	partition ModelPerformance = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "model_performance.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"FundingFY", Int64.Type}, {"Role", type text}, {"LoanCount", Int64.Type}, {"ChargeOffs", Int64.Type}, {"ObservedRate", type number}, {"PredictedRate", type number}, {"ObservedToPredicted", type number}, {"AUC", type number}, {"AUCLower", type number}, {"AUCUpper", type number}, {"BoostedAUC", type number}, {"BoostedAUCLower", type number}, {"BoostedAUCUpper", type number}, {"BoostedObservedToPredicted", type number}, {"NoStateAUC", type number}, {"NoStateAUCLower", type number}, {"NoStateAUCUpper", type number}, {"BaselineAUC", type number}, {"KS", type number}, {"TopDecileCapture", type number}, {"Brier", type number}})
+				in
+				    Typed

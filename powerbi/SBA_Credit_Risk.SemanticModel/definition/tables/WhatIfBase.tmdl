@@ -1,0 +1,208 @@
+/// One year of lending like FY2024-FY2026, by sector, size band and program (SBA Express or standard), with expected rates and balances per charge-off, for the what-if page.
+table WhatIfBase
+
+	/// Chosen change in the sector's lending.
+	measure 'Lending Change Value' = SELECTEDVALUE ( LendingChange[Change], 0 )
+		formatString: 0%
+		displayFolder: What-if
+
+	/// Chosen shock to every expected charge-off rate.
+	measure 'Rate Shock Value' = SELECTEDVALUE ( RateShock[Shock], 0 )
+		formatString: 0%
+		displayFolder: What-if
+
+	/// Chosen shift: above 0 moves SBA Express loans to standard programs, below 0 the other way.
+	measure 'Express Shift Value' = SELECTEDVALUE ( ExpressShift[Shift], 0 )
+		formatString: 0%
+		displayFolder: What-if
+
+	/// Sector whose lending changes; All sectors changes all of them.
+	measure 'What-if Sector' = SELECTEDVALUE ( WhatIfSector[Sector], "All sectors" )
+		displayFolder: What-if
+
+	/// Loans in one year of lending like FY2024-FY2026.
+	measure 'Base Loans' = SUMX ( WhatIfBase, WhatIfBase[ExpressLoans] + WhatIfBase[StandardLoans] )
+		formatString: #,0
+		displayFolder: What-if
+
+	/// Expected 36-month charge-offs of the base year.
+	measure 'Base Expected Charge-offs' =
+			SUMX (
+			    WhatIfBase,
+			    WhatIfBase[ExpressLoans] * WhatIfBase[ExpressRate] + WhatIfBase[StandardLoans] * WhatIfBase[StandardRate]
+			)
+		formatString: #,0
+		displayFolder: What-if
+
+	/// Expected gross charge-offs of the base year: gross balances before recoveries, including the guaranteed portion; not expected loss.
+	measure 'Base Expected Gross Charge-offs' =
+			SUMX (
+			    WhatIfBase,
+			    WhatIfBase[ExpressLoans] * WhatIfBase[ExpressRate] * WhatIfBase[ExpressGrossPerChargeOffUSD]
+			        + WhatIfBase[StandardLoans] * WhatIfBase[StandardRate] * WhatIfBase[StandardGrossPerChargeOffUSD]
+			)
+		formatString: \$#,0
+		displayFolder: What-if
+
+	/// Expected 36-month charge-off rate of the base year.
+	measure 'Base Rate' = DIVIDE ( [Base Expected Charge-offs], [Base Loans] )
+		formatString: 0.00%
+		displayFolder: What-if
+
+	/// Loans after the lending lever (the shift lever moves loans, it does not add them).
+	measure 'Scenario Loans' =
+			VAR Growth = [Lending Change Value]
+			VAR Shock = [Rate Shock Value]
+			VAR Shift = [Express Shift Value]
+			VAR Target = [What-if Sector]
+			RETURN
+			    SUMX (
+			        WhatIfBase,
+			        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )
+			        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )
+			        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )
+			        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress
+			        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard
+			        RETURN
+			            Grow * ( ExpressN + StandardN )
+			    )
+		formatString: #,0
+		displayFolder: What-if
+
+	/// Expected 36-month charge-offs after all three levers.
+	measure 'Scenario Expected Charge-offs' =
+			VAR Growth = [Lending Change Value]
+			VAR Shock = [Rate Shock Value]
+			VAR Shift = [Express Shift Value]
+			VAR Target = [What-if Sector]
+			RETURN
+			    SUMX (
+			        WhatIfBase,
+			        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )
+			        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )
+			        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )
+			        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress
+			        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard
+			        RETURN
+			            Grow * ( 1 + Shock ) * ( ExpressN * WhatIfBase[ExpressRate] + StandardN * WhatIfBase[StandardRate] )
+			    )
+		formatString: #,0
+		displayFolder: What-if
+
+	/// Expected gross charge-offs after all three levers; not expected loss.
+	measure 'Scenario Expected Gross Charge-offs' =
+			VAR Growth = [Lending Change Value]
+			VAR Shock = [Rate Shock Value]
+			VAR Shift = [Express Shift Value]
+			VAR Target = [What-if Sector]
+			RETURN
+			    SUMX (
+			        WhatIfBase,
+			        VAR Grow = IF ( Target = "All sectors" || RELATED ( DimSector[Sector] ) = Target, 1 + Growth, 1 )
+			        VAR ToStandard = IF ( Shift > 0 && WhatIfBase[StandardLoans] > 0, Shift, 0 )
+			        VAR ToExpress = IF ( Shift < 0 && WhatIfBase[ExpressLoans] > 0, - Shift, 0 )
+			        VAR ExpressN = WhatIfBase[ExpressLoans] * ( 1 - ToStandard ) + WhatIfBase[StandardLoans] * ToExpress
+			        VAR StandardN = WhatIfBase[StandardLoans] * ( 1 - ToExpress ) + WhatIfBase[ExpressLoans] * ToStandard
+			        RETURN
+			            Grow * ( 1 + Shock )
+			                * ( ExpressN * WhatIfBase[ExpressRate] * WhatIfBase[ExpressGrossPerChargeOffUSD]
+			                    + StandardN * WhatIfBase[StandardRate] * WhatIfBase[StandardGrossPerChargeOffUSD] )
+			    )
+		formatString: \$#,0
+		displayFolder: What-if
+
+	/// Expected 36-month charge-off rate after the levers.
+	measure 'Scenario Rate' = DIVIDE ( [Scenario Expected Charge-offs], [Scenario Loans] )
+		formatString: 0.00%
+		displayFolder: What-if
+
+	/// Scenario minus base expected gross charge-offs.
+	measure 'Change in Expected Gross Charge-offs' = [Scenario Expected Gross Charge-offs] - [Base Expected Gross Charge-offs]
+		formatString: +\$#,0;-\$#,0;\$0
+		displayFolder: What-if
+
+	/// Caption under the scenario charge-offs card.
+	measure 'Scenario Charge-offs Context' = "Base: " & FORMAT ( [Base Expected Charge-offs], "#,0" ) & " a year"
+		displayFolder: What-if
+
+	/// Caption under the scenario rate card.
+	measure 'Scenario Rate Context' = "Base: " & FORMAT ( [Base Rate], "0.00%" )
+		displayFolder: What-if
+
+	/// Caption under the scenario gross card.
+	measure 'Scenario Gross Context' = "Base: " & FORMAT ( DIVIDE ( [Base Expected Gross Charge-offs], 1000000 ), "$#,0.0" ) & "M a year"
+		displayFolder: What-if
+
+	/// Caption under the change card.
+	measure 'Change Context' = FORMAT ( DIVIDE ( [Change in Expected Gross Charge-offs], [Base Expected Gross Charge-offs] ), "+0.0%;-0.0%;0.0%" ) & " against the base"
+		displayFolder: What-if
+
+	column SectorCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: SectorCode
+
+	column SizeOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: SizeOrder
+
+	column ExpressLoans
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: ExpressLoans
+
+	column ExpressApprovedUSD
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: ExpressApprovedUSD
+
+	column ExpressRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: ExpressRate
+
+	column ExpressGrossPerChargeOffUSD
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: ExpressGrossPerChargeOffUSD
+
+	column StandardLoans
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: StandardLoans
+
+	column StandardApprovedUSD
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: StandardApprovedUSD
+
+	column StandardRate
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: StandardRate
+
+	column StandardGrossPerChargeOffUSD
+		dataType: decimal
+		isHidden
+		summarizeBy: none
+		sourceColumn: StandardGrossPerChargeOffUSD
+
+	partition WhatIfBase = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "whatif_base.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"SectorCode", type text}, {"SizeOrder", Int64.Type}, {"ExpressLoans", type number}, {"ExpressApprovedUSD", Currency.Type}, {"ExpressRate", type number}, {"ExpressGrossPerChargeOffUSD", Currency.Type}, {"StandardLoans", type number}, {"StandardApprovedUSD", Currency.Type}, {"StandardRate", type number}, {"StandardGrossPerChargeOffUSD", Currency.Type}})
+				in
+				    Typed

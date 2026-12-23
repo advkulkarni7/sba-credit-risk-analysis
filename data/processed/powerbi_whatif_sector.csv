@@ -1,0 +1,22 @@
+Sector,SectorOrder
+All sectors,0
+Accommodation and food services,1
+Administrative and waste services,2
+Agriculture,3
+Arts and entertainment,4
+Construction,5
+Educational services,6
+Finance and insurance,7
+Health care and social assistance,8
+Information,9
+Management of companies,10
+Manufacturing,11
+"Mining, oil and gas",12
+Other services,13
+Professional and technical services,14
+Public administration,15
+Real estate and rental,16
+Retail trade,17
+Transportation and warehousing,18
+Utilities,19
+Wholesale trade,20

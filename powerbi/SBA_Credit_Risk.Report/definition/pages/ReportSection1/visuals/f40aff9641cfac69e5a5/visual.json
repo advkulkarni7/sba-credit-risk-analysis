@@ -65,6 +65,24 @@
               "displayName": "Current status"
             }
           ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ForecastCohorts"
+                    }
+                  },
+                  "Property": "Cohort Prime Rate"
+                }
+              },
+              "queryRef": "ForecastCohorts.Cohort Prime Rate",
+              "nativeQueryRef": "Cohort Prime Rate"
+            }
+          ]
         }
       },
       "sortDefinition": {

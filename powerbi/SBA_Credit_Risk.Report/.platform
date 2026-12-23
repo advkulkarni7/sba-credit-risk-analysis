@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "SBA_Credit_Risk"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "319f9654-d009-4231-881a-4c25c3be6972"
+  }
+}

@@ -6,7 +6,7 @@
     "y": 0,
     "z": 19000,
     "height": 52,
-    "width": 690,
+    "width": 420,
     "tabOrder": 19000
   },
   "visual": {
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Loans first funded FY2014–FY2023  ·  SBA FOIA data as of September 30, 2026",
+                    "value": "Loans first funded FY2014–FY2023  ·  data as of 2026-09-30",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#b9c6d8"

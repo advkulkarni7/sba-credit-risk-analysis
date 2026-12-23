@@ -77,3 +77,11 @@ relationship StateRisk_SizeOrder_DimSizeBand
 relationship StateRisk_Facility_DimLoanType
 	fromColumn: StateRisk.Facility
 	toColumn: DimLoanType.Facility
+
+relationship WhatIfBase_SectorCode_DimSector
+	fromColumn: WhatIfBase.SectorCode
+	toColumn: DimSector.SectorCode
+
+relationship WhatIfBase_SizeOrder_DimSizeBand
+	fromColumn: WhatIfBase.SizeOrder
+	toColumn: DimSizeBand.SizeOrder

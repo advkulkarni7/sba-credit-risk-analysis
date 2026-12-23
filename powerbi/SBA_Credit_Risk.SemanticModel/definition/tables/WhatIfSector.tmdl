@@ -1,0 +1,24 @@
+/// Sector choices for the what-if lending lever (not related to the model, so choosing one filters nothing).
+table WhatIfSector
+
+	column Sector
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Sector
+		sortByColumn: SectorOrder
+
+	column SectorOrder
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: SectorOrder
+
+	partition WhatIfSector = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "powerbi_whatif_sector.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"Sector", type text}, {"SectorOrder", Int64.Type}})
+				in
+				    Typed

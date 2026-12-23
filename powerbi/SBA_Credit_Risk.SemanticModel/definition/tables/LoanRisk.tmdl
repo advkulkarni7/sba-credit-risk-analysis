@@ -226,6 +226,41 @@ table LoanRisk
 	measure 'Gross Context' = IF ( [Approved] > 0, FORMAT ( [Gross to Approved], "0.00%" ) & " of approved dollars", "" )
 		displayFolder: Context
 
+	/// The comparison chosen on the Explore page.
+	measure 'Selected Metric' = SELECTEDVALUE ( SectorMetric[Metric], "Frequency vs similar loans" )
+		displayFolder: Explore
+
+	/// The chosen comparison as a ratio; 1.00 means the same as the comparison point.
+	measure 'Sector Metric' =
+			SWITCH (
+			    [Selected Metric],
+			    "Frequency vs similar loans", [Observed to Expected],
+			    "Dollars vs similar loans", [Dollars Observed to Expected],
+			    "Rate vs portfolio", DIVIDE ( [Rate 36m], [Portfolio Rate 36m] ),
+			    "Dollar share vs lending share", [Concentration Index]
+			)
+		formatString: 0.00
+		displayFolder: Explore
+
+	/// Bar colour on the Explore page: red at or above parity, blue below.
+	measure 'Sector Metric Color' = IF ( [Sector Metric] >= 1, "#ec4647", "#257de0" )
+		displayFolder: Formatting
+
+	/// Title of the Explore page's sector chart, following the chosen comparison.
+	measure 'Sector Metric Title' =
+			SWITCH (
+			    [Selected Metric],
+			    "Frequency vs similar loans", "How often each sector charges off, against similar loans (1.00 = the same)",
+			    "Dollars vs similar loans", "Dollars charged off against what similar loans lost (1.00 = the same)",
+			    "Rate vs portfolio", "36-month charge-off rate against the portfolio rate (1.00 = the same)",
+			    "Dollar share vs lending share", "Share of charged-off dollars against share of lending (1.00 = proportional)"
+			)
+		displayFolder: Explore
+
+	/// The sector in view, as a heading on the drill-through and tooltip pages.
+	measure 'Drill Sector' = SELECTEDVALUE ( DimSector[Sector], "All sectors" )
+		displayFolder: Explore
+
 	column FundingFY
 		dataType: int64
 		isHidden

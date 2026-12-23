@@ -1,0 +1,30 @@
+/// What-if lever: change in the chosen sector's lending.
+table LendingChange
+
+	column Label
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Label
+		sortByColumn: Order
+
+	column Change
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: Change
+
+	column Order
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition LendingChange = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "powerbi_lending_change.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"Label", type text}, {"Change", type number}, {"Order", Int64.Type}})
+				in
+				    Typed

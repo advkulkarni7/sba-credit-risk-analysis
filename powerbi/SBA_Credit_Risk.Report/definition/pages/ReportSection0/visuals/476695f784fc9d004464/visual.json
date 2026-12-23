@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "1.40×",
+                    "value": "$36M",
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "28pt",
@@ -43,7 +43,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Construction loans charge off about as often as similar loans (0.97×) but lose 40% more dollars: 13.8% of charged-off dollars on 6.8% of lending.",
+                    "value": "Construction has the most excess charged-off dollars of any sector: $36M above similar loans (1.40×). Its loans charge off about as often as similar loans; the balances are larger.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#1f2937"

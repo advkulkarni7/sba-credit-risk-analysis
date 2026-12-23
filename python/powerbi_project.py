@@ -516,7 +516,8 @@ def _caption(measure: str, pos: tuple, table: str = "LoanRisk") -> dict:
             "objects": {"labels": [{"properties": {"fontSize": _lit(10.0), "color": _color("#4b5563"),
                                                    "fontFamily": _lit("Segoe UI")}}],
                         "categoryLabels": [{"properties": {"show": _lit(False)}}]},
-            "container": _container(None)}
+            "container": {**_container(None), "padding": [{"properties": {
+                "top": _lit(0.0), "bottom": _lit(0.0), "left": _lit(4.0), "right": _lit(4.0)}}]}}
 
 
 def _name_card(measure: str, pos: tuple, font: float = 20.0, table: str = "LoanRisk") -> dict:
@@ -822,7 +823,7 @@ KPIS = [("Loans", "Eligible loans", 1, None, "Loans Context"),
 def _kpis(y: int) -> list[dict]:
     """Four KPI cards with a context line under each."""
     cards = [_card(m, label, (x, y, W4, 76), units=u, decimals=d) for x, (m, label, u, d, _) in zip(X4, KPIS)]
-    captions = [_caption(context, (x, y + 76, W4, 22)) for x, (*_, context) in zip(X4, KPIS)]
+    captions = [_caption(context, (x, y + 76, W4, 30)) for x, (*_, context) in zip(X4, KPIS)]
     return cards + captions
 
 
@@ -932,7 +933,7 @@ def _kpi_row(items: list[tuple], y: int) -> list[dict]:
     """Four KPI cards with a context line under each: (measure, label, units, decimals, context, table)."""
     cards = [_card(m, label, (x, y, W4, 76), units=u, decimals=d, table=tb)
              for x, (m, label, u, d, _, tb) in zip(X4, items)]
-    return cards + [_caption(ctx, (x, y + 76, W4, 22), table=tb) for x, (*_, ctx, tb) in zip(X4, items)]
+    return cards + [_caption(ctx, (x, y + 76, W4, 30), table=tb) for x, (*_, ctx, tb) in zip(X4, items)]
 
 
 EXPLORE_HELP = [
@@ -981,7 +982,7 @@ PAGE_VISUALS = {
                    "compared with loans of the same funding year, size band and loan type.", "caption")],
                  (10, 60, 1253, 88)),
         *_kpis(156),
-        *[_textbox([(label, "tile_label"), (number, "tile_number"), (text, "body")], (x, 262, W4, 250))
+        *[_textbox([(label, "tile_label"), (number, "tile_number"), (text, "body")], (x, 268, W4, 244))
           for x, (label, number, text, _, _) in zip(X4, HOME_TILES)],
         *[_button(f"{button}  →", target, (x, 518, W4, 36)) for x, (*_, button, target) in zip(X4, HOME_TILES)],
         _textbox([("How it was built", "heading"),
@@ -1000,11 +1001,11 @@ PAGE_VISUALS = {
         _slicer("DimFiscalYear", "FYLabel", "Funding year", (961, 58, W4, 58)),
         *_kpis(122),
         _bar(("DimSector", "Sector"), "Rate 36m", "Transportation has the highest early charge-off rate",
-             (10, 228, 622, 484), color_measure="Frequency Highlight Color",
+             (10, 234, 622, 478), color_measure="Frequency Highlight Color",
              filters=(_measure_cmp("Rankable", 1),), reference=("Portfolio Rate 36m", "Portfolio"), margin=40,
              tooltip_page=TOOLTIP),
         _bar(("DimSector", "Sector"), "Gross Charge-offs", "Construction lost $126M, twice its share of lending",
-             (642, 228, 621, 270), color_measure="Dollars Highlight Color",
+             (642, 234, 621, 264), color_measure="Dollars Highlight Color",
              tooltips=("Share of Gross", "Share of Approvals", "Dollars Observed to Expected"),
              filters=(_top_n("DimSector", "Sector", "Gross Charge-offs", 8),), margin=40),
         _line(("DimFiscalYear", "FYLabel"), [("Rate 36m", "36-month rate"), ("Status-only Rate", "Current status")],
@@ -1113,7 +1114,7 @@ PAGE_VISUALS.update({
               [("Logistic AUC", "Logistic regression"), ("Boosted AUC", "Gradient boosting"),
                ("AUC Without State", "Without state"), ("Baseline Model AUC", "Baseline")],
               f"Out of time the model keeps ranking loans: AUC {FACTS['auc22']:.2f} (FY2022) and "
-              f"{FACTS['auc23']:.2f} (FY2023)", (10, 166, 620, 294), table="ModelPerformance", categorical=True,
+              f"{FACTS['auc23']:.2f} (FY2023)", (10, 172, 620, 288), table="ModelPerformance", categorical=True,
               tooltips=(("ModelPerformance", "Observed to Model"),),
               styles={"Logistic AUC": {"color": ACCENT, "marker": True, "width": 3},
                       "Boosted AUC": {"color": "#f47230", "line": "dashed", "marker": True},
@@ -1123,7 +1124,7 @@ PAGE_VISUALS.update({
               [("Calibration Observed", "Observed"), ("Calibration Predicted", "Model as fitted"),
                ("Calibration Level Matched", "Level matched")],
               f"Riskier deciles charge off more; FY2022–FY2023 ran {FACTS['gap']:.0%} above the model's level",
-              (640, 166, 623, 294), table="ModelCalibration", categorical=True,
+              (640, 172, 623, 288), table="ModelCalibration", categorical=True,
               filters=(_in("ModelCalibration", "Model", ["Logistic regression"]),),
               styles={"Calibration Observed": {"color": ACCENT, "marker": True, "width": 3},
                       "Calibration Predicted": {"color": "#f47230", "marker": True},
@@ -1175,10 +1176,10 @@ PAGE_VISUALS.update({
         *_kpi_row(WHATIF_KPIS, 122),
         _columns("clusteredBarChart", ("DimSector", "Sector"),
                  [("Base Expected Gross Charge-offs", "Base"), ("Scenario Expected Gross Charge-offs", "Scenario")],
-                 "Expected gross charge-offs by sector, one year of lending: base and scenario", (10, 228, 840, 484),
+                 "Expected gross charge-offs by sector, one year of lending: base and scenario", (10, 234, 840, 478),
                  table="WhatIfBase", margin=40, sort=("Measure", "WhatIfBase", "Scenario Expected Gross Charge-offs", 2),
                  filters=(_in("DimSector", "Sector", SMALL_SECTORS, invert=True),)),
-        _textbox(WHATIF_NOTE, (860, 228, 403, 484)),
+        _textbox(WHATIF_NOTE, (860, 234, 403, 478)),
     ],
     DRILL: [   # Sector detail (drill-through)
         _name_card("Drill Sector", (10, 60, 1113, 48)),

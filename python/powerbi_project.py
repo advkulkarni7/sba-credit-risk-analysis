@@ -495,7 +495,10 @@ def _slicer(table: str, column: str, label: str, pos: tuple, single: bool = Fals
             "Version": 2, "From": [{"Name": "d", "Entity": table, "Type": 0}],
             "Where": [{"Condition": {"In": {"Expressions": [_ref("Column", table, column, source="d")],
                                             "Values": [[{"Literal": {"Value": _quoted(default)}}]]}}}]}}}}]
-    return {"type": "slicer", "pos": pos, "roles": {"Values": [("Column", table, column, label)]}, "objects": objects}
+    # Header plus dropdown are about 52 px tall and are not clipped at the tile's inner padding (8 px by
+    # default), so they ran past the tile's edge at 58 px. Slicers are 64 px with 4 px top and bottom padding.
+    return {"type": "slicer", "pos": pos, "roles": {"Values": [("Column", table, column, label)]}, "objects": objects,
+            "container": {"padding": [{"properties": {"top": _lit(4.0), "bottom": _lit(4.0)}}]}}
 
 
 def _card(measure: str, label: str, pos: tuple, units: float | None = None, decimals: int | None = None,
@@ -505,9 +508,12 @@ def _card(measure: str, label: str, pos: tuple, units: float | None = None, deci
         labels["labelDisplayUnits"] = _lit(float(units))   # 1 = none, 1e6 = millions, 1e9 = billions
     if decimals is not None:
         labels["labelPrecision"] = _lit(decimals)
+    # A card centres its value and label and clips them at its inner padding (8 px by default). At 76 px
+    # that cut the label's descenders, so cards have no top or bottom padding; the text does not move.
     return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", table, measure, label)]},
             "objects": {"labels": [{"properties": labels}],
-                        "categoryLabels": [{"properties": {"fontSize": _lit(10.0)}}]}}
+                        "categoryLabels": [{"properties": {"fontSize": _lit(10.0)}}]},
+            "container": {"padding": [{"properties": {"top": _lit(0.0), "bottom": _lit(0.0)}}]}}
 
 
 def _caption(measure: str, pos: tuple, table: str = "LoanRisk") -> dict:
@@ -525,7 +531,7 @@ def _name_card(measure: str, pos: tuple, font: float = 20.0, table: str = "LoanR
     return {"type": "card", "pos": pos, "roles": {"Values": [("Measure", table, measure, None)]},
             "objects": {"labels": [{"properties": {"fontSize": _lit(font), "color": _color("#111827")}}],
                         "categoryLabels": [{"properties": {"show": _lit(False)}}]},
-            "container": _container(None)}
+            "container": {**_container(None), "padding": [{"properties": {"top": _lit(0.0), "bottom": _lit(0.0)}}]}}
 
 
 def _tooltip_page(key: int) -> dict:
@@ -820,10 +826,11 @@ KPIS = [("Loans", "Eligible loans", 1, None, "Loans Context"),
         ("Gross Charge-offs", "Gross charged off (36 months)", 1e6, 2, "Gross Context")]
 
 
-def _kpis(y: int) -> list[dict]:
-    """Four KPI cards with a context line under each."""
-    cards = [_card(m, label, (x, y, W4, 76), units=u, decimals=d) for x, (m, label, u, d, _) in zip(X4, KPIS)]
-    captions = [_caption(context, (x, y + 76, W4, 30)) for x, (*_, context) in zip(X4, KPIS)]
+def _kpis(y: int, card: int = 76, caption: int = 30) -> list[dict]:
+    """Four KPI cards with a context line under each. Under a slicer row the cards are 73 px and the
+    captions 27 px, so the 64 px slicers fit without moving the charts."""
+    cards = [_card(m, label, (x, y, W4, card), units=u, decimals=d) for x, (m, label, u, d, _) in zip(X4, KPIS)]
+    captions = [_caption(context, (x, y + card, W4, caption)) for x, (*_, context) in zip(X4, KPIS)]
     return cards + captions
 
 
@@ -929,11 +936,11 @@ DRILL_KPIS = [("Loans", "Eligible loans", 1, None), ("Rate 36m", "36-month charg
               ("Excess Gross Charge-offs", "Dollars above similar loans", 1e6, 1)]
 
 
-def _kpi_row(items: list[tuple], y: int) -> list[dict]:
+def _kpi_row(items: list[tuple], y: int, card: int = 76, caption: int = 30) -> list[dict]:
     """Four KPI cards with a context line under each: (measure, label, units, decimals, context, table)."""
-    cards = [_card(m, label, (x, y, W4, 76), units=u, decimals=d, table=tb)
+    cards = [_card(m, label, (x, y, W4, card), units=u, decimals=d, table=tb)
              for x, (m, label, u, d, _, tb) in zip(X4, items)]
-    return cards + [_caption(ctx, (x, y + 76, W4, 30), table=tb) for x, (*_, ctx, tb) in zip(X4, items)]
+    return cards + [_caption(ctx, (x, y + card, W4, caption), table=tb) for x, (*_, ctx, tb) in zip(X4, items)]
 
 
 EXPLORE_HELP = [
@@ -995,11 +1002,11 @@ PAGE_VISUALS = {
                  (10, 562, 1253, 150)),
     ],
     1: [   # Overview
-        _slicer("DimSizeBand", "SizeBand", "Size band", (10, 58, W4, 58)),
-        _slicer("DimLoanType", "Facility", "Loan type", (327, 58, W4, 58)),
-        _slicer("DimFranchise", "FranchiseTag", "Franchise tag", (644, 58, W4, 58)),
-        _slicer("DimFiscalYear", "FYLabel", "Funding year", (961, 58, W4, 58)),
-        *_kpis(122),
+        _slicer("DimSizeBand", "SizeBand", "Size band", (10, 58, W4, 64)),
+        _slicer("DimLoanType", "Facility", "Loan type", (327, 58, W4, 64)),
+        _slicer("DimFranchise", "FranchiseTag", "Franchise tag", (644, 58, W4, 64)),
+        _slicer("DimFiscalYear", "FYLabel", "Funding year", (961, 58, W4, 64)),
+        *_kpis(128, card=73, caption=27),
         _bar(("DimSector", "Sector"), "Rate 36m", "Transportation has the highest early charge-off rate",
              (10, 234, 622, 478), color_measure="Frequency Highlight Color",
              filters=(_measure_cmp("Rankable", 1),), reference=("Portfolio Rate 36m", "Portfolio"), margin=40,
@@ -1015,21 +1022,21 @@ PAGE_VISUALS = {
              (957, 506, 306, 206), margin=62, value_units=1e3),
     ],
     2: [   # Credit risk
-        _slicer("DimSector", "Sector", "Sector (subsector table)", (10, 58, 410, 58), single=True,
+        _slicer("DimSector", "Sector", "Sector (subsector table)", (10, 58, 410, 64), single=True,
                 default="Transportation and warehousing"),
-        _slicer("DimSizeBand", "SizeBand", "Size band", (435, 58, 410, 58)),
-        _slicer("DimLoanType", "Facility", "Loan type", (860, 58, 403, 58)),
+        _slicer("DimSizeBand", "SizeBand", "Size band", (435, 58, 410, 64)),
+        _slicer("DimLoanType", "Facility", "Loan type", (860, 58, 403, 64)),
         _matrix(("DimSector", "Sector"), ("DimFiscalYear", "FYLabel"), "Observed to Expected",
-                "Transportation and wholesale trade exceed their benchmark in every year", (10, 122, 800, 418),
+                "Transportation and wholesale trade exceed their benchmark in every year", (10, 128, 800, 418),
                 filters=(_in("DimSector", "Sector", SMALL_SECTORS, invert=True),), scale=DIVERGING),
         _bar(("DimSector", "Sector"), "Observed to Expected",
-             "Transportation and wholesale: 1.4× similar loans", (820, 122, 443, 418),
+             "Transportation and wholesale: 1.4× similar loans", (820, 128, 443, 418),
              tooltips=("Observed to Expected Lower", "Observed to Expected Upper", "Charge-offs 36m",
                        "Expected Charge-offs"),
              filters=(_measure_cmp("Rankable", 1),), constant=(1.0, "Same as similar loans"), margin=45,
              category_width=12),
         _line(("CohortCurve", "MonthsSinceFunding"), [("Cohort Cumulative Rate", None)],
-              "FY2023 loans charged off fastest in their first three years", (10, 548, 500, 164),
+              "FY2023 loans charged off fastest in their first three years", (10, 554, 500, 158),
               table="CohortCurve", series=("DimFiscalYear", "FYLabel"), x_range=(0, 60),
               filters=(_in("DimFiscalYear", "FYLabel", ["FY2014", "FY2021", "FY2022", "FY2023"]),)),
         _table([("Column", "DimSubsector", "Subsector", "Subsector"),
@@ -1039,7 +1046,7 @@ PAGE_VISUALS = {
                 ("Measure", "SubsectorRisk", "Subsector Excess", "Excess"),
                 ("Measure", "SubsectorRisk", "Subsector Gross", "Gross charged off"),
                 ("Measure", "SubsectorRisk", "Subsector Dollars Observed to Expected", "Dollar O/E")],
-               "Subsectors ranked by excess charge-offs", (520, 548, 743, 164),
+               "Subsectors ranked by excess charge-offs", (520, 554, 743, 158),
                sort=("Measure", "SubsectorRisk", "Subsector Excess", 2),
                filters=(_measure_cmp("Subsector Loans", 200, kind=2, table="SubsectorRisk"),),
                title_measure=("SubsectorRisk", "Subsector Table Title")),
@@ -1073,13 +1080,13 @@ PAGE_VISUALS = {
         _textbox(DEFINITIONS, (520, 486, 743, 226)),
     ],
     5: [   # Geography
-        _slicer("DimSector", "Sector", "Sector", (10, 58, W4, 58)),
-        _slicer("DimFiscalYear", "FYLabel", "Funding year", (327, 58, W4, 58)),
-        _slicer("DimSizeBand", "SizeBand", "Size band", (644, 58, W4, 58)),
-        _slicer("DimLoanType", "Facility", "Loan type", (961, 58, W4, 58)),
+        _slicer("DimSector", "Sector", "Sector", (10, 58, W4, 64)),
+        _slicer("DimFiscalYear", "FYLabel", "Funding year", (327, 58, W4, 64)),
+        _slicer("DimSizeBand", "SizeBand", "Size band", (644, 58, W4, 64)),
+        _slicer("DimLoanType", "Facility", "Loan type", (961, 58, W4, 64)),
         _bar(("StateRisk", "State"), "State Observed to Expected",
              "Florida, Texas and California run 41–57% above similar loans",
-             (10, 122, 1253, 330), color_measure="State Highlight Color", table="StateRisk", kind="clusteredColumnChart",
+             (10, 128, 1253, 324), color_measure="State Highlight Color", table="StateRisk", kind="clusteredColumnChart",
              tooltips=("State Loans", "State Rate 36m", "State Lower", "State Upper", "State Charge-offs",
                        "State Expected"),
              filters=(_measure_cmp("State Loans", 1000, kind=2, table="StateRisk"),),
@@ -1096,9 +1103,9 @@ PAGE_VISUALS = {
 }
 PAGE_VISUALS.update({
     6: [   # Explore
-        _slicer("SectorMetric", "Metric", "Compare sectors by", (10, 58, 410, 58), single=True,
+        _slicer("SectorMetric", "Metric", "Compare sectors by", (10, 58, 410, 64), single=True,
                 default="Frequency vs similar loans"),
-        _bar(("DimSector", "Sector"), "Sector Metric", "Sectors compared", (10, 122, 620, 590),
+        _bar(("DimSector", "Sector"), "Sector Metric", "Sectors compared", (10, 128, 620, 584),
              color_measure="Sector Metric Color", filters=(_measure_cmp("Rankable", 1),),
              constant=(1.0, "Parity"), margin=40, tooltip_page=TOOLTIP, title_measure=("LoanRisk", "Sector Metric Title")),
         _decomp(("LoanRisk", "Gross Charge-offs"),
@@ -1168,12 +1175,12 @@ PAGE_VISUALS.update({
         _textbox(FORECAST_NOTE, (720, 448, 543, 264)),
     ],
     9: [   # What-if
-        _slicer("WhatIfSector", "Sector", "Sector to change", (10, 58, W4, 58), single=True, default="All sectors"),
-        _slicer("LendingChange", "Label", "Change in its lending", (327, 58, W4, 58), single=True, default="No change"),
-        _slicer("RateShock", "Label", "Charge-off rate shock", (644, 58, W4, 58), single=True, default="No shock"),
-        _slicer("ExpressShift", "Label", "SBA Express and standard loans", (961, 58, W4, 58), single=True,
+        _slicer("WhatIfSector", "Sector", "Sector to change", (10, 58, W4, 64), single=True, default="All sectors"),
+        _slicer("LendingChange", "Label", "Change in its lending", (327, 58, W4, 64), single=True, default="No change"),
+        _slicer("RateShock", "Label", "Charge-off rate shock", (644, 58, W4, 64), single=True, default="No shock"),
+        _slicer("ExpressShift", "Label", "SBA Express and standard loans", (961, 58, W4, 64), single=True,
                 default="No shift"),
-        *_kpi_row(WHATIF_KPIS, 122),
+        *_kpi_row(WHATIF_KPIS, 128, card=73, caption=27),
         _columns("clusteredBarChart", ("DimSector", "Sector"),
                  [("Base Expected Gross Charge-offs", "Base"), ("Scenario Expected Gross Charge-offs", "Scenario")],
                  "Expected gross charge-offs by sector, one year of lending: base and scenario", (10, 234, 840, 478),

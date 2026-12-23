@@ -3,9 +3,9 @@
   "name": "96df91067a59386f0afb",
   "position": {
     "x": 961,
-    "y": 122,
+    "y": 128,
     "z": 8000,
-    "height": 76,
+    "height": 73,
     "width": 302,
     "tabOrder": 8000
   },
@@ -84,6 +84,26 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }

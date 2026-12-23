@@ -5,7 +5,7 @@
     "x": 644,
     "y": 58,
     "z": 3000,
-    "height": 58,
+    "height": 64,
     "width": 302,
     "tabOrder": 3000
   },
@@ -58,6 +58,26 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "4D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "4D"
                 }
               }
             }

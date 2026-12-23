@@ -3,9 +3,9 @@
   "name": "3ce0bd85f28181c1042a",
   "position": {
     "x": 10,
-    "y": 488,
+    "y": 548,
     "z": 6000,
-    "height": 224,
+    "height": 164,
     "width": 500,
     "tabOrder": 6000
   },
@@ -179,7 +179,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Loans funded in FY2023 charged off fastest in their first three years'"
+                  "Value": "'FY2023 loans charged off fastest in their first three years'"
                 }
               }
             },

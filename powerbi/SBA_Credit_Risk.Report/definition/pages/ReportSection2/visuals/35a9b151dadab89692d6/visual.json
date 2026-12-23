@@ -5,7 +5,7 @@
     "x": 820,
     "y": 122,
     "z": 5000,
-    "height": 358,
+    "height": 418,
     "width": 443,
     "tabOrder": 5000
   },
@@ -273,7 +273,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Transportation and wholesale trade: about 1.4× similar loans'"
+                  "Value": "'Transportation and wholesale: 1.4× similar loans'"
                 }
               }
             },

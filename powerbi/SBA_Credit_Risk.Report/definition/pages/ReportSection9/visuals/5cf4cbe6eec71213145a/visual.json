@@ -53,7 +53,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "The sector lever scales that sector's lending. The shift lever moves loans between SBA Express and standard programs within the same sector and size band, at the other program's rate. At the same size, standard loans have charged off more often (3.5% against 1.5% at $50K–$150K), so moving volume to standard raises the expected rate; Express looks riskier overall only because its loans are smaller.",
+                    "value": "The sector lever scales that sector's lending. The shift lever moves loans between SBA Express and standard programs within the same sector and size band, at the other program's rate. At the same size, standard loans have charged off more often (3.5% against 1.5% at $50K–$150K), so moving volume to standard raises the expected rate; Express looks riskier overall only because its loans are smaller. The chart leaves out the four smallest sectors; the totals include them.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#666666"

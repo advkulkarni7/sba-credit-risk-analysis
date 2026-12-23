@@ -5,7 +5,7 @@
     "x": 642,
     "y": 228,
     "z": 14000,
-    "height": 238,
+    "height": 270,
     "width": 621,
     "tabOrder": 14000
   },
@@ -131,13 +131,6 @@
               "expr": {
                 "Literal": {
                   "Value": "40L"
-                }
-              }
-            },
-            "preferredCategoryWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "12D"
                 }
               }
             }
@@ -284,7 +277,7 @@
                         }
                       }
                     ],
-                    "Top": 10
+                    "Top": 8
                   }
                 }
               },

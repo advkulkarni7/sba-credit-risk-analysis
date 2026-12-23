@@ -650,34 +650,20 @@ def _state(properties: dict) -> list[dict]:
     return entries
 
 
-def _decomp(measure: tuple, explain_by: list[tuple], title: str, pos: tuple, open_by: tuple | None = None,
-            units: float | None = None) -> dict:
+def _decomp(measure: tuple, explain_by: list[tuple], title: str, pos: tuple, units: float | None = None) -> dict:
     """A decomposition tree: the measure to analyze, split level by level by the explain-by fields.
     Role names (Analyze, ExplainBy) are those of Power BI Desktop's decomposition tree.
-    open_by (table, column): the first split, saved as opened, so the tree does not open as a single bar.
-    units: values in thousands (1e3) or millions (1e6), one decimal place."""
+    units: values in thousands (1e3) or millions (1e6), one decimal place.
+    The tree opens as its total: the service ignored a saved first split, in the schema's format and in
+    the format Desktop saves (Microsoft's sample reports), so readers select + to split it."""
     objects = {"analysis": [{"properties": {"aiEnabled": _lit(False)}}]}
     if units:
         objects["dataLabels"] = [{"properties": {"dataLabelDisplayUnits": _lit(float(units)),
                                                  "dataLabelPrecision": _lit(1)}}]
-    spec = {"type": "decompositionTreeVisual", "pos": pos, "title": title,
+    return {"type": "decompositionTreeVisual", "pos": pos, "title": title,
             "roles": {"Analyze": [("Measure", *measure, None)],
                       "ExplainBy": [("Column", t, c, None) for t, c in explain_by]},
             "objects": objects}
-    if open_by:
-        # The expansion state as Power BI Desktop saves it (Microsoft's AI sample reports): each level is a
-        # split field, collapsed and pinned; the root opens into the first level without a flag, and
-        # root.children lists the bars opened further (none here). A toggled root reads as closed: the
-        # service showed only the total when the root had "isToggled": true. Users can still split more.
-        table, column = open_by
-        spec["expansion"] = [{"roles": ["ExplainBy"],
-                              "levels": [{"queryRefs": [f"{table}.{column}"],
-                                          "isCollapsed": True,
-                                          "identityKeys": [_ref("Column", table, column)],
-                                          "isPinned": True}],
-                              "root": {"children": []}}]
-        spec["active"] = {(table, column)}   # Desktop marks each field in use as a level "active" in the query
-    return spec
 
 
 def _back_button(pos: tuple) -> dict:
@@ -1132,8 +1118,8 @@ PAGE_VISUALS.update({
         _decomp(("LoanRisk", "Gross Charge-offs"),
                 [("DimSector", "Sector"), ("DimSizeBand", "SizeBand"), ("DimLoanType", "Facility"),
                  ("DimProgramGroup", "ProgramGroup"), ("DimFranchise", "FranchiseTag"), ("DimFiscalYear", "FYLabel")],
-                "The $917M charged off, by sector: select + to split further",
-                (640, 58, 623, 522), open_by=("DimSector", "Sector"), units=1e6),
+                "The $917M charged off: select + to split by sector, size or year",
+                (640, 58, 623, 522), units=1e6),
         _textbox(EXPLORE_HELP, (640, 588, 623, 124)),
     ],
     7: [   # Risk model
@@ -1281,8 +1267,7 @@ def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
                 projection["displayName"] = label
             # "active" marks the shown level of a drillable axis. Only axis-like roles take it: in a
             # table's Values role it would leave every other column as a hidden drill level.
-            if kind == "Column" and (role in ("Category", "Rows", "Columns", "Series") or spec["type"] == "slicer"
-                                     or (table, field) in spec.get("active", ())):
+            if kind == "Column" and (role in ("Category", "Rows", "Columns", "Series") or spec["type"] == "slicer"):
                 projection["active"] = True
             projections.append(projection)
         query_state[role] = {"projections": projections}
@@ -1295,8 +1280,6 @@ def _visual(page: int, index: int, spec: dict) -> tuple[str, dict]:
     visual = {"visualType": spec["type"]}
     if query_state:   # a text box has no data
         visual["query"] = query
-    if spec.get("expansion"):   # levels saved as opened, such as a decomposition tree's first split
-        visual["expansionStates"] = spec["expansion"]
     if spec.get("objects"):
         visual["objects"] = spec["objects"]
     if spec.get("title"):

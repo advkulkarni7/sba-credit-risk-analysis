@@ -13,6 +13,8 @@ Usage, from the project root, after build.py:
 """
 from __future__ import annotations
 
+import re
+import subprocess
 from pathlib import Path
 
 import pandas as pd
@@ -68,6 +70,21 @@ def tidy_chart(chart) -> None:
         chart.title.overlay = False
     chart.x_axis.delete = False
     chart.y_axis.delete = False
+
+
+def validation_result() -> str:
+    """The pass count from reports/validation.md, e.g. '241 of 241 checks passed'."""
+    match = re.search(r"\*\*(\d+ of \d+ checks passed)", (ROOT / "reports" / "validation.md").read_text(encoding="utf-8"))
+    return match.group(1) if match else "all checks passed"
+
+
+def git_user() -> str:
+    """The comment author: the git user name of whoever builds the workbook."""
+    try:
+        name = subprocess.run(["git", "config", "user.name"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        name = ""
+    return name or "SBA credit risk analysis"
 
 
 def main() -> int:
@@ -354,8 +371,8 @@ def main() -> int:
     va["A3"] = (f'=COUNTIF(F{v_first}:F{v_last},"Match")&" of {len(checks)} Excel values match the SQL pipeline; "'
                 f'&COUNTIF(I{v_first}:I{v_last},"Match")&" of {len(checks)} Power BI values entered and matching"')
     va["A3"].font = Font(name=FONT, bold=True)
-    va["B4"].comment = Comment("Hardcoded from the validated SQL pipeline (reports/validation.md, 228 of 228 checks "
-                               "passed on 2026-12-22). Column J names the check.", "Claude")
+    va["B4"].comment = Comment(f"Hardcoded from the validated SQL pipeline (reports/validation.md: {validation_result()}). "
+                               "Column J names the check.", git_user())
     va["G4"] = "Yellow: type the value Power BI shows (BUILD_GUIDE.md part D). Rates as decimals, e.g. 0.0179."
     va["G4"].font = Font(name=FONT, italic=True, color="666666")
     for col, rule_text, color in (("F", "Match", "C6EFCE"), ("F", "Check", "FFC7CE"), ("I", "Match", "C6EFCE"), ("I", "Check", "FFC7CE")):

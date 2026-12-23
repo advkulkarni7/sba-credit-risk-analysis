@@ -45,8 +45,7 @@
                 }
               },
               "queryRef": "DimSector.Sector",
-              "nativeQueryRef": "Sector",
-              "active": true
+              "nativeQueryRef": "Sector"
             },
             {
               "field": {
@@ -122,37 +121,6 @@
         }
       }
     },
-    "expansionStates": [
-      {
-        "roles": [
-          "ExplainBy"
-        ],
-        "levels": [
-          {
-            "queryRefs": [
-              "DimSector.Sector"
-            ],
-            "isCollapsed": true,
-            "identityKeys": [
-              {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "DimSector"
-                    }
-                  },
-                  "Property": "Sector"
-                }
-              }
-            ],
-            "isPinned": true
-          }
-        ],
-        "root": {
-          "children": []
-        }
-      }
-    ],
     "objects": {
       "analysis": [
         {
@@ -202,7 +170,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'The $917M charged off, by sector: select + to split further'"
+                  "Value": "'The $917M charged off: select + to split by sector, size or year'"
                 }
               }
             },

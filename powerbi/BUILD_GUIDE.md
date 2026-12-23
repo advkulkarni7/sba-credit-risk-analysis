@@ -33,7 +33,7 @@ A free licence can publish only to My workspace and cannot share. A Pro licence 
 4. **Home > Refresh**. In **Model view**, check for 27 tables and 22 relationships, each one-to-many and single direction, running from a `Dim…` table to a fact table. The risk model, forecast and parameter tables stand alone, except `WhatIfBase`, which relates to `DimSector` and `DimSizeBand`.
 5. The theme is already applied: **View > Themes** shows *SBA Credit Risk* as the current theme. **File > Save**. Continue with Part C.
 
-**If the project does not open:** copy the error message into the chat for Claude, then use Part B. For a generic "Failed to load the report", turn on **File > Options and settings > Options > Diagnostics > Enable tracing**, open the project again, and tell Claude; the trace log shows the cause.
+**If the project does not open:** note the error message, then use Part B. For a generic "Failed to load the report", turn on **File > Options and settings > Options > Diagnostics > Enable tracing** and open the project again; the trace log shows the cause.
 
 The report folder uses Power BI's PBIR format: a `definition` folder of small JSON files, checked against Microsoft's published schemas. Formatting names and choices are also checked against Power BI's report theme schema. `StaticResources` holds Power BI's built-in CY24SU10 base theme and, registered on top of it, a copy of `theme.json`, which the script refreshes on every run.
 
@@ -146,7 +146,7 @@ Why a ranked column chart and not a map: Power BI Desktop still lists the shape 
 |---|---|---|---|
 | 1 | Slicer (metric switch) | `SectorMetric[Metric]`, single select, default "Frequency vs similar loans" | Headed "Compare sectors by". The table is not related to anything; the choice only feeds `[Selected Metric]` |
 | 2 | Bar chart | Y: `DimSector[Sector]`; X: `[Sector Metric]`. Visual filter: `[Rankable]` is 1; sort descending | Title from `[Sector Metric Title]`. Color fx: `[Sector Metric Color]` (red at or above 1, blue below). Constant line at 1.0, "Parity". Tooltip: report page Sector trend |
-| 3 | Decomposition tree | Analyze: `[Gross Charge-offs]`; Explain by: `DimSector[Sector]`, `DimSizeBand[SizeBand]`, `DimLoanType[Facility]`, `DimProgramGroup[ProgramGroup]`, `DimFranchise[FranchiseTag]`, `DimFiscalYear[FYLabel]` | "The $917M charged off, by sector: select + to split further". Opens split by sector (select + on the total, choose Sector, then save); values in millions with one decimal (Format > Data labels > Display units). AI splits off |
+| 3 | Decomposition tree | Analyze: `[Gross Charge-offs]`; Explain by: `DimSector[Sector]`, `DimSizeBand[SizeBand]`, `DimLoanType[Facility]`, `DimProgramGroup[ProgramGroup]`, `DimFranchise[FranchiseTag]`, `DimFiscalYear[FYLabel]` | "The $917M charged off: select + to split by sector, size or year". Values in millions with one decimal (Format > Data labels > Display units). AI splits off |
 | 4 | Text box | — | How to explore: hover, drill through, and what the tree does and does not show |
 
 The four comparisons are ratios, so one format and one parity line fit them all: frequency vs similar loans (`[Observed to Expected]`), dollars vs similar loans (`[Dollars Observed to Expected]`), rate vs portfolio, and dollar share vs lending share (`[Concentration Index]`).
@@ -238,5 +238,5 @@ No slicers on this page. Layout in the file: the population funnel (1) and the d
 
 ## Part E — Screenshots and saving
 1. Turn off any slicer selections. Then, for each page, use **File > Export > Export to PDF** or the Windows Snipping Tool at full window size.
-2. The easiest route: **File > Export > Export to PDF**, then Claude converts the PDF's pages into `images/dashboard_*.png` (one per tab) and builds the animated walkthrough for the README. Then uncomment the screenshot block in the README's "Dashboard" section.
+2. The easiest route: **File > Export > Export to PDF** (online: **Export > PDF**), then convert the PDF's pages into `images/dashboard_*.png` (one per tab) and build the animated walkthrough for the README. Then uncomment the screenshot block in the README's "Dashboard" section.
 3. **File > Save**. The `.pbip` folders are text and diff well in git. Optionally, **File > Save as** a `.pbix` too; it is small because the data is aggregated.

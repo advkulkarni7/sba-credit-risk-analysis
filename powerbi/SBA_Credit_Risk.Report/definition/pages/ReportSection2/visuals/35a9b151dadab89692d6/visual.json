@@ -144,7 +144,7 @@
             "maxMarginFactor": {
               "expr": {
                 "Literal": {
-                  "Value": "45L"
+                  "Value": "52L"
                 }
               }
             },

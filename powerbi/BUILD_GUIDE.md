@@ -18,7 +18,15 @@ What is left: open it, click Refresh, check the numbers in Part D and take the s
 
 ---
 
-## Part A — Open the prepared project (try this first, about 5 minutes)
+## Online — Publish to the Power BI service (no Power BI Desktop)
+1. From the project root: `.venv\Scripts\python.exe -I python\deploy_service.py --workspace "My workspace"` (add `--dry-run` first to check the build without signing in).
+2. A browser window opens: sign in with a work or school account that can open app.powerbi.com.
+3. The script builds the cloud copy (`powerbi/build/service/`, the same model with its rows embedded in the Power Query code, so no gateway or data source credentials are needed), creates or updates the semantic model and the report in the workspace through the Fabric REST API, refreshes the model and prints the report's address.
+4. Run it again after any change; it updates the same items. Review and edit in the browser; **File > Export > PDF** in the service gives the screenshots.
+
+A free licence can publish only to My workspace and cannot share. A Pro licence or a Fabric trial adds shared workspaces and Publish to web.
+
+## Part A — Open the prepared project in Power BI Desktop (optional)
 1. Open Power BI Desktop. If it asks, enable **File > Options > Preview features > Power BI Project (.pbip) save option**, then restart.
 2. **File > Open**, then select `powerbi/SBA_Credit_Risk.pbip`.
 3. If your repository is not at `D:\loans_data analyst\sba-credit-risk-analysis`, open **Transform data > Manage parameters > DataFolder** and set it to `<your repo>\data\processed\`, keeping the trailing backslash. Then **Close & Apply**.

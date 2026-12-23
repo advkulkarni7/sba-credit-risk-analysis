@@ -22,3 +22,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Cloud copy of the Power BI project, rebuilt by powerbi_project.py --service-build
+powerbi/build/

@@ -30,12 +30,15 @@ Close the project in Power BI Desktop first, or Desktop will overwrite these fil
 from __future__ import annotations
 
 import argparse
+import base64
+import csv
 import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
+import zlib
 from pathlib import Path
 
 import pandas as pd
@@ -44,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 OUT = ROOT / "powerbi"
 NAME = "SBA_Credit_Risk"
+SERVICE_BUILD = OUT / "build" / "service"   # the cloud copy for the Power BI service (gitignored)
 DATA_FOLDER = str(PROCESSED) + "\\"
 
 # table, csv file, description, hidden columns, sort-by {column: sort column}
@@ -1394,8 +1398,38 @@ def write_measures_dax() -> None:
     (OUT / "measures.dax").write_text("\n".join(lines), encoding="utf-8")
 
 
-def write_semantic_model(schema: dict[str, dict]) -> None:
-    root = OUT / f"{NAME}.SemanticModel"
+def _embedded_source(csv_name: str, cols: dict[str, tuple[str, str]]) -> list[str]:
+    """Power Query lines that rebuild a table from rows embedded in the model, as Power BI's Enter data does:
+    the CSV's rows as JSON, deflated and Base64-encoded, cut into lines. The service can refresh such a
+    table with no gateway and no credentials."""
+    with (PROCESSED / csv_name).open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    header, data = rows[0], rows[1:]
+    if header != list(cols):
+        raise SystemExit(f"{csv_name}: columns changed since the schema was read")
+    payload = json.dumps([[v if v != "" else None for v in r] for r in data], separators=(",", ":"),
+                         ensure_ascii=False).encode("utf-8")
+    packer = zlib.compressobj(9, zlib.DEFLATED, -15)   # raw deflate, what Compression.Deflate reads
+    packed = base64.b64encode(packer.compress(payload) + packer.flush()).decode("ascii")
+    chunks = [packed[i:i + 4000] for i in range(0, len(packed), 4000)] or [""]
+    text_type = "let _t = ((type nullable text) meta [Serialized.Text = true]) in type table ["
+    text_type += ", ".join(f'#"{c}" = _t' for c in cols) + "]"
+    typed = ", ".join(f'{{"{c}", {m}}}' for c, (_, m) in cols.items())
+    lines = ["				let", "				    Packed = Text.Combine({"]
+    lines += [f'				        "{chunk}"' + ("," if i < len(chunks) - 1 else "") for i, chunk in enumerate(chunks)]
+    lines += ["				    }),",
+              "				    Rows = Json.Document(Binary.Decompress(Binary.FromText(Packed, BinaryEncoding.Base64), "
+              "Compression.Deflate)),",
+              f"				    Source = Table.FromRows(Rows, {text_type}),",
+              f'				    Typed = Table.TransformColumnTypes(Source, {{{typed}}}, "en-US")',
+              "				in", "				    Typed"]
+    return lines
+
+
+def write_semantic_model(schema: dict[str, dict], root: Path | None = None, embedded: bool = False) -> None:
+    """Write the TMDL. By default the tables read the CSVs in data/processed through the DataFolder
+    parameter (Power BI Desktop); with embedded=True their rows travel inside the model (Power BI service)."""
+    root = root or OUT / f"{NAME}.SemanticModel"
     if (root / "definition").exists():   # rewrite the TMDL; keep what Desktop adds (diagramLayout.json, .pbi)
         shutil.rmtree(root / "definition")
     (root / "definition" / "tables").mkdir(parents=True)
@@ -1405,9 +1439,10 @@ def write_semantic_model(schema: dict[str, dict]) -> None:
              "\tdiscourageImplicitMeasures", "\tsourceQueryCulture: en-US", ""]
     model += [f"ref table {quote(t[0])}" for t in TABLES]
     (root / "definition" / "model.tmdl").write_text("\n".join(model) + "\n", encoding="utf-8")
-    (root / "definition" / "expressions.tmdl").write_text(
-        f'expression DataFolder = "{DATA_FOLDER}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]\n'
-        "\tannotation PBI_ResultType = Text\n", encoding="utf-8")
+    if not embedded:
+        (root / "definition" / "expressions.tmdl").write_text(
+            f'expression DataFolder = "{DATA_FOLDER}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]\n'
+            "\tannotation PBI_ResultType = Text\n", encoding="utf-8")
     rel = []
     for many, mcol, one, ocol in RELATIONSHIPS:
         rel += [f"relationship {many}_{mcol}_{one}", f"\tfromColumn: {quote(many)}.{quote(mcol)}",
@@ -1444,6 +1479,11 @@ def write_semantic_model(schema: dict[str, dict]) -> None:
                 out.append(f"\t\tsortByColumn: {quote(sort_by[col])}")
             out.append("")
         typed = ", ".join(f'{{"{c}", {m}}}' for c, (_, m) in cols.items())
+        if embedded:
+            out += [f"\tpartition {quote(table)} = m", "\t\tmode: import", "\t\tsource =",
+                    *_embedded_source(csv_name, cols), ""]
+            (root / "definition" / "tables" / f"{table}.tmdl").write_text("\n".join(out), encoding="utf-8")
+            continue
         out += [f"\tpartition {quote(table)} = m", "\t\tmode: import", "\t\tsource =",
                 "\t\t\t\tlet",
                 f'\t\t\t\t    Source = Csv.Document(File.Contents(DataFolder & "{csv_name}"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),',
@@ -1451,6 +1491,18 @@ def write_semantic_model(schema: dict[str, dict]) -> None:
                 f"\t\t\t\t    Typed = Table.TransformColumnTypes(Promoted, {{{typed}}})",
                 "\t\t\t\tin", "\t\t\t\t    Typed", ""]
         (root / "definition" / "tables" / f"{table}.tmdl").write_text("\n".join(out), encoding="utf-8")
+
+
+def write_service_build(schema: dict[str, dict]) -> Path:
+    """The cloud copy of the project for the Power BI service: the same semantic model with its rows embedded,
+    and the same report. python/deploy_service.py publishes it; the copy is rebuilt on every run."""
+    if SERVICE_BUILD.exists():
+        shutil.rmtree(SERVICE_BUILD)
+    model = SERVICE_BUILD / f"{NAME}.SemanticModel"
+    model.mkdir(parents=True)
+    write_semantic_model(schema, model, embedded=True)
+    shutil.copytree(OUT / f"{NAME}.Report", SERVICE_BUILD / f"{NAME}.Report", ignore=shutil.ignore_patterns(".pbi"))
+    return SERVICE_BUILD
 
 
 def _page_binding(key: int, opts: dict) -> dict:
@@ -1607,6 +1659,8 @@ def open_in_desktop() -> list[int]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate the Power BI model and report pages.")
+    parser.add_argument("--service-build", action="store_true",
+                        help="also write the cloud copy (rows embedded in the model) for python/deploy_service.py")
     parser.add_argument("--pages", type=int, nargs="*", default=[], choices=sorted(PAGE_VISUALS),
                         help="report pages whose visuals to (re)write; other pages are left as they are")
     args = parser.parse_args()
@@ -1617,6 +1671,8 @@ def main() -> int:
     write_measures_dax()
     write_semantic_model(schema)
     written = write_report(args.pages)
+    if args.service_build:
+        print(f"wrote the cloud copy in {write_service_build(schema).relative_to(ROOT)}")
     print(f"{len(TABLES)} tables, {len(RELATIONSHIPS)} relationships, {len(MEASURES)} measures; "
           f"wrote powerbi/measures.dax and the SemanticModel; report pages written: {args.pages or 'none'} "
           f"({written} visuals)")

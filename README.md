@@ -117,7 +117,10 @@ py -3 -m venv .venv
 .venv\Scripts\python.exe -I python\download_prime.py
 .venv\Scripts\python.exe -I python\risk_model.py
 .venv\Scripts\python.exe -I python\forecast.py
+.venv\Scripts\python.exe -I python\powerbi_project.py --pages 0 1 2 3 4 5 6 7 8 9 10 11
+.venv\Scripts\python.exe -I python\deploy_service.py --workspace "My workspace"
 ```
+The last step publishes the dashboard to the Power BI service with no Power BI Desktop: the model travels with its data embedded, so the service refreshes it with no gateway or credentials. Sign in with a work or school account when the browser opens.
 `build.py` rebuilds `database/risk.sqlite` (about 0.9 GB) in about a minute. The raw files are not stored in this repository. The SBA replaces them every quarter, so the checksums in `data/raw_manifest.json` identify the exact release used.
 
 ## Limitations

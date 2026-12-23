@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "4d467d36f8109576a99a",
   "position": {
-    "x": 430,
+    "x": 400,
     "y": 468,
     "z": 12000,
     "height": 244,
-    "width": 520,
+    "width": 560,
     "tabOrder": 12000
   },
   "visual": {
@@ -88,7 +88,7 @@
               },
               "queryRef": "ModelDrivers.Driver Training Loans",
               "nativeQueryRef": "Driver Training Loans",
-              "displayName": "Training loans"
+              "displayName": "Loans"
             }
           ]
         }

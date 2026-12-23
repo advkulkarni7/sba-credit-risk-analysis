@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "dec04f1959aba0d233fe",
   "position": {
-    "x": 860,
+    "x": 720,
     "y": 448,
     "z": 4000,
     "height": 264,
-    "width": 403,
+    "width": 543,
     "tabOrder": 4000
   },
   "visual": {
@@ -22,7 +22,7 @@
                     "value": "How the projections work",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "14pt",
+                      "fontSize": "13pt",
                       "color": "#111827"
                     }
                   }
@@ -33,7 +33,7 @@
                   {
                     "value": "Chain ladder (FY2024): older cohorts show how much of their 36-month charge-offs had appeared by the same age, and the cohort's charge-offs so far are scaled up by that.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }
@@ -42,9 +42,9 @@
               {
                 "textRuns": [
                   {
-                    "value": "Bornhuetter–Ferguson (FY2025): charge-offs so far, plus a prior estimate for the rest: the risk model's rate for the cohort's loan mix at recent cohorts' level.",
+                    "value": "Bornhuetter–Ferguson, BF (FY2025): charge-offs so far, plus a prior estimate for the rest: the risk model's rate for the cohort's loan mix at recent cohorts' level.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }

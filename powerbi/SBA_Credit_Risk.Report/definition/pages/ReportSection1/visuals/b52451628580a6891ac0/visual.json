@@ -3,9 +3,9 @@
   "name": "b52451628580a6891ac0",
   "position": {
     "x": 957,
-    "y": 470,
+    "y": 474,
     "z": 16000,
-    "height": 242,
+    "height": 238,
     "width": 306,
     "tabOrder": 16000
   },
@@ -84,7 +84,7 @@
             "maxMarginFactor": {
               "expr": {
                 "Literal": {
-                  "Value": "50L"
+                  "Value": "62L"
                 }
               }
             }

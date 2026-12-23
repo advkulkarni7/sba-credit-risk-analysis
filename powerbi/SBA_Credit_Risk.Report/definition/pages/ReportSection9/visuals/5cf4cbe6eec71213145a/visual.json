@@ -3,9 +3,9 @@
   "name": "5cf4cbe6eec71213145a",
   "position": {
     "x": 860,
-    "y": 212,
+    "y": 228,
     "z": 14000,
-    "height": 500,
+    "height": 484,
     "width": 403,
     "tabOrder": 14000
   },
@@ -22,7 +22,7 @@
                     "value": "How the what-if works",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "14pt",
+                      "fontSize": "13pt",
                       "color": "#111827"
                     }
                   }
@@ -33,7 +33,7 @@
                   {
                     "value": "Base: one year of lending like FY2024–FY2026 (53,342 loans) at the forecast's expected 36-month rates: 2.38%, or 1,270 charge-offs.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }
@@ -44,7 +44,7 @@
                   {
                     "value": "Expected gross charge-offs = expected charge-offs × the average balance charged off (FY2014–FY2023, by sector, size band and program). They are gross balances before recoveries, including the SBA-guaranteed portion: not expected loss.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }

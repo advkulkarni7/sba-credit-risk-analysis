@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "25280badfbbec1f6d9bb",
   "position": {
-    "x": 960,
+    "x": 970,
     "y": 468,
     "z": 13000,
     "height": 244,
-    "width": 303,
+    "width": 293,
     "tabOrder": 13000
   },
   "visual": {
@@ -22,7 +22,7 @@
                     "value": "Reading the model",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "14pt",
+                      "fontSize": "13pt",
                       "color": "#111827"
                     }
                   }
@@ -33,7 +33,7 @@
                   {
                     "value": "Associations, not effects: an odds ratio of 2.0 means double the odds of a charge-off compared with the reference level, holding the other fields constant.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }

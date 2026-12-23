@@ -22,7 +22,7 @@
                     "value": "How to read this page",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "14pt",
+                      "fontSize": "13pt",
                       "color": "#111827"
                     }
                   }
@@ -31,9 +31,9 @@
               {
                 "textRuns": [
                   {
-                    "value": "Each state's 36-month charge-offs against those expected from loans with the same funding year, size band, loan type and sector, so industry mix does not drive the ranking. Red: the 95% interval is above 1.0; blue: below 1.0; gray: not distinguishable from similar loans.",
+                    "value": "Each state's 36-month charge-offs against those expected from loans of the same funding year, size band, loan type and sector. Red: 95% interval above 1.0; blue: below; gray: not distinguishable.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }
@@ -42,9 +42,9 @@
               {
                 "textRuns": [
                   {
-                    "value": "Florida (1.57), Texas (1.55) and California (1.41) rank highest. Every New England state is below its benchmark; Massachusetts is at 0.72 (95% interval 0.63–0.81).",
+                    "value": "Florida (1.57), Texas (1.55) and California (1.41) rank highest; every New England state is below its benchmark (Massachusetts 0.72).",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }
@@ -53,7 +53,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "States with fewer than 1,000 loans in the selection are left out: with no slicers set, Alaska, DC, Wyoming and five island areas. Associations, not causes.",
+                    "value": "States with under 1,000 loans in the selection are left out. Associations, not causes.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#666666"

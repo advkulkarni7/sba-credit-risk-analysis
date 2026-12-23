@@ -22,7 +22,7 @@
                     "value": "Definitions",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "14pt",
+                      "fontSize": "13pt",
                       "color": "#111827"
                     }
                   }
@@ -33,7 +33,7 @@
                   {
                     "value": "36-month charge-off: an SBA charge-off recorded within 36 months of first disbursement. Every loan gets the same follow-up, so older and newer cohorts compare fairly.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }
@@ -44,7 +44,7 @@
                   {
                     "value": "Observed ÷ expected (O/E): charge-offs divided by those expected if each loan behaved like loans with the same funding year, size band and loan type. 1.00 means the same as similar loans.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }
@@ -55,7 +55,7 @@
                   {
                     "value": "Dollar O/E: the same comparison for gross dollars charged off, using each peer group's dollars charged off per approved dollar.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }
@@ -66,7 +66,7 @@
                   {
                     "value": "Ranking rule: only sectors with at least 1,000 loans and 20 expected charge-offs are ranked.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }
@@ -77,7 +77,7 @@
                   {
                     "value": "Gross charged off is the balance at charge-off, guaranteed and unguaranteed portions together. It is not a realized loss.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }

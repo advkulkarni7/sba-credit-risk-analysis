@@ -250,10 +250,10 @@ table LoanRisk
 	measure 'Sector Metric Title' =
 			SWITCH (
 			    [Selected Metric],
-			    "Frequency vs similar loans", "How often each sector charges off, against similar loans (1.00 = the same)",
-			    "Dollars vs similar loans", "Dollars charged off against what similar loans lost (1.00 = the same)",
-			    "Rate vs portfolio", "36-month charge-off rate against the portfolio rate (1.00 = the same)",
-			    "Dollar share vs lending share", "Share of charged-off dollars against share of lending (1.00 = proportional)"
+			    "Frequency vs similar loans", "Charge-off frequency against similar loans (1.00 = the same)",
+			    "Dollars vs similar loans", "Dollars charged off against similar loans (1.00 = the same)",
+			    "Rate vs portfolio", "36-month rate against the portfolio rate (1.00 = the same)",
+			    "Dollar share vs lending share", "Share of charged-off dollars against share of lending (1.00 = equal)"
 			)
 		displayFolder: Explore
 

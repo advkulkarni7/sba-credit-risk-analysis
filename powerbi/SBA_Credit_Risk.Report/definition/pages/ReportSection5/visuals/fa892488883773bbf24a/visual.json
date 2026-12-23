@@ -3,9 +3,9 @@
   "name": "fa892488883773bbf24a",
   "position": {
     "x": 10,
-    "y": 114,
+    "y": 122,
     "z": 5000,
-    "height": 598,
+    "height": 590,
     "width": 800,
     "tabOrder": 5000
   },
@@ -172,7 +172,7 @@
             "preferredCategoryWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "8D"
                 }
               }
             }
@@ -325,7 +325,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Florida, Texas and California run 41–57% above similar loans; New England runs below'"
+                  "Value": "'Florida, Texas and California run 41–57% above similar loans'"
                 }
               }
             },

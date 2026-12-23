@@ -605,6 +605,9 @@ def main() -> int:
     fc = fc.merge(prime_fy.rename("PrimeAtFunding").reset_index().rename(columns={"fy": "FundingFY"}),
                   on="FundingFY", how="left")
     # "Loans" would clash with the Loans measure in Power BI, which refuses a measure named like a column
+    short = {"Observed 36 months": "Observed", "Chain ladder": "Chain ladder", "Bornhuetter-Ferguson": "BF, long-run prior",
+             MODEL_PRIOR: "BF, risk-model prior", "Risk model on the loan mix, recent level": "Risk model, loan mix"}
+    fc["MethodShort"] = fc.Method.map(short)   # fits the dashboard's table; BF = Bornhuetter-Ferguson
     fc.rename(columns={"Loans": "LoanCount"}).to_csv(PROCESSED / "forecast_cohorts.csv", index=False,
                                                       lineterminator="\n", float_format="%.6g")
     bt.to_csv(PROCESSED / "forecast_backtest.csv", index=False, lineterminator="\n", float_format="%.6g")

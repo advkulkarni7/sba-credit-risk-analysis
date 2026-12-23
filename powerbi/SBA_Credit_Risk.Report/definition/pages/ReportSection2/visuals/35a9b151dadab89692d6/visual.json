@@ -3,9 +3,9 @@
   "name": "35a9b151dadab89692d6",
   "position": {
     "x": 820,
-    "y": 114,
+    "y": 122,
     "z": 5000,
-    "height": 366,
+    "height": 358,
     "width": 443,
     "tabOrder": 5000
   },
@@ -151,7 +151,7 @@
             "preferredCategoryWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "12D"
                 }
               }
             }
@@ -248,7 +248,7 @@
             "dataLabelVerticalPosition": {
               "expr": {
                 "Literal": {
-                  "Value": "'above'"
+                  "Value": "'under'"
                 }
               }
             }

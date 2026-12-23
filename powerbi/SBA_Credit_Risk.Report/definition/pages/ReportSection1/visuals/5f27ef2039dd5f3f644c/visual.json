@@ -3,9 +3,9 @@
   "name": "5f27ef2039dd5f3f644c",
   "position": {
     "x": 10,
-    "y": 212,
+    "y": 228,
     "z": 13000,
-    "height": 500,
+    "height": 484,
     "width": 622,
     "tabOrder": 13000
   },
@@ -217,7 +217,7 @@
             "dataLabelVerticalPosition": {
               "expr": {
                 "Literal": {
-                  "Value": "'above'"
+                  "Value": "'under'"
                 }
               }
             }

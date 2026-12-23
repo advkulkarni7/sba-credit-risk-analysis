@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
   "name": "841558c869c1d66c882c",
   "position": {
-    "x": 860,
+    "x": 720,
     "y": 60,
     "z": 3000,
     "height": 380,
-    "width": 403,
+    "width": 543,
     "tabOrder": 3000
   },
   "visual": {
@@ -53,11 +53,11 @@
                       "Entity": "ForecastCohorts"
                     }
                   },
-                  "Property": "Method"
+                  "Property": "MethodShort"
                 }
               },
-              "queryRef": "ForecastCohorts.Method",
-              "nativeQueryRef": "Method",
+              "queryRef": "ForecastCohorts.MethodShort",
+              "nativeQueryRef": "MethodShort",
               "displayName": "Method"
             },
             {

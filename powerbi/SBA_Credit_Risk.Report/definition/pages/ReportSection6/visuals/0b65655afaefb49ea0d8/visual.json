@@ -22,7 +22,7 @@
                     "value": "How to explore",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "14pt",
+                      "fontSize": "13pt",
                       "color": "#111827"
                     }
                   }
@@ -33,7 +33,7 @@
                   {
                     "value": "Pick a comparison above the bars. Hover over a sector to see its 36-month rate by funding year; right-click it and choose Drill through, then Sector detail.",
                     "textStyle": {
-                      "fontSize": "11pt",
+                      "fontSize": "10pt",
                       "color": "#1f2937"
                     }
                   }

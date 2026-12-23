@@ -123,7 +123,7 @@ VISIBLE = {
     "ModelCalibration": {"Decile", "Model"},
     "ModelDrivers": {"Feature", "Level"},
     "ModelSummary": {"Model"},
-    "ForecastCohorts": {"FundingFY", "Status", "References", "Method", "MonthsObserved"},
+    "ForecastCohorts": {"FundingFY", "Status", "References", "Method", "MethodShort", "MonthsObserved"},
     "WhatIfBase": set(),
     "SectorMetric": {"Metric"},
     "WhatIfSector": {"Sector"},
@@ -331,7 +331,7 @@ MEASURES = [
     ('LoanRisk', 'Selected Metric', 'SELECTEDVALUE ( SectorMetric[Metric], "Frequency vs similar loans" )', None, 'Explore', 'The comparison chosen on the Explore page.'),
     ('LoanRisk', 'Sector Metric', 'SWITCH (\n    [Selected Metric],\n    "Frequency vs similar loans", [Observed to Expected],\n    "Dollars vs similar loans", [Dollars Observed to Expected],\n    "Rate vs portfolio", DIVIDE ( [Rate 36m], [Portfolio Rate 36m] ),\n    "Dollar share vs lending share", [Concentration Index]\n)', '0.00', 'Explore', 'The chosen comparison as a ratio; 1.00 means the same as the comparison point.'),
     ('LoanRisk', 'Sector Metric Color', 'IF ( [Sector Metric] >= 1, "#ec4647", "#257de0" )', None, 'Formatting', 'Bar colour on the Explore page: red at or above parity, blue below.'),
-    ('LoanRisk', 'Sector Metric Title', 'SWITCH (\n    [Selected Metric],\n    "Frequency vs similar loans", "How often each sector charges off, against similar loans (1.00 = the same)",\n    "Dollars vs similar loans", "Dollars charged off against what similar loans lost (1.00 = the same)",\n    "Rate vs portfolio", "36-month charge-off rate against the portfolio rate (1.00 = the same)",\n    "Dollar share vs lending share", "Share of charged-off dollars against share of lending (1.00 = proportional)"\n)', None, 'Explore', "Title of the Explore page's sector chart, following the chosen comparison."),
+    ('LoanRisk', 'Sector Metric Title', 'SWITCH (\n    [Selected Metric],\n    "Frequency vs similar loans", "Charge-off frequency against similar loans (1.00 = the same)",\n    "Dollars vs similar loans", "Dollars charged off against similar loans (1.00 = the same)",\n    "Rate vs portfolio", "36-month rate against the portfolio rate (1.00 = the same)",\n    "Dollar share vs lending share", "Share of charged-off dollars against share of lending (1.00 = equal)"\n)', None, 'Explore', "Title of the Explore page's sector chart, following the chosen comparison."),
     ('LoanRisk', 'Drill Sector', 'SELECTEDVALUE ( DimSector[Sector], "All sectors" )', None, 'Explore', 'The sector in view, as a heading on the drill-through and tooltip pages.'),
     ('ForecastCohorts', 'Actual Rate', 'CALCULATE ( MAX ( ForecastCohorts[Rate] ), ForecastCohorts[Status] = "Actual" )', '0.00%', 'Forecast', 'Actual 36-month charge-off rate (FY2014-FY2023).'),
     ('ForecastCohorts', 'Projected Rate', 'CALCULATE (\n    MAX ( ForecastCohorts[Rate] ),\n    ForecastCohorts[Status] = "Projected",\n    ForecastCohorts[References] = "All earlier cohorts"\n)', '0.00%', 'Forecast', 'Projected 36-month rate (FY2024-FY2025), by the method that back-tested best.'),
@@ -499,7 +499,7 @@ def _slicer(table: str, column: str, label: str, pos: tuple, single: bool = Fals
 
 
 def _card(measure: str, label: str, pos: tuple, units: float | None = None, decimals: int | None = None,
-          table: str = "LoanRisk", font: float = 24.0) -> dict:
+          table: str = "LoanRisk", font: float = 22.0) -> dict:
     labels = {"fontSize": _lit(font)}
     if units is not None:
         labels["labelDisplayUnits"] = _lit(float(units))   # 1 = none, 1e6 = millions, 1e9 = billions
@@ -547,13 +547,14 @@ def _series_styles(table: str, styles: dict) -> dict:
     return objects
 
 
-def _reference_line(value_expr: dict, label: str, index: int) -> dict:
-    """Analytics > Constant line on the value axis, labeled with its name and value."""
+def _reference_line(value_expr: dict, label: str, index: int, vertical: str = "above") -> dict:
+    """Analytics > Constant line on the value axis, labeled with its name and value. On horizontal bar
+    charts the label goes at the bottom (vertical="under"), where the bars, sorted largest first, are short."""
     return {"properties": {"show": _lit(True), "displayName": _lit(label), "value": {"expr": value_expr},
                            "lineColor": _color(GRAY), "style": _lit("dashed"),
                            "dataLabelShow": _lit(True), "dataLabelText": _lit("ValueAndName"),
                            "dataLabelColor": _color("#4b5563"), "dataLabelHorizontalPosition": _lit("right"),
-                           "dataLabelVerticalPosition": _lit("above")},
+                           "dataLabelVerticalPosition": _lit(vertical)},
             "selector": {"id": str(index)}}
 
 
@@ -572,10 +573,12 @@ def _bar(category: tuple, measure: str, title: str, pos: tuple, color_measure: s
             "properties": {"fill": {"solid": {"color": {"expr": _ref("Measure", table, color_measure)}}}},
             "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}}]
     lines = []
+    label_at = "under" if kind == "clusteredBarChart" else "above"
     if reference:       # value from a measure
-        lines.append(_reference_line(_ref("Measure", table, reference[0]), reference[1], len(lines)))
+        lines.append(_reference_line(_ref("Measure", table, reference[0]), reference[1], len(lines), label_at))
     if constant:        # fixed value
-        lines.append(_reference_line({"Literal": {"Value": f"{float(constant[0])}D"}}, constant[1], len(lines)))
+        lines.append(_reference_line({"Literal": {"Value": f"{float(constant[0])}D"}}, constant[1], len(lines),
+                                     label_at))
     if lines:
         objects["y1AxisReferenceLine"] = lines
     spec = {"type": kind, "pos": pos, "title": title, "roles": roles,
@@ -612,13 +615,13 @@ def _line(category: tuple, measures: list[tuple[str, str | None]], title: str, p
 def _columns(kind: str, category: tuple, measures: list[tuple[str, str | None]], title: str, pos: tuple,
              table: str = "LoanRisk", series: tuple | None = None, labels: bool = False, legend: bool = True,
              margin: int | None = None, filters: tuple = (), label_units: float | None = None,
-             sort: tuple | None = None) -> dict:
+             sort: tuple | None = None, category_width: float | None = None) -> dict:
     """Clustered or stacked column/bar chart; kind is the Power BI visual type. Sorted by the category
     unless `sort` names a field: (kind, table, name, 1 ascending or 2 descending)."""
     roles = {"Category": [("Column", *category, None)], "Y": [("Measure", table, m, label) for m, label in measures]}
     if series:
         roles["Series"] = [("Column", *series, None)]
-    objects = _axes(margin)
+    objects = _axes(margin, category_width=category_width)
     objects["legend"] = [{"properties": {"show": _lit(legend), "position": _lit("Top"), "showTitle": _lit(False)}}]
     if labels:
         objects["labels"] = [{"properties": {"show": _lit(True)}}]
@@ -626,6 +629,12 @@ def _columns(kind: str, category: tuple, measures: list[tuple[str, str | None]],
             objects["labels"][0]["properties"]["labelDisplayUnits"] = _lit(float(label_units))
     return {"type": kind, "pos": pos, "title": title, "roles": roles,
             "sort": sort or ("Column", category[0], category[1], 1), "objects": objects, "filters": list(filters)}
+
+
+def _state(properties: dict) -> list[dict]:
+    """Button formatting for the default state: Power BI applies button formatting per state, so formatting
+    without a state selector is ignored (the text and fill would not show)."""
+    return [{"properties": properties, "selector": {"id": "default"}}]
 
 
 def _decomp(measure: tuple, explain_by: list[tuple], title: str, pos: tuple) -> dict:
@@ -640,28 +649,27 @@ def _decomp(measure: tuple, explain_by: list[tuple], title: str, pos: tuple) -> 
 def _back_button(pos: tuple) -> dict:
     """The Back button a drill-through page needs: returns to the page the user came from."""
     return {"type": "actionButton", "pos": pos, "roles": {},
-            "objects": {"icon": [{"properties": {"show": _lit(False)}}],
-                        "text": [{"properties": {"show": _lit(True), "text": _lit("←  Back"),
-                                                 "fontColor": _color("#1d5fb0"), "fontSize": _lit(10.0),
-                                                 "bold": _lit(True), "horizontalAlignment": _lit("center")}}],
-                        "fill": [{"properties": {"show": _lit(True), "fillColor": _color("#eaf2fd"),
-                                                 "transparency": _lit(0.0)}}],
-                        "outline": [{"properties": {"show": _lit(False)}}],
-                        "shape": [{"properties": {"tileShape": _lit("rectangleRounded")}}]},
+            "objects": {"icon": _state({"show": _lit(False)}),
+                        "text": _state({"show": _lit(True), "text": _lit("←  Back"), "fontColor": _color("#1d5fb0"),
+                                        "fontSize": _lit(10.0), "bold": _lit(True),
+                                        "horizontalAlignment": _lit("center")}),
+                        "fill": _state({"show": _lit(True), "fillColor": _color("#eaf2fd"), "transparency": _lit(0.0)}),
+                        "outline": _state({"show": _lit(False)}),
+                        "shape": _state({"tileShape": _lit("rectangleRounded")})},
             "container": {**_container(None), "visualLink": [{"properties": {"show": _lit(True),
                                                                              "type": _lit("Back")}}]}}
 
 
 TEXT_STYLES = {
-    "heading": {"fontWeight": "bold", "fontSize": "14pt", "color": "#111827"},
-    "body": {"fontSize": "11pt", "color": "#1f2937"},
+    "heading": {"fontWeight": "bold", "fontSize": "13pt", "color": "#111827"},
+    "body": {"fontSize": "10pt", "color": "#1f2937"},
     "note": {"fontSize": "9pt", "color": GRAY},
     "caption": {"fontSize": "9pt", "color": "#6b7280"},
     "lead_q": {"fontWeight": "bold", "fontSize": "16pt", "color": "#111827"},
     "lead": {"fontSize": "12pt", "color": "#1f2937"},
     "tile_label": {"fontWeight": "bold", "fontSize": "9pt", "color": ACCENT},
     "tile_number": {"fontWeight": "bold", "fontSize": "28pt", "color": "#111827"},
-    "band_title": {"fontWeight": "bold", "fontSize": "15pt", "color": "#ffffff"},
+    "band_title": {"fontWeight": "bold", "fontSize": "14pt", "color": "#ffffff"},
     "band_sub": {"fontSize": "9pt", "color": "#b9c6d8"},
 }
 
@@ -712,14 +720,13 @@ def _table(columns: list[tuple], title: str, pos: tuple, sort: tuple, filters: t
 def _button(label: str, target: int, pos: tuple) -> dict:
     """A button that opens another page (its key in PAGES)."""
     return {"type": "actionButton", "pos": pos, "roles": {},
-            "objects": {"icon": [{"properties": {"show": _lit(False)}}],
-                        "text": [{"properties": {"show": _lit(True), "text": _lit(label), "fontColor": _color("#1d5fb0"),
-                                                 "fontSize": _lit(10.0), "bold": _lit(True),
-                                                 "horizontalAlignment": _lit("left"), "leftMargin": _lit(12.0)}}],
-                        "fill": [{"properties": {"show": _lit(True), "fillColor": _color("#eaf2fd"),
-                                                 "transparency": _lit(0.0)}}],
-                        "outline": [{"properties": {"show": _lit(False)}}],
-                        "shape": [{"properties": {"tileShape": _lit("rectangleRounded")}}]},
+            "objects": {"icon": _state({"show": _lit(False)}),
+                        "text": _state({"show": _lit(True), "text": _lit(label), "fontColor": _color("#1d5fb0"),
+                                        "fontSize": _lit(10.0), "bold": _lit(True),
+                                        "horizontalAlignment": _lit("left"), "leftMargin": _lit(12.0)}),
+                        "fill": _state({"show": _lit(True), "fillColor": _color("#eaf2fd"), "transparency": _lit(0.0)}),
+                        "outline": _state({"show": _lit(False)}),
+                        "shape": _state({"tileShape": _lit("rectangleRounded")})},
             "container": {**_container(None), "visualLink": [{"properties": {
                 "show": _lit(True), "type": _lit("PageNavigation"), "navigationSection": _lit(PAGES[target][0])}}]}}
 
@@ -728,15 +735,21 @@ def _header(key: int) -> list[dict]:
     """The dark band across the top of every page: page title and subtitle, then page buttons."""
     _, _, title, subtitle = PAGES[key]
     band = _textbox([(title, "band_title"), (subtitle, "band_sub")], (0, 0, 420, 52), background=NAVY)
+    band["container"]["padding"] = [{"properties": {"top": _lit(2.0), "bottom": _lit(0.0), "left": _lit(12.0),
+                                                    "right": _lit(8.0)}}]   # tight, so the band never scrolls
     states = lambda default, selected: [{"properties": default, "selector": {"id": "default"}},   # noqa: E731
                                         {"properties": selected, "selector": {"id": "selected"}}]
     nav = {"type": "pageNavigator", "pos": (420, 0, 860, 52), "roles": {}, "container": _container(NAVY),
            "objects": {"shape": [{"properties": {"tileShape": _lit("rectangleRounded")}}],
                        "fill": states({"show": _lit(True), "fillColor": _color(NAVY_2), "transparency": _lit(0.0)},
                                       {"show": _lit(True), "fillColor": _color(ACCENT), "transparency": _lit(0.0)}),
-                       "text": states({"fontColor": _color("#d6deea"), "fontSize": _lit(9.0)},
-                                      {"fontColor": _color("#ffffff"), "fontSize": _lit(9.0), "bold": _lit(True)}),
-                       "outline": [{"properties": {"show": _lit(False)}}]}}
+                       "text": states({"fontColor": _color("#d6deea"), "fontSize": _lit(8.5)},
+                                      {"fontColor": _color("#ffffff"), "fontSize": _lit(8.5), "bold": _lit(True)}),
+                       "outline": [{"properties": {"show": _lit(False)}}],
+                       # drill-through and tooltip pages are reached from charts, not from the tabs
+                       "pages": [{"properties": {"showHiddenPages": _lit(False), "showTooltipPages": _lit(False)}},
+                                 *[{"properties": {"showPage": _lit(False)}, "selector": {"id": PAGES[k][0]}}
+                                   for k in (DRILL, TOOLTIP)]]}}
     return [band, nav]
 
 
@@ -798,8 +811,8 @@ KPIS = [("Loans", "Eligible loans", 1, None, "Loans Context"),
 
 def _kpis(y: int) -> list[dict]:
     """Four KPI cards with a context line under each."""
-    cards = [_card(m, label, (x, y, W4, 68), units=u, decimals=d) for x, (m, label, u, d, _) in zip(X4, KPIS)]
-    captions = [_caption(context, (x, y + 68, W4, 24)) for x, (*_, context) in zip(X4, KPIS)]
+    cards = [_card(m, label, (x, y, W4, 76), units=u, decimals=d) for x, (m, label, u, d, _) in zip(X4, KPIS)]
+    captions = [_caption(context, (x, y + 76, W4, 22)) for x, (*_, context) in zip(X4, KPIS)]
     return cards + captions
 
 
@@ -847,13 +860,11 @@ HOME_TILES = [  # label, headline number, sentence, button text, page key
 
 GEO_NOTE = [
     ("How to read this page", "heading"),
-    ("Each state's 36-month charge-offs against those expected from loans with the same funding year, size band, "
-     "loan type and sector, so industry mix does not drive the ranking. Red: the 95% interval is above 1.0; blue: "
-     "below 1.0; gray: not distinguishable from similar loans.", "body"),
-    ("Florida (1.57), Texas (1.55) and California (1.41) rank highest. Every New England state is below its "
-     "benchmark; Massachusetts is at 0.72 (95% interval 0.63–0.81).", "body"),
-    ("States with fewer than 1,000 loans in the selection are left out: with no slicers set, Alaska, DC, Wyoming "
-     "and five island areas. Associations, not causes.", "note"),
+    ("Each state's 36-month charge-offs against those expected from loans of the same funding year, size band, loan "
+     "type and sector. Red: 95% interval above 1.0; blue: below; gray: not distinguishable.", "body"),
+    ("Florida (1.57), Texas (1.55) and California (1.41) rank highest; every New England state is below its benchmark "
+     "(Massachusetts 0.72).", "body"),
+    ("States with under 1,000 loans in the selection are left out. Associations, not causes.", "note"),
 ]
 
 DIVERGING = ((0.4, "#257de0"), (1.0, "#efefef"), (1.6, "#ec4647"))
@@ -909,9 +920,9 @@ DRILL_KPIS = [("Loans", "Eligible loans", 1, None), ("Rate 36m", "36-month charg
 
 def _kpi_row(items: list[tuple], y: int) -> list[dict]:
     """Four KPI cards with a context line under each: (measure, label, units, decimals, context, table)."""
-    cards = [_card(m, label, (x, y, W4, 68), units=u, decimals=d, table=tb)
+    cards = [_card(m, label, (x, y, W4, 76), units=u, decimals=d, table=tb)
              for x, (m, label, u, d, _, tb) in zip(X4, items)]
-    return cards + [_caption(ctx, (x, y + 68, W4, 24), table=tb) for x, (*_, ctx, tb) in zip(X4, items)]
+    return cards + [_caption(ctx, (x, y + 76, W4, 22), table=tb) for x, (*_, ctx, tb) in zip(X4, items)]
 
 
 EXPLORE_HELP = [
@@ -931,8 +942,8 @@ FORECAST_NOTE = [
     ("How the projections work", "heading"),
     ("Chain ladder (FY2024): older cohorts show how much of their 36-month charge-offs had appeared by the same "
      "age, and the cohort's charge-offs so far are scaled up by that.", "body"),
-    ("Bornhuetter–Ferguson (FY2025): charge-offs so far, plus a prior estimate for the rest: the risk model's rate "
-     "for the cohort's loan mix at recent cohorts' level.", "body"),
+    ("Bornhuetter–Ferguson, BF (FY2025): charge-offs so far, plus a prior estimate for the rest: the risk model's "
+     "rate for the cohort's loan mix at recent cohorts' level.", "body"),
     ("Ranges are the spread of back-test errors. FY2026 is indicative. Details: reports/forecast.md.", "note"),
 ]
 WHATIF_NOTE = [
@@ -958,8 +969,8 @@ PAGE_VISUALS = {
                    "excess charged-off dollars of any sector: $36M more than similar loans lost.", "lead"),
                   ("490,984 SBA 7(a) loans first funded FY2014–FY2023, each followed for the same 36 months and "
                    "compared with loans of the same funding year, size band and loan type.", "caption")],
-                 (10, 60, 1253, 92)),
-        *_kpis(160),
+                 (10, 60, 1253, 88)),
+        *_kpis(156),
         *[_textbox([(label, "tile_label"), (number, "tile_number"), (text, "body")], (x, 262, W4, 250))
           for x, (label, number, text, _, _) in zip(X4, HOME_TILES)],
         *[_button(f"{button}  →", target, (x, 518, W4, 36)) for x, (*_, button, target) in zip(X4, HOME_TILES)],
@@ -973,39 +984,39 @@ PAGE_VISUALS = {
                  (10, 562, 1253, 150)),
     ],
     1: [   # Overview
-        _slicer("DimSizeBand", "SizeBand", "Size band", (10, 60, W4, 46)),
-        _slicer("DimLoanType", "Facility", "Loan type", (327, 60, W4, 46)),
-        _slicer("DimFranchise", "FranchiseTag", "Franchise tag", (644, 60, W4, 46)),
-        _slicer("DimFiscalYear", "FYLabel", "Funding year", (961, 60, W4, 46)),
-        *_kpis(114),
+        _slicer("DimSizeBand", "SizeBand", "Size band", (10, 58, W4, 58)),
+        _slicer("DimLoanType", "Facility", "Loan type", (327, 58, W4, 58)),
+        _slicer("DimFranchise", "FranchiseTag", "Franchise tag", (644, 58, W4, 58)),
+        _slicer("DimFiscalYear", "FYLabel", "Funding year", (961, 58, W4, 58)),
+        *_kpis(122),
         _bar(("DimSector", "Sector"), "Rate 36m", "Transportation has the highest early charge-off rate",
-             (10, 212, 622, 500), color_measure="Frequency Highlight Color",
+             (10, 228, 622, 484), color_measure="Frequency Highlight Color",
              filters=(_measure_cmp("Rankable", 1),), reference=("Portfolio Rate 36m", "Portfolio"), margin=40,
              tooltip_page=TOOLTIP),
         _bar(("DimSector", "Sector"), "Gross Charge-offs", "Construction lost $126M, twice its share of lending",
-             (642, 212, 621, 250), color_measure="Dollars Highlight Color",
+             (642, 228, 621, 238), color_measure="Dollars Highlight Color",
              tooltips=("Share of Gross", "Share of Approvals", "Dollars Observed to Expected"),
-             filters=(_top_n("DimSector", "Sector", "Gross Charge-offs", 10),), margin=40),
+             filters=(_top_n("DimSector", "Sector", "Gross Charge-offs", 10),), margin=40, category_width=12),
         _line(("DimFiscalYear", "FYLabel"), [("Rate 36m", "36-month rate"), ("Status-only Rate", "Current status")],
-              "With equal follow-up, FY2023 is the worst cohort", (642, 470, 306, 242),
+              "With equal follow-up, FY2023 is the worst cohort", (642, 474, 306, 238),
               tooltips=(("ForecastCohorts", "Cohort Prime Rate"),)),
         _bar(("DimProgramGroup", "ProgramGroup"), "Loans", "SBA Express and Preferred Lenders make up 85% of loans",
-             (957, 470, 306, 242), margin=50, value_units=1e3),
+             (957, 474, 306, 238), margin=62, value_units=1e3),
     ],
     2: [   # Credit risk
-        _slicer("DimSector", "Sector", "Sector (subsector table)", (10, 60, 410, 46), single=True,
+        _slicer("DimSector", "Sector", "Sector (subsector table)", (10, 58, 410, 58), single=True,
                 default="Transportation and warehousing"),
-        _slicer("DimSizeBand", "SizeBand", "Size band", (435, 60, 410, 46)),
-        _slicer("DimLoanType", "Facility", "Loan type", (860, 60, 403, 46)),
+        _slicer("DimSizeBand", "SizeBand", "Size band", (435, 58, 410, 58)),
+        _slicer("DimLoanType", "Facility", "Loan type", (860, 58, 403, 58)),
         _matrix(("DimSector", "Sector"), ("DimFiscalYear", "FYLabel"), "Observed to Expected",
-                "Transportation and wholesale trade exceed their benchmark in every year", (10, 114, 800, 366),
+                "Transportation and wholesale trade exceed their benchmark in every year", (10, 122, 800, 358),
                 filters=(_in("DimSector", "Sector", SMALL_SECTORS, invert=True),), scale=DIVERGING),
         _bar(("DimSector", "Sector"), "Observed to Expected",
-             "Transportation and wholesale trade: about 1.4× similar loans", (820, 114, 443, 366),
+             "Transportation and wholesale trade: about 1.4× similar loans", (820, 122, 443, 358),
              tooltips=("Observed to Expected Lower", "Observed to Expected Upper", "Charge-offs 36m",
                        "Expected Charge-offs"),
              filters=(_measure_cmp("Rankable", 1),), constant=(1.0, "Same as similar loans"), margin=45,
-             category_width=16),
+             category_width=12),
         _line(("CohortCurve", "MonthsSinceFunding"), [("Cohort Cumulative Rate", None)],
               "Loans funded in FY2023 charged off fastest in their first three years", (10, 488, 500, 224),
               table="CohortCurve", series=("DimFiscalYear", "FYLabel"), x_range=(0, 60),
@@ -1051,22 +1062,22 @@ PAGE_VISUALS = {
         _textbox(DEFINITIONS, (520, 486, 743, 226)),
     ],
     5: [   # Geography
-        _slicer("DimSector", "Sector", "Sector", (10, 60, W4, 46)),
-        _slicer("DimFiscalYear", "FYLabel", "Funding year", (327, 60, W4, 46)),
-        _slicer("DimSizeBand", "SizeBand", "Size band", (644, 60, W4, 46)),
-        _slicer("DimLoanType", "Facility", "Loan type", (961, 60, W4, 46)),
+        _slicer("DimSector", "Sector", "Sector", (10, 58, W4, 58)),
+        _slicer("DimFiscalYear", "FYLabel", "Funding year", (327, 58, W4, 58)),
+        _slicer("DimSizeBand", "SizeBand", "Size band", (644, 58, W4, 58)),
+        _slicer("DimLoanType", "Facility", "Loan type", (961, 58, W4, 58)),
         _bar(("StateRisk", "State"), "State Observed to Expected",
-             "Florida, Texas and California run 41–57% above similar loans; New England runs below",
-             (10, 114, 800, 598), color_measure="State Highlight Color", table="StateRisk", kind="clusteredColumnChart",
+             "Florida, Texas and California run 41–57% above similar loans",
+             (10, 122, 800, 590), color_measure="State Highlight Color", table="StateRisk", kind="clusteredColumnChart",
              tooltips=("State Loans", "State Rate 36m", "State Lower", "State Upper", "State Charge-offs",
                        "State Expected"),
              filters=(_measure_cmp("State Loans", 1000, kind=2, table="StateRisk"),),
-             constant=(1.0, "Same as similar loans"), category_width=12),
+             constant=(1.0, "Same as similar loans"), category_width=8),
         _table([("Column", "StateRisk", "State", "State"), ("Measure", "StateRisk", "State Loans", "Loans"),
                 ("Measure", "StateRisk", "State Rate 36m", "Rate"),
                 ("Measure", "StateRisk", "State Observed to Expected", "O/E"),
                 ("Measure", "StateRisk", "State Excess", "Excess")],
-               "States with 1,000+ loans, ranked against similar loans", (820, 114, 443, 380),
+               "States with 1,000+ loans, ranked against similar loans", (820, 122, 443, 372),
                sort=("Measure", "StateRisk", "State Observed to Expected", 2),
                filters=(_measure_cmp("State Loans", 1000, kind=2, table="StateRisk"),)),
         _textbox(GEO_NOTE, (820, 502, 443, 210)),
@@ -1074,16 +1085,16 @@ PAGE_VISUALS = {
 }
 PAGE_VISUALS.update({
     6: [   # Explore
-        _slicer("SectorMetric", "Metric", "Compare sectors by", (10, 60, 410, 46), single=True,
+        _slicer("SectorMetric", "Metric", "Compare sectors by", (10, 58, 410, 58), single=True,
                 default="Frequency vs similar loans"),
-        _bar(("DimSector", "Sector"), "Sector Metric", "Sectors compared", (10, 114, 620, 598),
+        _bar(("DimSector", "Sector"), "Sector Metric", "Sectors compared", (10, 122, 620, 590),
              color_measure="Sector Metric Color", filters=(_measure_cmp("Rankable", 1),),
              constant=(1.0, "Parity"), margin=40, tooltip_page=TOOLTIP, title_measure=("LoanRisk", "Sector Metric Title")),
         _decomp(("LoanRisk", "Gross Charge-offs"),
                 [("DimSector", "Sector"), ("DimSizeBand", "SizeBand"), ("DimLoanType", "Facility"),
                  ("DimProgramGroup", "ProgramGroup"), ("DimFranchise", "FranchiseTag"), ("DimFiscalYear", "FYLabel")],
                 "Break down the $917M charged off: select + to split by sector, size, loan type, program or year",
-                (640, 60, 623, 520)),
+                (640, 58, 623, 522)),
         _textbox(EXPLORE_HELP, (640, 588, 623, 124)),
     ],
     7: [   # Risk model
@@ -1092,7 +1103,7 @@ PAGE_VISUALS.update({
               [("Logistic AUC", "Logistic regression"), ("Boosted AUC", "Gradient boosting"),
                ("AUC Without State", "Without state"), ("Baseline Model AUC", "Baseline")],
               f"Out of time the model keeps ranking loans: AUC {FACTS['auc22']:.2f} (FY2022) and "
-              f"{FACTS['auc23']:.2f} (FY2023)", (10, 160, 620, 300), table="ModelPerformance", categorical=True,
+              f"{FACTS['auc23']:.2f} (FY2023)", (10, 166, 620, 294), table="ModelPerformance", categorical=True,
               tooltips=(("ModelPerformance", "Observed to Model"),),
               styles={"Logistic AUC": {"color": ACCENT, "marker": True, "width": 3},
                       "Boosted AUC": {"color": "#f47230", "line": "dashed", "marker": True},
@@ -1102,28 +1113,29 @@ PAGE_VISUALS.update({
               [("Calibration Observed", "Observed"), ("Calibration Predicted", "Model as fitted"),
                ("Calibration Level Matched", "Level matched")],
               f"Riskier deciles charge off more; FY2022–FY2023 ran {FACTS['gap']:.0%} above the model's level",
-              (640, 160, 623, 300), table="ModelCalibration", categorical=True,
+              (640, 166, 623, 294), table="ModelCalibration", categorical=True,
               filters=(_in("ModelCalibration", "Model", ["Logistic regression"]),),
               styles={"Calibration Observed": {"color": ACCENT, "marker": True, "width": 3},
                       "Calibration Predicted": {"color": "#f47230", "marker": True},
                       "Calibration Level Matched": {"color": "#6b7280", "line": "dashed"}}),
         _bar(("ModelDrivers", "Feature"), "Feature Importance", "Size and pricing carry most of the ranking power",
-             (10, 468, 410, 244), table="ModelDrivers", margin=40),
+             (10, 468, 380, 244), table="ModelDrivers", margin=40,
+             category_width=9),
         _table([("Column", "ModelDrivers", "Feature", "Feature"), ("Column", "ModelDrivers", "Level", "Level"),
                 ("Measure", "ModelDrivers", "Odds Ratio", "Odds ratio"),
                 ("Measure", "ModelDrivers", "Odds Ratio Interval", "95% CI"),
-                ("Measure", "ModelDrivers", "Driver Training Loans", "Training loans")],
+                ("Measure", "ModelDrivers", "Driver Training Loans", "Loans")],
                "Associations with the odds of a charge-off, against each feature's reference level",
-               (430, 468, 520, 244), sort=("Measure", "ModelDrivers", "Odds Ratio", 2),
+               (400, 468, 560, 244), sort=("Measure", "ModelDrivers", "Odds Ratio", 2),
                filters=(_in("ModelDrivers", "Reference", ["No"]), _column_cmp("ModelDrivers", "TrainingLoans", 500))),
-        _textbox(MODEL_NOTE, (960, 468, 303, 244)),
+        _textbox(MODEL_NOTE, (970, 468, 293, 244)),
     ],
     8: [   # Forecast
         _line(("ForecastCohorts", "FundingFY"),
               [("Actual Rate", "Actual"), ("Projected Rate", "Projected"), ("Indicative Rate", "Indicative"),
                ("Range Low", "Range low"), ("Range High", "Range high")],
               f"FY2024 loans are on course for about {FACTS['rate'][2024]:.1%} charged off within three years",
-              (10, 60, 840, 380), table="ForecastCohorts", categorical=True,
+              (10, 60, 700, 380), table="ForecastCohorts", categorical=True,
               styles={"Actual Rate": {"color": ACCENT, "marker": True, "width": 3},
                       "Projected Rate": {"color": "#f47230", "line": "dashed", "marker": True, "width": 3},
                       "Indicative Rate": {"color": "#6b7280", "line": "dotted", "marker": True},
@@ -1131,42 +1143,43 @@ PAGE_VISUALS.update({
                       "Range High": {"color": "#c9ced3", "line": "dotted"}}),
         _line(("ForecastCohorts", "FundingFY"), [("Prime at Funding", "Prime rate at funding")],
               f"Prime rate when each cohort was funded: {FACTS['prime_low']:.2f}% in FY{FACTS['prime_low_fy']}, "
-              f"{FACTS['prime_high']:.1f}% in FY{FACTS['prime_high_fy']}", (10, 448, 840, 264),
+              f"{FACTS['prime_high']:.1f}% in FY{FACTS['prime_high_fy']}", (10, 448, 700, 264),
               table="ForecastCohorts", categorical=True,
               styles={"Prime at Funding": {"color": "#6b7280", "marker": True}}),
         _table([("Column", "ForecastCohorts", "FundingFY", "Cohort"), ("Column", "ForecastCohorts", "Status", "Status"),
-                ("Column", "ForecastCohorts", "Method", "Method"),
+                ("Column", "ForecastCohorts", "MethodShort", "Method"),
                 ("Measure", "ForecastCohorts", "Forecast Rate", "36-month rate"),
                 ("Measure", "ForecastCohorts", "Forecast Range", "Range")],
-               "Projections by method, with back-tested ranges", (860, 60, 403, 380),
+               "Projections by method, with back-tested ranges", (720, 60, 543, 380),
                sort=("Column", "ForecastCohorts", "FundingFY", 1),
                filters=(_column_cmp("ForecastCohorts", "FundingFY", 2024),
                         _in("ForecastCohorts", "References", ["All earlier cohorts"]))),
-        _textbox(FORECAST_NOTE, (860, 448, 403, 264)),
+        _textbox(FORECAST_NOTE, (720, 448, 543, 264)),
     ],
     9: [   # What-if
-        _slicer("WhatIfSector", "Sector", "Sector to change", (10, 60, W4, 46), single=True, default="All sectors"),
-        _slicer("LendingChange", "Label", "Change in its lending", (327, 60, W4, 46), single=True, default="No change"),
-        _slicer("RateShock", "Label", "Charge-off rate shock", (644, 60, W4, 46), single=True, default="No shock"),
-        _slicer("ExpressShift", "Label", "SBA Express and standard loans", (961, 60, W4, 46), single=True,
+        _slicer("WhatIfSector", "Sector", "Sector to change", (10, 58, W4, 58), single=True, default="All sectors"),
+        _slicer("LendingChange", "Label", "Change in its lending", (327, 58, W4, 58), single=True, default="No change"),
+        _slicer("RateShock", "Label", "Charge-off rate shock", (644, 58, W4, 58), single=True, default="No shock"),
+        _slicer("ExpressShift", "Label", "SBA Express and standard loans", (961, 58, W4, 58), single=True,
                 default="No shift"),
-        *_kpi_row(WHATIF_KPIS, 114),
+        *_kpi_row(WHATIF_KPIS, 122),
         _columns("clusteredBarChart", ("DimSector", "Sector"),
                  [("Base Expected Gross Charge-offs", "Base"), ("Scenario Expected Gross Charge-offs", "Scenario")],
-                 "Expected gross charge-offs by sector, one year of lending: base and scenario", (10, 212, 840, 500),
-                 table="WhatIfBase", margin=40, sort=("Measure", "WhatIfBase", "Scenario Expected Gross Charge-offs", 2)),
-        _textbox(WHATIF_NOTE, (860, 212, 403, 500)),
+                 "Expected gross charge-offs by sector, one year of lending: base and scenario", (10, 228, 840, 484),
+                 table="WhatIfBase", margin=40, sort=("Measure", "WhatIfBase", "Scenario Expected Gross Charge-offs", 2),
+                 category_width=14),
+        _textbox(WHATIF_NOTE, (860, 228, 403, 484)),
     ],
     DRILL: [   # Sector detail (drill-through)
         _name_card("Drill Sector", (10, 60, 1113, 48)),
         _back_button((1133, 60, 130, 48)),
-        *[_card(m, label, (x, 116, W5, 70), units=u, decimals=d) for x, (m, label, u, d) in zip(X5, DRILL_KPIS)],
+        *[_card(m, label, (x, 116, W5, 76), units=u, decimals=d) for x, (m, label, u, d) in zip(X5, DRILL_KPIS)],
         _line(("DimFiscalYear", "FYLabel"), [("Observed to Expected", "Frequency"),
                                              ("Dollars Observed to Expected", "Dollars")],
-              "Against similar loans, by funding year (1.00 = the same)", (10, 194, 620, 250)),
+              "Against similar loans, by funding year (1.00 = the same)", (10, 200, 620, 248)),
         _columns("clusteredColumnChart", ("DimSizeBand", "SizeBand"),
                  [("Rate 36m", "This sector"), ("Benchmark Rate", "Similar loans")],
-                 "36-month charge-off rate by loan size, against similar loans", (640, 194, 623, 250)),
+                 "36-month charge-off rate by loan size, against similar loans", (640, 200, 623, 248)),
         _table([("Column", "DimSubsector", "Subsector", "Subsector"),
                 ("Measure", "SubsectorRisk", "Subsector Loans", "Loans"),
                 ("Measure", "SubsectorRisk", "Subsector Rate 36m", "Rate"),
@@ -1174,7 +1187,7 @@ PAGE_VISUALS.update({
                 ("Measure", "SubsectorRisk", "Subsector Excess", "Excess"),
                 ("Measure", "SubsectorRisk", "Subsector Gross", "Gross charged off"),
                 ("Measure", "SubsectorRisk", "Subsector Dollars Observed to Expected", "Dollar O/E")],
-               "Subsectors ranked by excess charge-offs", (10, 452, 1253, 260),
+               "Subsectors ranked by excess charge-offs", (10, 456, 1253, 256),
                sort=("Measure", "SubsectorRisk", "Subsector Excess", 2),
                filters=(_measure_cmp("Subsector Loans", 200, kind=2, table="SubsectorRisk"),),
                title_measure=("SubsectorRisk", "Subsector Table Title")),

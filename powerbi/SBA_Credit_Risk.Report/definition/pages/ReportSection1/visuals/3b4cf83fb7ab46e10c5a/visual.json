@@ -3,9 +3,9 @@
   "name": "3b4cf83fb7ab46e10c5a",
   "position": {
     "x": 642,
-    "y": 212,
+    "y": 228,
     "z": 14000,
-    "height": 250,
+    "height": 238,
     "width": 621,
     "tabOrder": 14000
   },
@@ -131,6 +131,13 @@
               "expr": {
                 "Literal": {
                   "Value": "40L"
+                }
+              }
+            },
+            "preferredCategoryWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
                 }
               }
             }

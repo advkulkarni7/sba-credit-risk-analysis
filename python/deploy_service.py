@@ -71,7 +71,8 @@ class Service:
         from azure.identity import InteractiveBrowserCredential, TokenCachePersistenceOptions
         options = {"cache_persistence_options": TokenCachePersistenceOptions(name="sba-credit-risk-deploy")} \
             if remember else {}
-        self.credential = InteractiveBrowserCredential(**options)
+        # up to 15 minutes to finish signing in, multi-factor approval included
+        self.credential = InteractiveBrowserCredential(timeout=900, **options)
 
     def _headers(self, scope: str) -> dict:
         return {"Authorization": f"Bearer {self.credential.get_token(scope).token}",

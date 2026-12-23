@@ -1,4 +1,3 @@
-<!-- DRAFT: awaiting the owner's read-through. Decisions D-016 to D-019 are Accepted (docs/decision_log.md). Remove this comment after review. -->
 # Decision memo: where to focus small-business loan reviews
 
 **To:** Portfolio Risk Manager · **From:** Credit Risk Analyst · **Data:** SBA 7(a) FOIA, as of 2026-09-30 (490,984 loans first funded FY2014–FY2023, $224.8B approved)

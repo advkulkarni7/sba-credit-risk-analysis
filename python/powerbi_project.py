@@ -1150,7 +1150,7 @@ PAGE_VISUALS.update({
                 ("Measure", "ModelDrivers", "Odds Ratio", "Odds ratio"),
                 ("Measure", "ModelDrivers", "Odds Ratio Interval", "95% CI"),
                 ("Measure", "ModelDrivers", "Driver Training Loans", "Loans")],
-               "Associations with the odds of a charge-off, against each feature's reference level",
+               "Odds ratios against each feature's reference level",
                (400, 468, 560, 244), sort=("Measure", "ModelDrivers", "Odds Ratio", 2),
                filters=(_in("ModelDrivers", "Reference", ["No"]), _column_cmp("ModelDrivers", "TrainingLoans", 500))),
         _textbox(MODEL_NOTE, (970, 468, 293, 244)),

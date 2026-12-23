@@ -141,7 +141,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Associations with the odds of a charge-off, against each feature''s reference level'"
+                  "Value": "'Odds ratios against each feature''s reference level'"
                 }
               }
             },

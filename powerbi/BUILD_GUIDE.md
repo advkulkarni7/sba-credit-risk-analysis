@@ -158,7 +158,7 @@ The four comparisons are ratios, so one format and one parity line fit them all:
 | 5 | Line chart | X: `ModelPerformance[FundingFY]` (categorical); Y: `[Logistic AUC]`, `[Boosted AUC]`, `[AUC Without State]`, `[Baseline Model AUC]`; tooltip `[Observed to Model]` | Title states FY2022 and FY2023 AUC. Training years are each held out in turn |
 | 6 | Line chart | X: `ModelCalibration[Decile]`; Y: `[Calibration Observed]`, `[Calibration Predicted]`, `[Calibration Level Matched]`. Visual filter: Model = Logistic regression | Title states how far FY2022–FY2023 ran above the model's level |
 | 7 | Bar chart | Y: `ModelDrivers[Feature]`; X: `[Feature Importance]` | "Size and pricing carry most of the ranking power" |
-| 8 | Table | `ModelDrivers[Feature]`, `[Level]`, `[Odds Ratio]`, `[Odds Ratio Interval]`, `[Driver Training Loans]`. Filters: Reference = No, TrainingLoans ≥ 500; sort by odds ratio | Associations with the odds of a charge-off against each feature's reference level |
+| 8 | Table | `ModelDrivers[Feature]`, `[Level]`, `[Odds Ratio]`, `[Odds Ratio Interval]`, `[Driver Training Loans]`. Filters: Reference = No, TrainingLoans ≥ 500; sort by odds ratio | "Odds ratios against each feature's reference level" |
 | 9 | Text box | — | Associations, not effects; for monitoring and forecasting, not approvals |
 
 ### Forecast (`--pages 8`)

@@ -1,4 +1,4 @@
-<!-- DRAFT: awaiting the owner's read-through; decisions D-016 to D-019 are Accepted (docs/decision_log.md). Add dashboard screenshots, then remove this comment. -->
+<!-- DRAFT: pending a final read-through. Remove this comment after review. -->
 # Small Business Lending Risk: Which Industries Are Costing Lenders the Most?
 
 A credit-risk analysis of **949,395 SBA 7(a) loan records**. It covers **490,984 loans first funded in FY2014–FY2023** (**$224.8B approved**) and asks where a lender should look first: at sectors where loans **fail most often**, or at sectors that **lose the most dollars relative to what is lent**.
@@ -67,16 +67,47 @@ The Power BI report has ten pages: a home page with the four headline findings; 
 - The model and all pages are generated from Python (`python/powerbi_project.py`) in Power BI's PBIR format and checked against Microsoft's published schemas.
 - [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md) gives the page-by-page build.
 
-<!-- After building the report, add the screenshots:
-![Home](images/dashboard_0_home.png)
-![Executive overview](images/dashboard_1_overview.png)
-![Credit risk and cohorts](images/dashboard_2_cohorts.png)
-![Loan type, size and program](images/dashboard_3_drivers.png)
-![Geography](images/dashboard_5_geography.png)
-![Risk model](images/dashboard_7_risk_model.png)
-![Forecast](images/dashboard_8_forecast.png)
-![What-if](images/dashboard_9_whatif.png)
--->
+![Dashboard walkthrough](images/dashboard_walkthrough.gif)
+
+![Home](images/dashboard_01_home.png)
+
+**Home.** The four headline findings. Each card links to the page with the detail.
+
+![Overview](images/dashboard_02_overview.png)
+
+**Overview.** Portfolio size, then charge-off rates and charged-off dollars by sector, cohort and program.
+
+![Credit risk](images/dashboard_03_credit_risk.png)
+
+**Credit risk.** Each sector against loans of the same year, size and type. Transportation and wholesale trade run about 1.4 times their benchmark.
+
+![Loan mix](images/dashboard_04_loan_mix.png)
+
+**Loan mix.** Revolving lines against term loans, loan size and franchise loans, with the two recommendations.
+
+![Geography](images/dashboard_05_geography.png)
+
+**Geography.** States against similar loans in the same sector. Florida, Texas and California run highest.
+
+![Explore](images/dashboard_06_explore.png)
+
+**Explore.** Switch how sectors are compared, or break the $917M charged off down by sector, size, loan type or year.
+
+![Risk model](images/dashboard_07_risk_model.png)
+
+**Risk model.** Logistic regression on fields known at approval, tested on later loans: AUC 0.77 on FY2022 and FY2023.
+
+![Forecast](images/dashboard_08_forecast.png)
+
+**Forecast.** 36-month charge-off rates projected for the FY2024 to FY2026 cohorts, with back-tested ranges.
+
+![What-if](images/dashboard_09_whatif.png)
+
+**What-if.** Change one sector's lending, shock the charge-off rate or move SBA Express volume, and see the expected gross charge-offs.
+
+![Methodology](images/dashboard_10_methodology.png)
+
+**Methodology.** How 949,395 records became 490,984 eligible loans, the data issues found and the 241 validation checks.
 
 ## Data quality and validation
 - **Two independent implementations agree.** A Python profiler (`python/profile_raw.py`) and the SQL pipeline reproduce the same population, events and dollars to the cent. The dollar benchmark is computed in both SQL and pandas, and they agree to the cent.

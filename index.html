@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small Business Lending Risk | SBA 7(a) credit-risk analysis</title>
+<meta name="description" content="Credit-risk analysis of 490,984 SBA 7(a) small-business loans (FY2014–FY2023): which industries fail most often, which lose the most dollars, a risk model and a back-tested forecast.">
+<style>
+  :root { --navy: #16243b; --navy2: #22344f; --accent: #257de0; --red: #ec4647; --bg: #f3f5f8;
+          --card: #ffffff; --line: #e2e6ec; --text: #1f2937; --muted: #5b6472; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+         color: var(--text); background: var(--bg); line-height: 1.55; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  header.top { background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 10; }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; }
+  header.top .brand { font-weight: 700; letter-spacing: .2px; }
+  header.top nav a { color: #d6deea; text-decoration: none; margin-left: 18px; font-size: 15px; }
+  header.top nav a:hover { color: #fff; }
+  .hero { background: linear-gradient(180deg, var(--navy) 0%, var(--navy2) 100%); color: #fff; padding: 56px 0 64px; }
+  .hero h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.2; margin: 0 0 18px; max-width: 900px; }
+  .hero p.lead { font-size: 19px; color: #dce4ef; max-width: 860px; margin: 0 0 22px; }
+  .hero p.lead strong { color: #fff; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding: 0; list-style: none; }
+  .tags li { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 999px;
+             padding: 4px 12px; font-size: 14px; color: #e8eef6; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 11px 20px; border-radius: 8px; font-weight: 600; text-decoration: none;
+         border: 1px solid transparent; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #1d6cc6; }
+  .btn.ghost { color: #fff; border-color: rgba(255,255,255,.45); }
+  .btn.ghost:hover { background: rgba(255,255,255,.08); }
+  section { padding: 56px 0 8px; }
+  section h2 { font-size: 28px; margin: 0 0 8px; color: var(--navy); }
+  section p.sub { color: var(--muted); margin: 0 0 26px; max-width: 820px; }
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+  .finding .label { font-size: 13px; font-weight: 700; letter-spacing: .6px; color: var(--accent); text-transform: uppercase; }
+  .finding .big { font-size: 40px; font-weight: 700; color: var(--navy); line-height: 1.1; margin: 6px 0 10px; }
+  .finding p { margin: 0; color: #374151; }
+  figure { margin: 0; }
+  .walkthrough { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 26px; }
+  .walkthrough img { width: 100%; height: auto; display: block; border-radius: 6px; }
+  .gallery { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
+  .shot { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .shot img { width: 100%; height: auto; display: block; border-bottom: 1px solid var(--line); }
+  .shot figcaption { padding: 14px 18px 18px; color: #374151; }
+  .shot figcaption b { display: block; color: var(--navy); font-size: 17px; margin-bottom: 2px; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; }
+  .flow li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  .flow li.arrow { background: none; border: 0; padding: 0 2px; color: var(--muted); }
+  .steps { counter-reset: step; display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .steps .card h3 { margin: 0 0 6px; font-size: 18px; color: var(--navy); }
+  .steps .card p { margin: 0; color: #374151; }
+  .charts { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+  .charts img { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  ul.plain { margin: 0; padding-left: 20px; }
+  ul.plain li { margin: 6px 0; }
+  .two { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+  .two h3 { margin: 0 0 8px; color: var(--navy); }
+  .stat { font-size: 34px; font-weight: 700; color: var(--navy); }
+  footer { margin-top: 56px; background: var(--navy); color: #c9d3e1; padding: 28px 0; font-size: 15px; }
+  footer a { color: #fff; }
+  @media (max-width: 720px) { header.top nav { display: none; } .gallery { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <span class="brand">SBA 7(a) loan credit risk</span>
+    <nav aria-label="Sections">
+      <a href="#findings">Findings</a><a href="#dashboard">Dashboard</a><a href="#method">Method</a>
+      <a href="#model">Model and forecast</a><a href="#validation">Validation</a><a href="#limits">Limits</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>Small Business Lending Risk: Which Industries Are Costing Lenders the Most?</h1>
+    <p class="lead">A credit-risk analysis of <strong>949,395 SBA 7(a) loan records</strong>. It covers <strong>490,984 loans
+      first funded in FY2014–FY2023</strong> (<strong>$224.8B approved</strong>) and asks where a lender should look first:
+      at sectors where loans <strong>fail most often</strong>, or at sectors that <strong>lose the most dollars relative to
+      what is lent</strong>.</p>
+    <ul class="tags">
+      <li>Python</li><li>SQL (SQLite)</li><li>Power BI / DAX</li><li>Excel</li><li>Logistic regression</li>
+      <li>Chain ladder and Bornhuetter–Ferguson</li><li>Wilson and Poisson intervals</li>
+    </ul>
+    <div class="buttons">
+      <!--POWERBI_BUTTON-->
+      <a class="btn ghost" href="https://github.com/advkulkarni7/sba-credit-risk-analysis">Code on GitHub</a>
+      <a class="btn ghost" href="https://github.com/advkulkarni7/sba-credit-risk-analysis/blob/main/reports/memo.md">Decision memo</a>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="findings">
+  <h2>Key findings</h2>
+  <p class="sub">Each sector is compared with loans of the same funding year, size band and loan type, over the same
+    36 months of follow-up. All findings are associations, not causes.</p>
+  <div class="grid">
+    <div class="card finding"><div class="label">Frequency</div><div class="big">1.41×</div>
+      <p>Transportation charges off 41% more often than similar loans, in every funding year. Trucking holds 210 of the
+        290 excess charge-offs.</p></div>
+    <div class="card finding"><div class="label">Dollars</div><div class="big">$36M</div>
+      <p>Construction has the most excess charged-off dollars of any sector: $36M above similar loans (1.40×). Its loans
+        charge off about as often as similar loans; the balances are larger.</p></div>
+    <div class="card finding"><div class="label">Cohorts</div><div class="big">2.0×</div>
+      <p>Loans funded in FY2023 charged off twice as often in their first three years as FY2014 loans: 2.96% vs 1.48%.
+        A current-status snapshot hides this.</p></div>
+    <div class="card finding"><div class="label">SBA Express</div><div class="big">65%</div>
+      <p>About 65% of the gap between revolving lines and term loans is associated with SBA Express and loan mix
+        (1.09 points falls to 0.38). Revolving lines still run 1.19× term loans.</p></div>
+  </div>
+</section>
+
+<section id="dashboard">
+  <h2>Power BI dashboard</h2>
+  <p class="sub">Ten pages, generated from Python in Power BI's PBIR format: 27 tables, 119 DAX measures, drill-through,
+    page tooltips, a decomposition tree, a metric switch and a what-if page. <!--POWERBI_LINE--></p>
+  <figure class="walkthrough">
+    <img src="images/dashboard_walkthrough.gif" width="1024" height="576" alt="Animated walkthrough of the ten dashboard pages">
+  </figure>
+  <div class="gallery">
+    <figure class="shot"><a href="images/dashboard_01_home.png"><img loading="lazy" src="images/dashboard_01_home.png" width="1464" height="824" alt="Home page of the dashboard"></a>
+      <figcaption><b>Home</b>The four headline findings. Each card links to the page with the detail.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_02_overview.png"><img loading="lazy" src="images/dashboard_02_overview.png" width="1464" height="824" alt="Overview page of the dashboard"></a>
+      <figcaption><b>Overview</b>Portfolio size, then charge-off rates and charged-off dollars by sector, cohort and program.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_03_credit_risk.png"><img loading="lazy" src="images/dashboard_03_credit_risk.png" width="1464" height="824" alt="Credit risk page of the dashboard"></a>
+      <figcaption><b>Credit risk</b>Each sector against loans of the same year, size and type. Transportation and wholesale trade run about 1.4 times their benchmark.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_04_loan_mix.png"><img loading="lazy" src="images/dashboard_04_loan_mix.png" width="1464" height="824" alt="Loan mix page of the dashboard"></a>
+      <figcaption><b>Loan mix</b>Revolving lines against term loans, loan size and franchise loans, with the two recommendations.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_05_geography.png"><img loading="lazy" src="images/dashboard_05_geography.png" width="1464" height="824" alt="Geography page of the dashboard"></a>
+      <figcaption><b>Geography</b>States against similar loans in the same sector. Florida, Texas and California run highest.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_06_explore.png"><img loading="lazy" src="images/dashboard_06_explore.png" width="1464" height="824" alt="Explore page of the dashboard"></a>
+      <figcaption><b>Explore</b>Switch how sectors are compared, or break the $917M charged off down by sector, size, loan type or year.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_07_risk_model.png"><img loading="lazy" src="images/dashboard_07_risk_model.png" width="1464" height="824" alt="Risk model page of the dashboard"></a>
+      <figcaption><b>Risk model</b>Logistic regression on fields known at approval, tested on later loans: AUC 0.77 on FY2022 and FY2023.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_08_forecast.png"><img loading="lazy" src="images/dashboard_08_forecast.png" width="1464" height="824" alt="Forecast page of the dashboard"></a>
+      <figcaption><b>Forecast</b>36-month charge-off rates projected for the FY2024 to FY2026 cohorts, with back-tested ranges.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_09_whatif.png"><img loading="lazy" src="images/dashboard_09_whatif.png" width="1464" height="824" alt="What-if page of the dashboard"></a>
+      <figcaption><b>What-if</b>Change one sector&#x27;s lending, shock the charge-off rate or move SBA Express volume, and see the expected gross charge-offs.</figcaption></figure>
+    <figure class="shot"><a href="images/dashboard_10_methodology.png"><img loading="lazy" src="images/dashboard_10_methodology.png" width="1464" height="824" alt="Methodology page of the dashboard"></a>
+      <figcaption><b>Methodology</b>How 949,395 records became 490,984 eligible loans, the data issues found and the 241 validation checks.</figcaption></figure>
+  </div>
+</section>
+
+<section id="method">
+  <h2>How it was built</h2>
+  <p class="sub">A Python and SQLite pipeline from the SBA's public FOIA files, with every step logged and checked.</p>
+  <ul class="flow" aria-label="Pipeline">
+    <li>SBA 7(a) FOIA files, 949,395 records</li><li class="arrow">→</li><li>Python ingestion</li><li class="arrow">→</li>
+    <li>SQLite screening, 490,984 loans</li><li class="arrow">→</li><li>Cohorts and 36-month flags</li><li class="arrow">→</li>
+    <li>Peer benchmarks</li><li class="arrow">→</li><li>Analysis, model and forecast</li><li class="arrow">→</li>
+    <li>Power BI, Excel, decision memo</li>
+  </ul>
+  <div class="steps">
+    <div class="card"><h3>An equal observation window</h3><p>A loan counts as charged off only if the charge-off falls
+      within 36 months of first disbursement, so older and newer cohorts are compared fairly.</p></div>
+    <div class="card"><h3>A defensible population</h3><p>15 exclusion rules, applied in order, take 949,395 records to
+      490,984 eligible loans. Each exclusion is logged.</p></div>
+    <div class="card"><h3>Like-for-like benchmarks</h3><p>Each loan's expected risk comes from loans with the same funding
+      year, size band and loan type. Observed ÷ expected shows whether a group fails more often than its mix predicts.</p></div>
+    <div class="card"><h3>Robustness</h3><p>59 tests: 35-, 37- and 48-month windows, dropping pandemic cohorts or
+      duplicates, capping oversized charge-offs, other ranking thresholds and other benchmarks.</p></div>
+  </div>
+  <h3 style="margin:34px 0 14px;color:var(--navy)">Findings in charts</h3>
+  <div class="charts">
+    <img loading="lazy" src="images/sector_frequency.png" alt="36-month charge-off rate by sector">
+    <img loading="lazy" src="images/sector_observed_expected.png" alt="Observed to expected charge-offs by sector, with 95% intervals">
+    <img loading="lazy" src="images/sector_dollars.png" alt="Charged-off dollars against expected, by sector">
+    <img loading="lazy" src="images/cohort_reversal.png" alt="Cohorts compared with equal follow-up and by current status">
+    <img loading="lazy" src="images/revolver_adjusted.png" alt="Revolving lines against term loans, raw and adjusted">
+    <img loading="lazy" src="images/window_sensitivity.png" alt="Sector ranking at 35, 36, 37 and 48 months">
+  </div>
+</section>
+
+<section id="model">
+  <h2>Risk model and forecast</h2>
+  <div class="two">
+    <div class="card"><h3>Risk model</h3>
+      <p>Built only from what is known at approval and fitted on FY2014–FY2019, it reaches <b>AUC 0.78 on FY2022</b> and
+        <b>0.76 on FY2023</b> loans, against 0.72 and 0.69 for size, loan type and program alone. The riskiest tenth of
+        loans holds 34% of the charge-offs. Gradient-boosted trees do no better (0.768 vs 0.771), and dropping state costs
+        only 0.004.</p>
+      <p><a href="https://github.com/advkulkarni7/sba-credit-risk-analysis/blob/main/reports/risk_model.md">Risk model report</a></p>
+      <img loading="lazy" src="images/model_by_year.png" alt="Model AUC by funding year" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px">
+    </div>
+    <div class="card"><h3>Forecast</h3>
+      <p>FY2024 is on course for <b>2.34%</b> charged off within 36 months (range 2.01%–3.00%, chain ladder) and FY2025
+        for <b>2.48%</b> (1.90%–5.11%, Bornhuetter–Ferguson with a risk-model prior). FY2026 is indicative at about 2.3%.
+        Each method was chosen by re-running it on every earlier cohort from the same age.</p>
+      <p><a href="https://github.com/advkulkarni7/sba-credit-risk-analysis/blob/main/reports/forecast.md">Forecast report</a></p>
+      <img loading="lazy" src="images/forecast.png" alt="Actual and projected 36-month charge-off rates by cohort" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px">
+    </div>
+  </div>
+</section>
+
+<section id="validation">
+  <h2>Data quality and validation</h2>
+  <div class="two">
+    <div class="card">
+      <div class="stat">241 of 241</div><p style="margin:2px 0 14px">automated checks pass, covering source counts, every
+        exclusion rule, totals, benchmarks, date rules, the Power BI star schema and the forecast population.</p>
+      <ul class="plain">
+        <li>A Python profiler and the SQL pipeline reproduce the same population, events and dollars to the cent.</li>
+        <li>An Excel workbook recomputes 20 key figures with formulas and matches the pipeline on all of them.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Issues the data dictionary does not mention</h3>
+      <ul class="plain">
+        <li><code>Program</code> is padded (<code>' 7A'</code>), so an untrimmed comparison matches no rows.</li>
+        <li><code>LoanStatus</code> uses <code>P I F</code> instead of <code>PIF</code>.</li>
+        <li>There are 1,532 exact duplicate rows, and 1,661 charge-offs exceed their approved amount.</li>
+        <li>First-disbursement dates were recorded three different ways over the years.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <h2>Limitations</h2>
+  <div class="card">
+    <ul class="plain">
+      <li><b>What is measured:</b> recorded SBA charge-offs, not defaults or realized losses. Gross balances include the guaranteed portion.</li>
+      <li><b>Timing:</b> a 36-month window captures early risk. Large, secured loans are charged off later, so their risk is understated.</li>
+      <li><b>Missing data:</b> no credit scores, financial statements or collateral values.</li>
+      <li><b>Coverage:</b> SBA-guaranteed loans only, and approved loans only.</li>
+      <li><b>Causation:</b> findings are associations, not causes.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Data: SBA 7(a) FOIA loan data as of 2026-09-30. Code, reports and the Power BI project:
+    <a href="https://github.com/advkulkarni7/sba-credit-risk-analysis">github.com/advkulkarni7/sba-credit-risk-analysis</a>
+  </div>
+</footer>
+
+</body>
+</html>

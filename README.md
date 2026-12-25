@@ -1,6 +1,6 @@
 # Small Business Lending Risk: Which Industries Are Costing Lenders the Most?
 
-**Project page:** [advkulkarni7.github.io/sba-credit-risk-analysis](https://advkulkarni7.github.io/sba-credit-risk-analysis/)
+**Project page:** [advkulkarni7.github.io/sba-credit-risk-analysis](https://advkulkarni7.github.io/sba-credit-risk-analysis/) · [Watch the 1-minute video](https://advkulkarni7.github.io/sba-credit-risk-analysis/#video)
 
 A credit-risk analysis of **949,395 SBA 7(a) loan records**. It covers **490,984 loans first funded in FY2014–FY2023** (**$224.8B approved**) and asks where a lender should look first: at sectors where loans **fail most often**, or at sectors that **lose the most dollars relative to what is lent**.
 

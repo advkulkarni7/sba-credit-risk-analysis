@@ -43,7 +43,7 @@
   .finding p { margin: 0; color: #374151; }
   figure { margin: 0; }
   .walkthrough { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 26px; }
-  .walkthrough img { width: 100%; height: auto; display: block; border-radius: 6px; }
+  .walkthrough img, .walkthrough video { width: 100%; height: auto; display: block; border-radius: 6px; }
   .gallery { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
   .shot { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .shot img { width: 100%; height: auto; display: block; border-bottom: 1px solid var(--line); }
@@ -73,7 +73,7 @@
   <div class="wrap">
     <span class="brand">SBA 7(a) loan credit risk</span>
     <nav aria-label="Sections">
-      <a href="#findings">Findings</a><a href="#dashboard">Dashboard</a><a href="#method">Method</a>
+      <a href="#video">Video</a><a href="#findings">Findings</a><a href="#dashboard">Dashboard</a><a href="#method">Method</a>
       <a href="#model">Model and forecast</a><a href="#validation">Validation</a><a href="#limits">Limits</a>
     </nav>
   </div>
@@ -91,7 +91,7 @@
       <li>Chain ladder and Bornhuetter–Ferguson</li><li>Wilson and Poisson intervals</li>
     </ul>
     <div class="buttons">
-      <!--POWERBI_BUTTON-->
+      <a class="btn primary" href="#video">Watch the 1-minute video</a>
       <a class="btn ghost" href="https://github.com/advkulkarni7/sba-credit-risk-analysis">Code on GitHub</a>
       <a class="btn ghost" href="https://github.com/advkulkarni7/sba-credit-risk-analysis/blob/main/reports/memo.md">Decision memo</a>
     </div>
@@ -99,6 +99,17 @@
 </div>
 
 <main class="wrap">
+
+<section id="video">
+  <h2>One-minute walkthrough</h2>
+  <p class="sub">The ten dashboard pages, each with its key chart and what it shows. No sound.</p>
+  <figure class="walkthrough">
+    <video controls preload="metadata" playsinline width="1280" height="720" poster="images/demo_poster.png">
+      <source src="media/dashboard_demo.mp4" type="video/mp4">
+      Your browser cannot play this video. <a href="media/dashboard_demo.mp4">Download it</a>.
+    </video>
+  </figure>
+</section>
 
 <section id="findings">
   <h2>Key findings</h2>
@@ -123,7 +134,7 @@
 <section id="dashboard">
   <h2>Power BI dashboard</h2>
   <p class="sub">Ten pages, generated from Python in Power BI's PBIR format: 27 tables, 119 DAX measures, drill-through,
-    page tooltips, a decomposition tree, a metric switch and a what-if page. <!--POWERBI_LINE--></p>
+    page tooltips, a decomposition tree, a metric switch and a what-if page.</p>
   <figure class="walkthrough">
     <img src="images/dashboard_walkthrough.gif" width="1024" height="576" alt="Animated walkthrough of the ten dashboard pages">
   </figure>
